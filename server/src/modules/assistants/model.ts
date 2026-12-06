@@ -262,11 +262,21 @@ async function completion(ctx, messages, tools?) {
   const { llm } = await ctx.providers.admitModel(ctx.key, undefined, ctx.model);
   if (llm.baseUrl !== ctx.base) throw Error('Project model provider changed. Please retry.');
   const conf = providerRequest(ctx, llm);
-  const request = { ...conf, messages, effort: 'low', tools };
+  const request = { ...conf, messages: tools ? messages : closing(messages), effort: 'low', tools };
   const result = await callProvider(ctx, request);
   ctx.providers.billUsage({ apiKey: ctx.key, llm: { ...llm, model: ctx.model } }, result.usage);
   return result.choices?.[0]?.message;
 }
+/**
+ * A final answer asked for straight after tool results ends with FINISH_NOW. Without it Gemini, given
+ * no tools, answers with yet another tool call and no text, and the turn fails as an empty reply.
+ */
+const closing = (messages) => (messages.at(-1)?.role === 'tool' ? [...messages, FINISH_NOW] : messages);
+/** Tells the model this is the last call of the reply, so it writes the answer instead of asking for more. */
+const FINISH_NOW = {
+  role: 'system',
+  content: 'No more lookups are possible for this reply. Answer now in plain text from what you already have.',
+};
 /** Track the provider call after admission succeeds. */
 function callProvider(ctx, request) {
   return during(ctx.program, 'model', { model: ctx.model }, ctx.trace, ctx.signal, () =>

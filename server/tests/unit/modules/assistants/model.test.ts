@@ -477,6 +477,14 @@ it('stops after five tool rounds and answers without tools', async () => {
   assert.equal(f.requests.length, 6);
   assert.equal(f.requests.at(-1).tools, undefined);
 });
+it('ends the last call after tool results with an instruction to answer, so the reply is never empty', async () => {
+  const round = () => batch(['find', {}]);
+  const f = fake([round(), round(), round(), round(), round(), { content: 'Done.' }]);
+  await respond(key, 'Brief', [], 'Hi', { ...job, program: venueDirectory, browse: false }, f.services);
+  const last = f.requests.at(-1).messages.at(-1);
+  assert.deepEqual([last.role, /Answer now/.test(last.content)], ['system', true]);
+  assert.doesNotMatch(JSON.stringify(f.requests.slice(0, -1).map((r) => r.messages)), /Answer now/);
+});
 it('shares the function call budget across rounds and drops a batch that would exceed it', async () => {
   const finds = Array(6).fill(['find', {}]);
   const f = fake([batch(['find', {}]), batch(...finds), { content: 'From the directory.' }]);
