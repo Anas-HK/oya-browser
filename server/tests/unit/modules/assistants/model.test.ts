@@ -492,6 +492,12 @@ it('asks once more, told to answer, when a reply after tool results comes back w
   assert.equal(reply, 'Here are your options.');
   assert.match(f.requests.at(-1).messages.at(-1).content, /Answer now/);
 });
+it('asks once more when the very first answer has no text and no tool call, instead of failing the turn', async () => {
+  const f = fake([{ content: '' }, { content: 'Hello! What are you after?' }]);
+  const reply = await respond(key, 'Brief', [], 'Hi', { ...job, program: venueDirectory, browse: false }, f.services);
+  assert.equal(reply, 'Hello! What are you after?');
+  assert.match(f.requests.at(-1).messages.at(-1).content, /Answer now/);
+});
 it('shares the function call budget across rounds and drops a batch that would exceed it', async () => {
   const finds = Array(6).fill(['find', {}]);
   const f = fake([batch(['find', {}]), batch(...finds), { content: 'From the directory.' }]);

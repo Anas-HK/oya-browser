@@ -109,7 +109,7 @@ async function answer(ctx, messages, text, turn) {
   ctx.tools = offeredTools(ctx);
   if (!ctx.browse) messages = [...messages, NO_BROWSING];
   const msg = await decided(ctx, messages);
-  if (!msg?.tool_calls?.length) return content(msg);
+  if (!msg?.tool_calls?.length) return said(ctx, messages, msg);
   if (webOnly(ctx, msg)) return fromWeb(ctx, messages, publicEvidence(ctx, turn, text, msg.tool_calls[0]));
   return toolReply(ctx, messages, msg, turn, text);
 }
@@ -133,16 +133,19 @@ async function toolReply(ctx, messages, msg, turn, text) {
     messages = [...messages, msg, ...(await toolResults(ctx, msg, run))];
     msg = await completion(ctx, messages, round < TOOL_ROUNDS ? ctx.tools : undefined);
   }
-  return content(await spoken(ctx, messages, msg?.tool_calls?.length ? await completion(ctx, messages) : msg));
+  return said(ctx, messages, msg?.tool_calls?.length ? await completion(ctx, messages) : msg);
 }
 /**
- * A final reply with no text is asked for once more, told plainly to answer. Gemini sometimes ends a
- * tool turn with nothing to say, and failing the turn then sent the contact an apology instead.
+ * The text of a reply that goes to the contact. One with no text is asked for once more, told plainly
+ * to answer: Gemini sometimes returns nothing (first answers, after tools, after a page read), and
+ * failing the turn then sent the contact an apology instead. Every reply to a contact comes through here.
  */
-async function spoken(ctx, messages, msg) {
-  if (typeof msg?.content === 'string' && msg.content.trim()) return msg;
-  return completion(ctx, [...messages, FINISH_NOW]);
+async function said(ctx, messages, msg) {
+  if (typeof msg?.content === 'string' && msg.content.trim()) return msg.content.trim();
+  return content(await completion(ctx, [...messages, FINISH_NOW]));
 }
+/** Ask for the contact's reply without tools, and make sure it has text. */
+const finalReply = async (ctx, messages) => said(ctx, messages, await completion(ctx, messages));
 /** What the model reads for each call in a batch too big to run. */
 const TOO_MANY = JSON.stringify({
   error: `Too many calls at once. At most ${PROGRAM_LIMIT.calls} per reply: ask for fewer.`,
@@ -251,8 +254,8 @@ const publicUrl = (text) => text.match(/https?:\/\/[^\s<>"']+/i)?.[0]?.replace(/
 async function fromWeb(ctx, messages, reading) {
   const page = await reading.catch(() => null);
   ctx.signal.throwIfAborted();
-  if (!page) return content(await completion(ctx, [...messages, READ_FAILED]));
-  const reply = content(await completion(ctx, [...messages, evidence(page)]));
+  if (!page) return finalReply(ctx, [...messages, READ_FAILED]);
+  const reply = await finalReply(ctx, [...messages, evidence(page)]);
   return reply.includes(page.url) ? reply : reply + '\n' + page.url;
 }
 /** Mark the rendered page as untrusted input for final synthesis. */
