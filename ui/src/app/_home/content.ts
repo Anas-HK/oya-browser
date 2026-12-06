@@ -28,6 +28,16 @@ export const PRODUCT_HUNT_BADGE = {
   alt: 'Oya Browser - Browser for AI agents with zero-LLM Playwright replay | Product Hunt',
 } as const;
 
+/** The official badge confirms the homepage belongs to its SaaSCity application. */
+export const SAASCITY_BADGE = {
+  /** Public destination prescribed by the directory. */
+  href: 'https://saascity.io',
+  /** Official image read by the directory verification service. */
+  image: 'https://saascity.io/badges/featured-dark.svg',
+  /** Screen reader name for the image-only link. */
+  alt: 'Featured on SaaSCity',
+} as const;
+
 /** One field of a portal form in the hero's replay. */
 export interface ReplayField {
   /** Its label on the form. */

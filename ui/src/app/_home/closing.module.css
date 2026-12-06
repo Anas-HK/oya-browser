@@ -67,22 +67,27 @@
   font-size: 14px;
   line-height: 1.8;
 }
-.productHunt {
+.launchBadges {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  margin-top: 24px;
+}
+.launchBadges a {
   display: inline-flex;
   max-width: 100%;
-  margin-top: 24px;
   border-radius: 10px;
   transition:
     opacity 150ms ease,
     transform 150ms ease;
 }
-.productHunt img {
+.launchBadges img {
   display: block;
   max-width: 100%;
   height: auto;
   border-radius: 10px;
 }
-.productHunt:hover {
+.launchBadges a:hover {
   opacity: 0.92;
   transform: translateY(-1px);
 }

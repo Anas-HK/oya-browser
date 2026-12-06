@@ -39,3 +39,5 @@ export const CLOSING_MARK_SIZE = 420;
 export const PRODUCT_HUNT_BADGE_WIDTH = 250;
 /** Height in pixels of the official Product Hunt launch embed badge. */
 export const PRODUCT_HUNT_BADGE_HEIGHT = 54;
+/** Official width and height reserve the SaaSCity badge's footprint as it loads. */
+export const SAASCITY_BADGE_SIZE = { width: 150, height: 54 } as const;

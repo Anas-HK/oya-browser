@@ -54,24 +54,24 @@ describe('contentSecurityPolicy', () => {
       'https://a.usbrowserspeed.com https://alocdn.com https://*.liadm.com';
     expect(directives(contentSecurityPolicy('n', false))['connect-src']).toBe("'self'");
     expect(directives(contentSecurityPolicy('n', false))['img-src']).toBe(
-      "'self' data: blob: https://api.producthunt.com https://logos.composio.dev",
+      "'self' data: blob: https://api.producthunt.com https://saascity.io/badges/featured-dark.svg https://logos.composio.dev",
     );
     vi.stubEnv('RB2B_ID', 'ABC123DEF456');
     expect(directives(contentSecurityPolicy('n', false))['connect-src']).toBe(`'self' ${rb2b}`);
     expect(directives(contentSecurityPolicy('n', false))['img-src']).toBe(
-      `'self' data: blob: https://api.producthunt.com https://logos.composio.dev ${rb2b}`,
+      `'self' data: blob: https://api.producthunt.com https://saascity.io/badges/featured-dark.svg https://logos.composio.dev ${rb2b}`,
     );
   });
 
   it("lets the page reach Meta's pixel only when the operator set one", () => {
     const meta = 'https://connect.facebook.net https://www.facebook.com';
     expect(directives(contentSecurityPolicy('n', false))['img-src']).toBe(
-      "'self' data: blob: https://api.producthunt.com https://logos.composio.dev",
+      "'self' data: blob: https://api.producthunt.com https://saascity.io/badges/featured-dark.svg https://logos.composio.dev",
     );
     vi.stubEnv('META_PIXEL_ID', '123456789012345');
     expect(directives(contentSecurityPolicy('n', false))['connect-src']).toBe(`'self' ${meta}`);
     expect(directives(contentSecurityPolicy('n', false))['img-src']).toBe(
-      `'self' data: blob: https://api.producthunt.com https://logos.composio.dev ${meta}`,
+      `'self' data: blob: https://api.producthunt.com https://saascity.io/badges/featured-dark.svg https://logos.composio.dev ${meta}`,
     );
   });
 
@@ -80,6 +80,12 @@ describe('contentSecurityPolicy', () => {
     expect(d['img-src']).toContain('https://api.producthunt.com');
     expect(d['connect-src']).not.toContain('producthunt.com');
     expect(d['script-src']).not.toContain('producthunt.com');
+  });
+
+  it('limits the SaaSCity exception to the official image path', () => {
+    const d = directives(contentSecurityPolicy('n', false));
+    expect(Object.keys(d).filter((name) => d[name].includes('saascity.io'))).toEqual(['img-src']);
+    expect(d['img-src'].split(' ')).toContain('https://saascity.io/badges/featured-dark.svg');
   });
 
   it('lets only the captcha and the sales calendar draw frames', () => {
