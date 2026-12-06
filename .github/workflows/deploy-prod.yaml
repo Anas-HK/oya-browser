@@ -95,7 +95,7 @@ jobs:
     # Widevine VMP signing (castLabs EVS), so Netflix and other DRM video play in the release. A release never ships
     # unsigned: missing secrets or a failed sign-in stop the job here, and a failed signing inside electron-builder
     # (browser/build/widevine-vmp.cjs, required by OYA_VMP_REQUIRED) stops it there.
-    - uses: actions/setup-python@v6
+    - uses: actions/setup-python@v7
       with:
         python-version: '3.12'
 
@@ -239,7 +239,7 @@ jobs:
     # Widevine VMP signing (castLabs EVS), so Netflix and other DRM video play in the release. A release never ships
     # unsigned: missing secrets or a failed sign-in stop the job here, and a failed signing inside electron-builder
     # (browser/build/widevine-vmp.cjs, required by OYA_VMP_REQUIRED) stops it there.
-    - uses: actions/setup-python@v6
+    - uses: actions/setup-python@v7
       with:
         python-version: '3.12'
 
