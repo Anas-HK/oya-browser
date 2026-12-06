@@ -13,6 +13,10 @@ import { ownDataDir } from '../../support/data-dir.ts';
 ownDataDir();
 const { set } = await import('../../../../src/modules/config/service.ts');
 const { respond } = await import('../../../../src/modules/assistants/model.ts');
+const { TOOL_ROUNDS, TURN_READS } = await import('../../../../src/modules/assistants/constants.ts');
+const { PROGRAM_LIMIT } = await import('../../../../src/modules/assistants/program/constants.ts');
+/** One more call than a single batch may ever hold. */
+const TOO_MANY_READS = PROGRAM_LIMIT.calls + TURN_READS + 1;
 const { validatePin } = await import('../../../../src/modules/assistants/choices.ts');
 const { destination } = await import('../../../../src/modules/assistants/browser.ts');
 const { create, changeModel, change, list } = await import('../../../../src/modules/assistants/records.ts');
@@ -467,23 +471,37 @@ it('reads up to three distinct builder venues in one reply', async () => {
   await respond(key, 'Brief', [], 'Yoga in Bath', { ...job, program: venueDirectory }, f.services);
   assert.deepEqual(f.pages.map((p) => p.url).sort(), venues.slice(0, 3));
 });
-it('stops after five tool rounds and answers without tools', async () => {
+it('stops after TOOL_ROUNDS tool rounds and answers without tools', async () => {
   const round = () => batch(['find', {}]);
-  const f = fake([round(), round(), round(), round(), round(), { content: 'Done.' }]);
+  const f = fake([...Array(TOOL_ROUNDS)].map(round).concat({ content: 'Done.' }));
   assert.equal(
     await respond(key, 'Brief', [], 'Hi', { ...job, program: venueDirectory, browse: false }, f.services),
     'Done.',
   );
-  assert.equal(f.requests.length, 6);
+  assert.equal(f.requests.length, TOOL_ROUNDS + 1);
   assert.equal(f.requests.at(-1).tools, undefined);
 });
 it('ends the last call after tool results with an instruction to answer, so the reply is never empty', async () => {
   const round = () => batch(['find', {}]);
-  const f = fake([round(), round(), round(), round(), round(), { content: 'Done.' }]);
+  const f = fake([...Array(TOOL_ROUNDS)].map(round).concat({ content: 'Done.' }));
   await respond(key, 'Brief', [], 'Hi', { ...job, program: venueDirectory, browse: false }, f.services);
   const last = f.requests.at(-1).messages.at(-1);
   assert.deepEqual([last.role, /Answer now/.test(last.content)], ['system', true]);
   assert.doesNotMatch(JSON.stringify(f.requests.slice(0, -1).map((r) => r.messages)), /Answer now/);
+});
+it('gives the last call without tools its tool history as plain text, so it cannot answer with another call', async () => {
+  const round = () => batch(['find', {}]);
+  const f = fake([...Array(TOOL_ROUNDS)].map(round).concat({ content: 'Done.' }));
+  await respond(key, 'Brief', [], 'Hi', { ...job, program: venueDirectory, browse: false }, f.services);
+  const last = f.requests.at(-1).messages;
+  assert.equal(last.filter((m) => m.role === 'tool' || m.tool_calls).length, 0);
+  assert.match(JSON.stringify(last), /\[called find /);
+  assert.match(JSON.stringify(last), /\[tool result\] /);
+});
+it('keeps the tool history structured while tools are still offered', async () => {
+  const f = fake([batch(['find', {}]), { content: 'Done.' }]);
+  await respond(key, 'Brief', [], 'Hi', { ...job, program: venueDirectory, browse: false }, f.services);
+  assert.ok(f.requests[1].messages.some((m) => m.role === 'tool'));
 });
 it('asks once more, told to answer, when a reply after tool results comes back with no text', async () => {
   const f = fake([batch(['find', {}]), { content: '' }, { content: 'Here are your options.' }]);
@@ -499,7 +517,7 @@ it('asks once more when the very first answer has no text and no tool call, inst
   assert.match(f.requests.at(-1).messages.at(-1).content, /Answer now/);
 });
 it('shares the function call budget across rounds and drops a batch that would exceed it', async () => {
-  const finds = Array(6).fill(['find', {}]);
+  const finds = Array(PROGRAM_LIMIT.calls).fill(['find', {}]);
   const f = fake([batch(['find', {}]), batch(...finds), { content: 'From the directory.' }]);
   plainPages(f);
   const reply = await respond(key, 'Brief', [], 'Yoga', { ...job, program: venueDirectory }, f.services);
@@ -591,7 +609,11 @@ it('gives a repeated read of one page a short note, not the page again, and answ
     .messages.filter((m) => m.role === 'tool')
     .map((m) => m.content);
   assert.equal(results.filter((text) => /Already read above/.test(text)).length, 2);
-  const flood = fake([batch(...Array(13).fill(read)), batch(...Array(13).fill(read)), { content: 'Fewer, then.' }]);
+  const flood = fake([
+    batch(...Array(TOO_MANY_READS).fill(read)),
+    batch(...Array(TOO_MANY_READS).fill(read)),
+    { content: 'Fewer, then.' },
+  ]);
   plainPages(flood);
   assert.equal(
     await respond(key, 'Brief', [], 'Yoga', { ...job, program: venueDirectory }, flood.services),

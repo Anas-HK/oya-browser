@@ -22,7 +22,7 @@ export const PROGRAM_LIMIT = {
   workers: 4,
   authors: 2,
   workerHeap: 32,
-  calls: 6,
+  calls: 9,
   concurrentObservers: 1,
   observations: 128,
   observerTime: 1_000,

@@ -279,10 +279,24 @@ async function completion(ctx, messages, tools?) {
   return result.choices?.[0]?.message;
 }
 /**
- * A final answer asked for straight after tool results ends with FINISH_NOW. Without it Gemini, given
- * no tools, answers with yet another tool call and no text, and the turn fails as an empty reply.
+ * A final answer asked for without tools sees the tool history as plain text, and straight after tool results
+ * it ends with FINISH_NOW. Given function-call history Gemini answers with yet another call (even to a tool
+ * that does not exist) and no text, and the turn fails as an empty reply; as text it answers 4 times in 4.
  */
-const closing = (messages) => (messages.at(-1)?.role === 'tool' ? [...messages, FINISH_NOW] : messages);
+function closing(messages) {
+  const flat = messages.map(plain);
+  return messages.at(-1)?.role === 'tool' ? [...flat, FINISH_NOW] : flat;
+}
+/**
+ * One message with its calls and results written out. A result stays a user turn: Gemini refuses a request
+ * that ends with a model turn, and a call's result is data from outside, never the assistant's own words.
+ */
+function plain(m) {
+  if (m.role === 'tool') return { role: 'user', content: `[tool result] ${m.content}` };
+  if (!m.tool_calls?.length) return m;
+  const calls = m.tool_calls.map((c) => `[called ${c.function?.name} ${c.function?.arguments}]`);
+  return { role: 'assistant', content: [m.content, ...calls].filter(Boolean).join('\n') };
+}
 /** Tells the model this is the last call of the reply, so it writes the answer instead of asking for more. */
 const FINISH_NOW = {
   role: 'system',

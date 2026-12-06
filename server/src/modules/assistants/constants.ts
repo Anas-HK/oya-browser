@@ -99,11 +99,12 @@ export const CATALOG_CONCURRENT = 8;
 /** Project app searches per inbound rate window. */
 export const CATALOG_PER_WINDOW = 90;
 /**
- * Model tool rounds in one reply. Five lets one answer to a member's "yes" run a dependent chain through an
- * assistant's own API (look up the class, record the approval, book, charge) without stopping halfway:
- * tool results are not kept between messages, so the ids a later step needs exist only within this reply.
+ * Model tool rounds in one reply. Seven lets one answer to a member's "yes" run a dependent chain through an
+ * assistant's own API (look up the class, record the approval, book, charge) without stopping halfway, even for
+ * two bookings and when the model makes one call per round: tool results are not kept between messages, so the
+ * ids a later step needs exist only within this reply.
  */
-export const TOOL_ROUNDS = 5;
+export const TOOL_ROUNDS = 7;
 /** What a contact gets when their turn failed, instead of no reply at all. */
 export const FAILED_TURN_REPLY = 'Sorry, something went wrong on my side. Could you send that again?';
 /**
