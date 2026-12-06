@@ -1,7 +1,7 @@
 /** Ordinary texts use one admitted model call. Public web planning never receives private history or builder instructions. */
 import { chatText } from './chat-format.ts';
 import { admitModel, billUsage, rejectedProvider } from '../agent/chat.ts';
-import { chatCompletion } from '../../platform/llm/index.ts';
+import { chatCompletion, providerFor } from '../../platform/llm/index.ts';
 import { withoutRequestLlm } from '../config/request-llm.ts';
 import { resolveSaved } from '../config/service.ts';
 import { validatePin } from './choices.ts';
@@ -63,6 +63,28 @@ const services = { admitModel, chatCompletion, lookup, billUsage };
 export function respond(key, instructions, history, text, job, providers = services) {
   return withoutRequestLlm(() => start(key, instructions, history, text, job, providers));
 }
+/**
+ * One voice note or photo as text, by the project's own model and billed to it like a reply: one call with no tools,
+ * no history and no builder instructions, under the deadline the download already started (MEDIA_MS in all). Audio goes only to providers that take
+ * OpenAI-style input_audio (Gemini, OpenAI); the others would drop it silently, so they refuse and the contact is asked
+ * to type instead.
+ */
+export function readMedia(key, job, part, prompt, signal: AbortSignal, providers = services) {
+  return withoutRequestLlm(async () => {
+    const saved = resolveSaved(key);
+    if (part.type === 'input_audio' && !HEARS.includes(providerFor(saved.baseUrl).name))
+      throw Error('This model cannot take audio');
+    const ctx = { ...mediaContext(key, job, saved), signal, providers };
+    return content(await completion(ctx, [{ role: 'user', content: [{ type: 'text', text: prompt }, part] }]));
+  });
+}
+/** The reply's model, credential and program. */
+function mediaContext(key, job, saved) {
+  const model = validatePin(key, job.pin, job.project?.settings)?.model || saved.model;
+  return { key, model, base: saved.baseUrl, ...turnRuntime(job) };
+}
+/** Providers whose adapters pass input_audio through. */
+const HEARS = ['gemini', 'openai'];
 /** Bind credentials, endpoint and model before a lookup can split the conversation into separate provider calls. */
 function start(key, instructions, history, text, job, providers) {
   const saved = resolveSaved(key);

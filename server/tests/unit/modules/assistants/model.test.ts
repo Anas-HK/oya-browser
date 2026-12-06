@@ -12,7 +12,7 @@ import { it } from 'node:test';
 import { ownDataDir } from '../../support/data-dir.ts';
 ownDataDir();
 const { set } = await import('../../../../src/modules/config/service.ts');
-const { respond } = await import('../../../../src/modules/assistants/model.ts');
+const { respond, readMedia } = await import('../../../../src/modules/assistants/model.ts');
 const { TOOL_ROUNDS, TURN_READS } = await import('../../../../src/modules/assistants/constants.ts');
 const { PROGRAM_LIMIT } = await import('../../../../src/modules/assistants/program/constants.ts');
 /** One more call than a single batch may ever hold. */
@@ -668,4 +668,36 @@ it('adds no bare links after a reply that already links the venue it recommends'
   plainPages(f);
   const reply = await respond(key, 'Brief', [], 'Yoga Sunday', { ...job, program: venueDirectory }, f.services);
   assert.equal(reply, 'Flow at 18:00, £16: https://a.test/');
+});
+
+it('reads a voice note or photo in one call with only the prompt and the media: no tools, no history, billed once', async () => {
+  const f = fake([{ content: 'Spin in Bath tomorrow?' }]);
+  const part = { type: 'input_audio', input_audio: { data: 'UklGRg==', format: 'wav' } };
+  assert.equal(
+    await readMedia(key, job, part, 'Transcribe.', AbortSignal.timeout(5000), f.services),
+    'Spin in Bath tomorrow?',
+  );
+  const [request] = f.requests;
+  assert.deepEqual(request.messages, [{ role: 'user', content: [{ type: 'text', text: 'Transcribe.' }, part] }]);
+  assert.equal(request.tools, undefined);
+  assert.deepEqual(f.charges, ['gemini-3.7-flash']);
+});
+it('refuses audio without calling a provider whose adapter would drop it', async () => {
+  const claude = 'assistant-media-claude';
+  await set(claude, { llm_provider: 'anthropic', openai_api_key: 'sk-ant', chat_model: 'claude-sonnet-5-5' });
+  const f = fake([{ content: 'never' }]);
+  const part = { type: 'input_audio', input_audio: { data: 'UklGRg==', format: 'wav' } };
+  await assert.rejects(
+    readMedia(claude, { turn: { id: 't' } }, part, 'Transcribe.', AbortSignal.timeout(5000), f.services),
+    /cannot take audio/,
+  );
+  assert.equal(f.requests.length, 0);
+});
+it('fails a media read that comes back with no text, so the contact gets the fallback', async () => {
+  const f = fake([{ content: '' }]);
+  const part = { type: 'image_url', image_url: { url: 'data:image/png;base64,AA==' } };
+  await assert.rejects(
+    readMedia(key, job, part, 'Describe.', AbortSignal.timeout(5000), f.services),
+    /Empty assistant reply/,
+  );
 });

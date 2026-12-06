@@ -11,6 +11,9 @@ const { savePolicy } = await import('../../../../../src/modules/assistants/whats
 const { incoming, waVersion } = await import('../../../../../src/modules/assistants/whatsapp/socket.ts');
 const { flush } = await import('../../../../../src/modules/assistants/whatsapp/outbox.ts');
 const { processThread } = await import('../../../../../src/modules/assistants/worker.ts');
+const { unpack } = await import('../../../../../src/modules/assistants/records.ts');
+const { MARKER } = await import('../../../../../src/modules/assistants/whatsapp/media.ts');
+const { MEDIA_FALLBACK_REPLY } = await import('../../../../../src/modules/assistants/constants.ts');
 const svc = control();
 const p = (await svc.project('wa-test')).id;
 const { id } = await create(p, { name: 'Muse', instructions: 'Be brief' });
@@ -183,15 +186,16 @@ it('reconciles an abandoned send on the same socket without resending the messag
 });
 
 /** A linked device on its own project, with one inbound message answered by `answer` and the turn that holds it. */
-async function answered(name, messageId, answer) {
+async function answered(name, messageId, answer, message: object = { conversation: 'Thanks, booked!' }, mode = 'all') {
   const project = (await svc.project(name)).id;
   const a = await create(project, { name: 'Muse', instructions: 'Be brief' });
-  await savePolicy(project, a.id, { mode: 'all', numbers: [] });
+  await savePolicy(project, a.id, { mode, numbers: [] });
   await connect(project, a.id);
   const d = await acquire(await svc.store.get('assistant_device', a.id), 'owner');
   const key = { remoteJid: '15555550199@s.whatsapp.net', id: messageId };
-  await incoming(d, { type: 'notify', messages: [{ key, message: { conversation: 'Thanks, booked!' } }] });
+  await incoming(d, { type: 'notify', messages: [{ key, message }] });
   const [turn] = await svc.store.list('assistant_turn', { project });
+  if (!turn) return { d, key, project, turn };
   await processThread(turn.thread, svc, answer);
   return { d, key, project, turn: await svc.store.get('assistant_turn', turn.id) };
 }
@@ -239,4 +243,52 @@ it("keeps the contact's message id sealed, never in the clear", async () => {
   assert.ok(turn.inbound);
   const rows = [turn, ...(await svc.store.list('assistant_delivery', { project }))];
   assert.doesNotMatch(JSON.stringify(rows), /in-secret-4/);
+});
+
+/** A model that must never be asked: the turn should have been answered without it. */
+const unasked = async () => {
+  throw Error('the model was called');
+};
+/** A voice note as WhatsApp delivers it, pointing at WhatsApp's media host. */
+const voiceNote = {
+  audioMessage: {
+    directPath: '/v/t62/secret-path.enc',
+    mediaKey: new Uint8Array([7, 7]),
+    fileLength: 9000,
+    seconds: 4,
+  },
+};
+
+it("answers a sticker with the can't-open reply and never asks the model", async () => {
+  const { d, key } = await answered('wa-sticker', 'st-1', unasked, { stickerMessage: {} });
+  const transport = recorder();
+  await flush(d, transport);
+  assert.deepEqual(transport.sent, [[key.remoteJid, { text: MEDIA_FALLBACK_REPLY }]]);
+});
+it('asks a contact to type when their voice note cannot be fetched, and remembers that it could not be opened', async (t) => {
+  t.mock.method(globalThis, 'fetch', async () => {
+    throw Error('offline');
+  });
+  const { d, key, turn } = await answered('wa-voice-fail', 'vn-1', unasked, voiceNote);
+  const transport = recorder();
+  await flush(d, transport);
+  assert.deepEqual(transport.sent, [[key.remoteJid, { text: MEDIA_FALLBACK_REPLY }]]);
+  const thread = await svc.store.get('assistant_thread', turn.thread);
+  assert.deepEqual(unpack('memory', thread)[0], { role: 'user', content: MARKER.voiceFailed });
+});
+it("keeps a voice note's download reference sealed on the turn, never in the clear", async (t) => {
+  t.mock.method(globalThis, 'fetch', async () => {
+    throw Error('offline');
+  });
+  const { turn } = await answered('wa-voice-seal', 'vn-2', unasked, voiceNote);
+  assert.ok(turn.media);
+  assert.doesNotMatch(JSON.stringify(turn), /secret-path/);
+});
+it('never fetches media from a contact the assistant does not answer', async (t) => {
+  const fetched = t.mock.method(globalThis, 'fetch', async () => {
+    throw Error('offline');
+  });
+  const { turn } = await answered('wa-voice-blocked', 'vn-3', unasked, voiceNote, 'nobody');
+  assert.equal(turn, undefined);
+  assert.equal(fetched.mock.callCount(), 0);
 });

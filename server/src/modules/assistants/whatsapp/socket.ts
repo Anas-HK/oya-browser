@@ -9,8 +9,9 @@ import { calendarIntent } from '../calendar/store.ts';
 import { submit } from '../inbox.ts';
 import { wakeDevice } from './index.ts';
 import { acknowledge, flush } from './outbox.ts';
+import { received, type Received } from './media.ts';
 
-/** Only new direct contact text enters a conversation. */
+/** Only new direct contact messages enter a conversation: text as it is, anything else through media.ts. */
 export async function incoming(d, event) {
   if (!['append', 'notify'].includes(event.type)) return;
   for (const msg of event.messages) {
@@ -24,19 +25,27 @@ async function receiveDirect(d, msg) {
   const alt = msg.key.remoteJidAlt;
   const contact = address?.endsWith('@lid') && /^\d+@s\.whatsapp\.net$/.test(alt) ? alt : address;
   if (msg.key.fromMe || !address || !/^\d+(?::\d+)?@(s\.whatsapp\.net|lid)$/.test(address) || !msg.key.id) return;
-  const content = normalizeMessageContent(msg.message);
-  const text = content?.conversation || content?.extendedTextMessage?.text;
-  if (text) await submitDirect(d, msg.key, contact, text);
+  const turn = turnOf(normalizeMessageContent(msg.message));
+  if (turn) await submitDirect(d, msg.key, contact, turn.text, turn.media);
 }
+/** A message as a turn's text, and what the worker reads for a non-text one; null when it is no turn at all. */
+function turnOf(content) {
+  const text = content?.conversation || content?.extendedTextMessage?.text;
+  if (text) return { text };
+  const other = received(content);
+  return other && { text: other.text, media: sealable(other) };
+}
+/** What the worker reads from a non-text message: the media reference, or only that it gets the fallback. */
+const sealable = ({ media, fallback }: Received) => (media ? media : fallback ? { fallback: true } : undefined);
 /** Private replies go directly to the stable WhatsApp identifier authenticated on this message. */
-function submitDirect(d, key, contact, text) {
+function submitDirect(d, key, contact, text, media?) {
   const lid = [key.remoteJid, key.remoteJidAlt].find((jid) => /^\d+(?::\d+)?@lid$/.test(jid));
   const senderLid = lid?.replace(/:\d+@/, '@');
   const address = (calendarIntent(text) && senderLid) || key.remoteJid;
+  const phone = senderPhone(key.remoteJid) || (senderLid && senderPhone(key.remoteJidAlt));
   return submit(d.project, d.id, 'whatsapp', { contact, address, messageId: key.id, text }, undefined, {
     ...d,
-    senderLid,
-    phone: senderPhone(key.remoteJid) || (senderLid && senderPhone(key.remoteJidAlt)),
+    ...{ senderLid, phone, media },
   });
 }
 /** Reflect pairing, readiness and disconnect without exposing protocol errors or identifiers. */

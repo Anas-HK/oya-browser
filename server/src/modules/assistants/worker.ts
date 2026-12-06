@@ -1,4 +1,5 @@
 /** Recoverable text turn processor. Expired in-flight calls fail closed to avoid duplicate model charges. */
+import { heard } from './heard.ts';
 import { splitReaction } from './chat-format.ts';
 import { randomUUID } from 'node:crypto';
 import { control } from '../control/service.ts';
@@ -11,6 +12,7 @@ import {
   RECOVERY_MS,
   enabled,
   FAILED_TURN_REPLY,
+  MEDIA_FALLBACK_REPLY,
   FAILURE_LOG_CHARS,
 } from './constants.ts';
 import { pack, unpack, view, resultPayload } from './records.ts';
@@ -54,7 +56,8 @@ async function finish(tx, job, reply: string | null) {
   const text = unpack('turn', job.turn).text;
 
   prepareTrace(job, reply);
-  advance(tx, thread, text, job.private ? null : reply);
+  // History keeps what a voice note or photo said; the receipt keeps the marker a redelivery is matched against.
+  advance(tx, thread, job.heard ?? text, job.private ? null : reply);
   const turn = { ...job.turn, ...(job.fence && { calendarFence: job.fence }) };
   return saveResult(tx, turn, { text, reply, reaction: reply && !job.private ? job.reaction : undefined }, job.private);
 }
@@ -155,7 +158,10 @@ async function publish(service, job, reply) {
 }
 /** A new model turn sees only this assistant and this contact's prior messages. */
 async function replyTo(service, job, answer) {
-  const text = unpack('turn', job.turn).text;
+  const read = await heard(service.projectKey(job.project), job, mediaOptions(job));
+  job.heard = read.text;
+  if (read.fallback) return MEDIA_FALLBACK_REPLY;
+  const text = read.text;
   const calendar = await calendarReply(job.turn, text);
   if (!calendar) return programmedReply(service, job, text, answer);
   job.fence = 'fence' in calendar ? calendar.fence : null;
@@ -209,6 +215,8 @@ async function modelReply(service, job, text, answer, program, context) {
   job.reaction = reaction;
   return reply.slice(0, LIMITS.text);
 }
+/** The model settings a voice note or photo is read with: the same model and project as the reply. */
+const mediaOptions = (job) => replyOptions(job, view(job.agent), snapshot(job.agent).program, undefined);
 /** Freeze the assistant settings used by the current turn. */
 function replyOptions(job, definition, program, context) {
   const turn = { ...job.turn, browserProfileId: definition.browserProfileId };

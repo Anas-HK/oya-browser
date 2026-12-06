@@ -22,3 +22,15 @@ it('propagates diagnostic limits to the native Gemini request', async () => {
   abort.abort();
   assert.equal(sent.signal.aborted, true);
 });
+it('sends an OpenAI-style audio part to native Gemini as inline audio data', async () => {
+  const { toGemini } = await import('../../../../src/platform/llm/gemini.ts');
+  const content = [
+    { type: 'text', text: 'Transcribe.' },
+    { type: 'input_audio', input_audio: { data: 'UklGRg==', format: 'wav' } },
+  ];
+  const body = toGemini({ messages: [{ role: 'user', content }] as any });
+  assert.deepEqual(body.contents[0].parts, [
+    { text: 'Transcribe.' },
+    { inlineData: { mimeType: 'audio/wav', data: 'UklGRg==' } },
+  ]);
+});

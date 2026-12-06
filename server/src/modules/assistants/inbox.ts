@@ -181,10 +181,18 @@ async function addressOf(tx, device, row, { body, contact, messageId }, agent) {
   const live = await current(tx, device);
   const senderPhone = device.phone ? pack('wa-sender', row, device.phone) : undefined;
   if (!permits(agent, live, { ...row, senderPhone })) return null;
-  const calendarIdentity =
-    device.senderLid && digest(row.project, row.assistant, device.generation, 'wa-lid', device.senderLid);
-  // The contact's own message id, sealed like their address: a reaction has to name the message it lands on.
+  const sealed = sealedFor(row, device, body, contact, messageId);
+  return { generation: device.generation, senderPhone, calendarIdentity: calendarOf(row, device), ...sealed };
+}
+/** The contact's calendar identity, from their linked-device id when WhatsApp gave one. */
+const calendarOf = (row, device) =>
+  device.senderLid && digest(row.project, row.assistant, device.generation, 'wa-lid', device.senderLid);
+/**
+ * The address and message id, sealed: a reaction has to name the message it lands on. A voice note or photo to read
+ * is sealed here too, after the allowlist, so only the device's own messages ever carry one.
+ */
+function sealedFor(row, device, body, contact, messageId) {
   const address = pack('wa-address', row, body.address || contact);
-  const sealed = { address, inbound: pack('wa-inbound', row, messageId) };
-  return { generation: device.generation, senderPhone, calendarIdentity, ...sealed };
+  const media = device.media && { media: pack('turn-media', row, device.media) };
+  return { address, inbound: pack('wa-inbound', row, messageId), ...media };
 }

@@ -79,18 +79,25 @@ function messageParts(message) {
   return parts;
 }
 
-/** OpenAI message content, a string or text and image parts, as Gemini parts. */
+/** OpenAI message content, a string or text, image and audio parts, as Gemini parts. */
 function contentParts(content) {
   if (!Array.isArray(content)) return content ? [{ text: content }] : [];
-  return content.map((part) =>
-    part.type === 'image_url' ? imagePart(part.image_url?.url) : { text: part.text || '' },
-  );
+  return content.map((part) => {
+    if (part.type === 'image_url') return imagePart(part.image_url?.url);
+    if (part.type === 'input_audio') return audioPart(part.input_audio);
+    return { text: part.text || '' };
+  });
 }
 
 /** A base64 data-URL image as Gemini inline data. */
 function imagePart(url) {
   const match = /^data:([^;,]+);base64,(.*)$/s.exec(String(url || ''));
   return match ? { inlineData: { mimeType: match[1], data: match[2] } } : { text: '' };
+}
+
+/** OpenAI-style base64 input_audio (wav or mp3) as Gemini inline data. */
+function audioPart(audio) {
+  return audio?.data ? { inlineData: { mimeType: `audio/${audio.format || 'wav'}`, data: audio.data } } : { text: '' };
 }
 
 /** One OpenAI tool call as a Gemini functionCall part. */

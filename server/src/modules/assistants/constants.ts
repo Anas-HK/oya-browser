@@ -133,3 +133,21 @@ export const PROJECT_LOOKUPS_PER_HOUR = 400;
 export const REACTIONS = ['👍', '❤️', '🔥', '😂', '🙏', '🎉'];
 /** Longest text read between the brackets of a reaction marker. */
 export const REACTION_MARK_CHARS = 16;
+/** What a contact gets for a message Oya cannot read (a sticker, a video, a voice note that would not open), instead of silence. */
+export const MEDIA_FALLBACK_REPLY = "Sorry, I can't open that here. Could you send it as a text message?";
+/** The largest voice note or photo read, by WhatsApp's own size and again after download: Claude's image limit, the strictest. */
+export const MEDIA_MAX_BYTES = 5_000_000;
+/** The longest voice note transcribed: a spoken message, not a recording; its 16 kHz WAV stays under 4 MB. */
+export const VOICE_MAX_SECONDS = 120;
+/**
+ * The download and the one model call that turn a voice note or photo into text. It runs before the reply, so
+ * MEDIA_MS + REPLY_MS must stay under LEASE_MS or another worker could reclaim the turn mid-reply.
+ */
+export const MEDIA_MS = 45_000;
+/** The sample rate voice notes are decoded to: enough for speech, and a third of the size of Opus's 48 kHz. */
+export const VOICE_SAMPLE_RATE = 16_000;
+/** What the media call asks for a voice note: the contact's own words, in their language, for the reply model. */
+export const VOICE_PROMPT = 'Transcribe exactly, in the language spoken. Do not translate or summarise.';
+/** What the media call asks for a photo: what is in it, and any visible text word for word (a timetable, a screenshot). */
+export const PHOTO_PROMPT =
+  'Describe what is in the image in one or two plain sentences. Copy any visible text exactly.';
