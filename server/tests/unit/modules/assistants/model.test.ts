@@ -624,6 +624,13 @@ it('gives a repeated read of one page a short note, not the page again, and answ
   assert.equal(flood.requests.at(-1).tools, undefined);
 });
 
+it('pushes a reply that only promises to look with a user turn, so the request never ends on the model', async () => {
+  const f = fake([{ content: 'Let me check that for you.' }, { content: 'Yoga at 18:30.' }]);
+  await respond(key, 'Brief', [], 'Yoga near Walcot', { ...job, program: venueDirectory }, f.services);
+  const pushed = f.requests[1].messages;
+  assert.equal(pushed.at(-2).role, 'assistant');
+  assert.equal(pushed.at(-1).role, 'user');
+});
 it('pushes a reply that only promises to look into using its tools in the same turn', async () => {
   const read = ['read_public_web', { url: venues[0] }];
   const f = fake([

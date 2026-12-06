@@ -45,8 +45,12 @@ const READ_FAILED = {
  */
 // ponytail: English phrases only; move to a model-side check if assistants in other languages defer the same way.
 const DEFERS = /\bI(?:’|'| wi)ll (?:check|look|find|search|see what|get back)\b|\blet me (?:check|look|find|search)\b/i;
+/**
+ * The push after a reply that only promised to look. It follows that reply, so it is a user turn: Gemini moves system
+ * messages out of the conversation, and a request that then ends with the model's own turn is refused (400).
+ */
 const ACT_NOW = {
-  role: 'system',
+  role: 'user',
   content:
     'You said you would look, but you cannot send another message later. Use the tools now and answer with what you find, or ask the one question you still need answered.',
 };
