@@ -8,9 +8,14 @@ import { Download } from 'lucide-react';
 import { ANSWER_PAGES } from '../_answers/content';
 import { OyaLogo } from '@/components/oya-logo';
 import { browserDownloads } from '@/lib/browser-downloads';
-import { PRODUCT_HUNT_BADGE, discord, foundersCall, repository } from './content';
+import { PRODUCT_HUNT_BADGE, SAASCITY_BADGE, discord, foundersCall, repository } from './content';
 import { Arrow } from './arrow';
-import { CLOSING_MARK_SIZE, PRODUCT_HUNT_BADGE_HEIGHT, PRODUCT_HUNT_BADGE_WIDTH } from './constants';
+import {
+  CLOSING_MARK_SIZE,
+  PRODUCT_HUNT_BADGE_HEIGHT,
+  PRODUCT_HUNT_BADGE_WIDTH,
+  SAASCITY_BADGE_SIZE,
+} from './constants';
 import styles from './closing.module.css';
 
 /** The directory's columns: a heading and its links. */
@@ -87,7 +92,6 @@ function AnswerLinks() {
 function ProductHuntBadge() {
   return (
     <a
-      className={styles.productHunt}
       href={PRODUCT_HUNT_BADGE.href}
       target="_blank"
       rel="noopener noreferrer"
@@ -108,6 +112,26 @@ function ProductHuntBadge() {
   );
 }
 
+/** Only the homepage loads these third-party badges. */
+function LaunchBadges() {
+  return (
+    <div className={styles.launchBadges}>
+      <ProductHuntBadge />
+      <a href={SAASCITY_BADGE.href} target="_blank" rel="noopener nofollow">
+        {/* The directory verifies the original SVG address in the page markup. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={SAASCITY_BADGE.image}
+          alt={SAASCITY_BADGE.alt}
+          {...SAASCITY_BADGE_SIZE}
+          loading="lazy"
+          decoding="async"
+        />
+      </a>
+    </div>
+  );
+}
+
 /** The directory under the close: the mark and lede, the link columns, the downloads and the legal row. */
 function Directory({ launchBadge }: { /** Whether the launch badge sits under the lede. */ launchBadge: boolean }) {
   return (
@@ -121,7 +145,7 @@ function Directory({ launchBadge }: { /** Whether the launch badge sits under th
             Browser automation for healthtech and RCM companies. Built by engineers from Google; AWS Partner, AWS
             Startups and Google for Startups.
           </p>
-          {launchBadge && <ProductHuntBadge />}
+          {launchBadge && <LaunchBadges />}
         </div>
         {COLUMNS.map(([head, links]) => (
           <div key={head} className="span-2 footer__col">
@@ -156,7 +180,7 @@ export function Closing({
   launchBadge = false,
 }: {
   /** Whether to show the founders invitation above the links. */ invitation?: boolean;
-  /** Whether to show the Product Hunt launch badge in the directory. */ launchBadge?: boolean;
+  /** Whether this homepage directory should load the external launch badges. */ launchBadge?: boolean;
 }) {
   return (
     <footer

@@ -68,11 +68,19 @@ const rb2bHosts = () => (process.env.RB2B_ID ? RB2B_HOSTS : []);
 /** Product Hunt's live launch badge image host; kept site-wide in img-src so App Router soft navs to / render it. */
 const PRODUCT_HUNT_IMG = 'https://api.producthunt.com';
 
+/** Allow the exact public directory badge without granting access to other images on that origin. */
+const SAASCITY_IMG = 'https://saascity.io/badges/featured-dark.svg';
+
 /** Images: data: for live JPEG frames, blob: for client captures, the live Product Hunt badge, and optional analytics pixels. */
 const imageSources = () =>
-  ["img-src 'self' data: blob:", PRODUCT_HUNT_IMG, 'https://logos.composio.dev', ...rb2bHosts(), ...metaHosts()].join(
-    ' ',
-  );
+  [
+    "img-src 'self' data: blob:",
+    PRODUCT_HUNT_IMG,
+    SAASCITY_IMG,
+    'https://logos.composio.dev',
+    ...rb2bHosts(),
+    ...metaHosts(),
+  ].join(' ');
 
 /**
  * Where the page may send requests: itself, the API's origin when elsewhere,

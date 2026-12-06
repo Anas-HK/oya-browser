@@ -38,6 +38,7 @@ describe('/pricing page', () => {
   it('leaves the launch badge to the home page so other pages make no third-party image request', () => {
     render(<PricingPage />);
     expect(screen.queryByRole('link', { name: PRODUCT_HUNT_BADGE.alt })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Featured on SaaSCity' })).toBeNull();
   });
 
   it('emits BreadcrumbList and FAQPage structured data matching the visible questions verbatim', () => {

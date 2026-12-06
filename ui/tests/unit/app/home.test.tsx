@@ -118,6 +118,17 @@ describe('landing page', () => {
     expect(img.getAttribute('loading')).toBe('lazy');
   });
 
+  it('shows a single linked SaaSCity badge in the homepage footer', async () => {
+    await page();
+    const link = screen.getByRole('link', { name: 'Featured on SaaSCity' });
+    expect(link.closest('footer')).toBeTruthy();
+    expect(link.getAttribute('href')).toBe('https://saascity.io');
+    expect(link.getAttribute('rel')).toBe('noopener nofollow');
+    const img = within(link).getByRole('img', { name: 'Featured on SaaSCity' });
+    expect(img.getAttribute('src')).toBe('https://saascity.io/badges/featured-dark.svg');
+    expect(img.getAttribute('loading')).toBe('lazy');
+  });
+
   it('replaces the abstract artwork with exactly one playable hero recording and preserves headline and actions', async () => {
     const { container } = await page();
     expect(container.querySelector('img[src*="oya-routing-sculpture"]')).toBeNull();
