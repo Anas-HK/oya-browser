@@ -485,6 +485,13 @@ it('ends the last call after tool results with an instruction to answer, so the 
   assert.deepEqual([last.role, /Answer now/.test(last.content)], ['system', true]);
   assert.doesNotMatch(JSON.stringify(f.requests.slice(0, -1).map((r) => r.messages)), /Answer now/);
 });
+it('asks once more, told to answer, when a reply after tool results comes back with no text', async () => {
+  const f = fake([batch(['find', {}]), { content: '' }, { content: 'Here are your options.' }]);
+  plainPages(f);
+  const reply = await respond(key, 'Brief', [], 'Yoga', { ...job, program: venueDirectory }, f.services);
+  assert.equal(reply, 'Here are your options.');
+  assert.match(f.requests.at(-1).messages.at(-1).content, /Answer now/);
+});
 it('shares the function call budget across rounds and drops a batch that would exceed it', async () => {
   const finds = Array(6).fill(['find', {}]);
   const f = fake([batch(['find', {}]), batch(...finds), { content: 'From the directory.' }]);

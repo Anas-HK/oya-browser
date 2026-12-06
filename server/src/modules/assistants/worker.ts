@@ -11,6 +11,7 @@ import {
   RECOVERY_MS,
   enabled,
   FAILED_TURN_REPLY,
+  FAILURE_LOG_CHARS,
 } from './constants.ts';
 import { pack, unpack, view, resultPayload } from './records.ts';
 import { permits, outbox, notifyDevice, typing, startDevices, stopDevices } from './whatsapp/index.ts';
@@ -116,6 +117,8 @@ async function perform(service, job, answer) {
     await publish(service, job, reply);
   }
 }
+/** Why a turn failed, short enough for a log line: the error's own words, never the conversation. */
+const failure = (error) => String(error?.message ?? error).slice(0, FAILURE_LOG_CHARS);
 /** The reply, or the apology when an ordinary turn fails; a turn with no apology still fails as before. */
 async function replyOrApology(service, job, answer) {
   try {
@@ -123,7 +126,7 @@ async function replyOrApology(service, job, answer) {
   } catch (error) {
     const sorry = apology(job);
     if (!sorry) throw error;
-    console.error('[assistants] turn failed; the contact was asked to send it again');
+    console.error('[assistants] turn failed; the contact was asked to send it again:', failure(error));
     return sorry;
   }
 }

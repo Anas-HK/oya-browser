@@ -133,7 +133,15 @@ async function toolReply(ctx, messages, msg, turn, text) {
     messages = [...messages, msg, ...(await toolResults(ctx, msg, run))];
     msg = await completion(ctx, messages, round < TOOL_ROUNDS ? ctx.tools : undefined);
   }
-  return content(msg?.tool_calls?.length ? await completion(ctx, messages) : msg);
+  return content(await spoken(ctx, messages, msg?.tool_calls?.length ? await completion(ctx, messages) : msg));
+}
+/**
+ * A final reply with no text is asked for once more, told plainly to answer. Gemini sometimes ends a
+ * tool turn with nothing to say, and failing the turn then sent the contact an apology instead.
+ */
+async function spoken(ctx, messages, msg) {
+  if (typeof msg?.content === 'string' && msg.content.trim()) return msg;
+  return completion(ctx, [...messages, FINISH_NOW]);
 }
 /** What the model reads for each call in a batch too big to run. */
 const TOO_MANY = JSON.stringify({

@@ -113,6 +113,8 @@ export const FAILED_TURN_REPLY = 'Sorry, something went wrong on my side. Could 
  * balance dips below that, so a contact gets no reply at all.
  */
 export const REPLY_TOKENS = 8_192;
+/** How much of a failed turn's error goes in the log: enough to tell a provider error from a timeout. */
+export const FAILURE_LOG_CHARS = 200;
 /** Distinct public pages one reply may read, enough for the two or three options a contact is offered. */
 export const TURN_READS = 6;
 /** Time kept back from the reply deadline for the model calls inside a read and the final tool-free answer. */
