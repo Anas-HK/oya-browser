@@ -136,6 +136,16 @@ describe('TabStripViewModel', () => {
     assert.deepEqual(fake.called('showTabMenu'), [[2]]);
   });
 
+  it("points at Take control, not an unhandled error, when main refuses the menu or close of an agent's tab", async () => {
+    let refused = 0;
+    const no = () => Promise.reject(new Error('Switch to Human Mode before using this page'));
+    const { vm } = strip({ answers: { showTabMenu: no, closeTab: no }, refused: () => void refused++ });
+    vm.menu(2);
+    vm.close(2);
+    await settle();
+    assert.equal(refused, 2);
+  });
+
   it('moves between tabs with the arrows, Home and End, showing the one it lands on', () => {
     const { fake, vm } = strip();
     assert.equal(vm.step('ArrowRight', 1), 2);

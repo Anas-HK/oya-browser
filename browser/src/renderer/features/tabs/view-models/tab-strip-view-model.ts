@@ -66,7 +66,7 @@ export interface TabStripDeps {
   drag: Pick<TabDragViewModel, 'state' | 'release'>;
   /** Whether the person asked for less motion (no folding or growing). */
   reducedMotion: () => boolean;
-  /** Says why a drop did nothing when the main process refused it (an agent took the tab mid-drag). */
+  /** Says why a drop, a right-click or a Delete did nothing: the main process refused it because an agent holds the tab. */
   refused?: () => void;
 }
 
@@ -148,7 +148,8 @@ export class TabStripViewModel extends ViewModel<TabStripState> {
 
   /** Closes tab `id` (Delete on it). */
   close(id: number): void {
-    void this.deps.bridge.closeTab(id);
+    // Main refuses a tab an agent holds: point at Take control, as a refused drag does (uncaught, it reached Sentry).
+    this.deps.bridge.closeTab(id).catch(() => this.deps.refused?.());
   }
 
   /** Closes a tab the mouse closed, holding every width so the next close button lands under the pointer. */
@@ -167,7 +168,7 @@ export class TabStripViewModel extends ViewModel<TabStripState> {
   /** Asks the main process for tab `id`'s native menu. */
   menu(id: number): void {
     this.deps.card.hide();
-    void this.deps.bridge.showTabMenu(id);
+    this.deps.bridge.showTabMenu(id).catch(() => this.deps.refused?.());
   }
 
   /** A tab finished growing in. */
