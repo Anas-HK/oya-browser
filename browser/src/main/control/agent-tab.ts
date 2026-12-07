@@ -56,13 +56,13 @@ export class AgentTab {
   private readonly lapses = new Map<string, ReturnType<typeof setTimeout>>();
   /** Control and the tabs. */
   private readonly deps: Deps;
-  /** Hears a claim move, so every window's shield, toolbar and strip follow it. */
-  private readonly changed: () => void;
+  /** Hear a claim move: the windows' shield, toolbar and strip first, then watchers such as a waiting sign-in popup. */
+  private readonly listeners = new Set<() => void>();
 
   /** `deps` is the main-process services; `changed` hears a claim move. */
   constructor(deps: Deps, changed: () => void = () => {}) {
     this.deps = deps;
-    this.changed = changed;
+    this.listeners.add(changed);
   }
 
   /** The running lane's tab, or null when it has none. */
@@ -234,10 +234,14 @@ export class AgentTab {
     clearTimeout(this.lapses.get(lane));
     this.lapses.delete(lane);
   }
-
-  /** Changes the claims, then tells the windows. */
+  /** Hears every claim change until the returned function is called. */
+  subscribe(listener: () => void): () => void {
+    this.listeners.add(listener);
+    return () => void this.listeners.delete(listener);
+  }
+  /** Changes the claims, then tells the windows and every watcher. */
   private update(change: () => unknown): void {
     change();
-    this.changed();
+    for (const listener of [...this.listeners]) listener();
   }
 }

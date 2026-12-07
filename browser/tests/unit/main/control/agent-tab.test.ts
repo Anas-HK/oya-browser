@@ -304,3 +304,13 @@ it('a second agent beside an active one keeps its own background tab as home and
     false,
   );
 });
+
+it('a subscriber hears each claim change until it unsubscribes', () => {
+  const { agentTab } = setup();
+  let heard = 0;
+  const off = agentTab.subscribe(() => heard++);
+  agentTab.drive();
+  off();
+  agentTab.sync({ ...AGENT, mode: 'human', mine: true, interactive: true } as any);
+  assert.equal(heard, 1);
+});

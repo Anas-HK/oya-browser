@@ -75,9 +75,16 @@ export class GmailPopup {
     });
     window.webContents.on('dom-ready', () => void this.loaded());
     window.webContents.on('did-finish-load', () => void this.loaded());
-    // The mailbox can finish loading while a local command runs; without a retry it stayed in the popup for good.
-    this.unsubscribe = this.deps.control.subscribe(() => void this.loaded());
+    this.listen();
     window.webContents.once('destroyed', () => this.closed());
+  }
+  /**
+   * Retry on every control and claim change: the mailbox can finish loading while a local command runs or an agent
+   * holds the popup's tab, and without a retry it stayed in the popup for good.
+   */
+  private listen(): void {
+    const offs = [this.deps.control, this.deps.agentTab].map((source) => source.subscribe(() => void this.loaded()));
+    this.unsubscribe = () => offs.forEach((off) => off());
   }
   /**
    * Whether nobody else drives the page, so moving the person's mailbox cannot surprise anyone. Not `interactive`:

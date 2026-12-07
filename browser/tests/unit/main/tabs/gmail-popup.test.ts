@@ -72,7 +72,12 @@ function setup(initial = 'https://accounts.google.com/verify') {
       for (const fn of this.listeners) fn();
     },
   };
-  const agentTab = { asked: [], humanMay: (id) => (agentTab.asked.push(id), control.interactive) };
+  const agentTab = {
+    asked: [],
+    claimed: false,
+    humanMay: (id) => (agentTab.asked.push(id), control.interactive && !agentTab.claimed),
+    subscribe: (fn) => control.subscribe(fn),
+  };
   const shell = { window: { show() {} } };
   new GmailPopup({ tabs, control, shell, agentTab } as any, win as any, 7, initial);
   return {
@@ -301,7 +306,20 @@ it('drops a held tab when the person closes the popup first', async () => {
 });
 it('stops hearing control changes once the popup closes', () => {
   const t = setup();
-  assert.equal(t.control.listeners.size, 1);
+  assert.equal(t.control.listeners.size, 2);
   t.contents.emit('destroyed');
   assert.equal(t.control.listeners.size, 0);
+});
+it('hands off as soon as an agent lets go of the popup tab', async () => {
+  const t = setup();
+  t.control.connected = true;
+  t.control.interactive = true;
+  t.load('https://mail.google.com/mail/u/0/#inbox');
+  t.agentTab.claimed = true;
+  t.ready.resolve();
+  await settle();
+  assert.equal(t.closed(), false);
+  t.agentTab.claimed = false;
+  t.control.publish();
+  assert.equal(t.closed(), true);
 });
