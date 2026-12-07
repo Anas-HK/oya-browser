@@ -6,6 +6,12 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Unreleased
 
+## [1.0.331](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.331) · 2026-12-07
+
+### Changed
+
+- Maintenance and fixes.
+
 ## [1.0.330](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.330) · 2026-12-07
 
 - Added the SaaSCity directory badge to the Oya Browser homepage footer.
