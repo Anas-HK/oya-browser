@@ -462,3 +462,28 @@ describe('drivenElsewhere', () => {
     assert.equal(drivenElsewhere({ mode: 'disconnected' }), false);
   });
 });
+
+describe('subscribe', () => {
+  it('a subscriber hears each change until it unsubscribes', () => {
+    const ctx = withServer();
+    const heard = [];
+    const off = ctx.control.subscribe((snapshot) => heard.push(snapshot.localClients));
+    ctx.control.localClient(1);
+    off();
+    ctx.control.localClient(1);
+    assert.deepEqual(heard, [1]);
+    ctx.control.dispose();
+  });
+  it('a throwing subscriber does not stop the others hearing the change', () => {
+    const ctx = withServer();
+    const error = mock.method(console, 'error', () => {});
+    ctx.control.subscribe(() => {
+      throw new Error('boom');
+    });
+    ctx.control.localClient(1);
+    assert.equal(ctx.snapshots.at(-1).localClients, 1);
+    assert.equal(error.mock.callCount(), 1);
+    error.mock.restore();
+    ctx.control.dispose();
+  });
+});

@@ -110,6 +110,8 @@ class ControlState {
   private readonly changed: ControlDeps['changed'];
   /** The expiry and renewal tick. */
   private readonly timer: NodeJS.Timeout;
+  /** Short-lived watchers (a sign-in popup waiting for the person) that come and go after construction. */
+  private readonly listeners = new Set<ControlDeps['changed']>();
 
   /** `send` writes to the control socket (false when down); `changed` hears every new snapshot. */
   constructor({ send, changed }: ControlDeps) {
@@ -146,13 +148,22 @@ class ControlState {
     return state.mode === 'human' && !!state.mine && (state.expiresAt ?? 0) > Date.now();
   }
 
-  /** Tells the listener. */
+  /** Hears every new snapshot until the returned function is called; for watchers that outlive no window of their own. */
+  subscribe(listener: ControlDeps['changed']): () => void {
+    this.listeners.add(listener);
+    return () => void this.listeners.delete(listener);
+  }
+
+  /** Tells every listener, each alone. */
   protected publish(): void {
-    // A listener that throws must not strand a handoff: result() has already taken its request, so it would never settle and busy would stay set.
-    try {
-      this.changed(this.snapshot());
-    } catch (error) {
-      console.error('[control] a control-change listener failed:', error);
+    const snapshot = this.snapshot();
+    for (const listener of [this.changed, ...this.listeners]) {
+      // A listener that throws must not strand a handoff: result() has already taken its request, so it would never settle and busy would stay set.
+      try {
+        listener(snapshot);
+      } catch (error) {
+        console.error('[control] a control-change listener failed:', error);
+      }
     }
   }
 

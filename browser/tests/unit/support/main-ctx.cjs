@@ -382,6 +382,10 @@ function fakeControl(state = { interactive: true, mode: 'human', mine: true }) {
     result(message) {
       this.results = [...(this.results || []), message];
     },
+    /** Short-lived watchers, as ControlState.subscribe keeps them. */
+    subscribe() {
+      return () => {};
+    },
   };
 }
 

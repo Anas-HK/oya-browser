@@ -55,16 +55,31 @@ function setup(initial = 'https://accounts.google.com/verify') {
     },
   };
   const control = {
-    interactive: true,
+    busy: false,
+    connected: false,
+    localClients: 1,
+    localInFlight: 0,
+    interactive: false,
+    listeners: new Set<() => void>(),
     snapshot() {
       return this;
     },
+    subscribe(fn) {
+      this.listeners.add(fn);
+      return () => this.listeners.delete(fn);
+    },
+    publish() {
+      for (const fn of this.listeners) fn();
+    },
   };
+  const agentTab = { asked: [], humanMay: (id) => (agentTab.asked.push(id), control.interactive) };
   const shell = { window: { show() {} } };
-  new GmailPopup({ tabs, control, shell } as any, win as any, 7, initial);
+  new GmailPopup({ tabs, control, shell, agentTab } as any, win as any, 7, initial);
   return {
     tabs,
     control,
+    contents,
+    agentTab,
     staged,
     ready,
     closed: () => closed,
@@ -107,12 +122,12 @@ it('does not close the popup if the new tab redirects back to login or loses pro
     t.load('https://mail.google.com/mail/u/0/');
     if (reason === 'redirect') t.destination('https://accounts.google.com/');
     if (reason === 'protection') t.staged.protection = 'failed';
-    if (reason === 'control') t.control.interactive = false;
+    if (reason === 'control') t.control.localInFlight = 1;
     if (reason === 'changed') t.load('https://accounts.google.com/');
     t.ready.resolve();
     await settle();
     assert.equal(t.closed(), false, reason);
-    assert.deepEqual(t.tabs.removed, [2]);
+    assert.deepEqual(t.tabs.removed, reason === 'control' ? [] : [2], reason);
   }
 });
 it('leaves third-party OAuth callbacks and ordinary Gmail popups alone', () => {
@@ -219,4 +234,74 @@ it('still hands off when Gmail rewrites its own address while the new tab loads'
   await settle();
   assert.equal(t.closed(), true);
   assert.equal(t.tabs.activeTabId, 2);
+});
+
+it('hands off offline while an idle local client is attached', async () => {
+  const t = setup();
+  t.load('https://mail.google.com/mail/u/0/#inbox');
+  t.ready.resolve();
+  await settle();
+  assert.equal(t.closed(), true);
+});
+it('waits for a running local command, then hands off once on the next control change', async () => {
+  const t = setup();
+  t.control.localInFlight = 1;
+  t.load('https://mail.google.com/mail/u/0/#inbox');
+  assert.equal(t.tabs.created.length, 0);
+  t.control.localInFlight = 0;
+  t.control.publish();
+  t.control.publish();
+  assert.equal(t.tabs.created.length, 1);
+  t.ready.resolve();
+  await settle();
+  assert.equal(t.closed(), true);
+  assert.equal(t.control.listeners.size, 0);
+});
+it('waits during a handoff and while the server grants an agent the page', () => {
+  for (const blocked of ['busy', 'agent']) {
+    const t = setup();
+    if (blocked === 'busy') t.control.busy = true;
+    else t.control.connected = true;
+    t.load('https://mail.google.com/mail/u/0/#inbox');
+    assert.equal(t.tabs.created.length, 0, blocked);
+  }
+});
+it('hands off while connected when the person may use the popup tab itself', () => {
+  const t = setup();
+  t.control.connected = true;
+  t.control.interactive = true;
+  t.load('https://mail.google.com/mail/u/0/#inbox');
+  assert.equal(t.tabs.created.length, 1);
+  assert.equal(t.agentTab.asked[0], 1);
+});
+it('holds the loaded tab while automation runs, then hands it off once control is free', async () => {
+  const t = setup();
+  t.load('https://mail.google.com/mail/u/0/#inbox');
+  t.control.localInFlight = 1;
+  t.ready.resolve();
+  await settle();
+  assert.equal(t.closed(), false);
+  t.control.publish();
+  assert.deepEqual(t.tabs.removed, []);
+  t.control.localInFlight = 0;
+  t.control.publish();
+  assert.equal(t.closed(), true);
+  assert.equal(t.tabs.created.length, 1);
+  assert.equal(t.tabs.activeTabId, 2);
+});
+it('drops a held tab when the person closes the popup first', async () => {
+  const t = setup();
+  t.load('https://mail.google.com/mail/u/0/#inbox');
+  t.control.localInFlight = 1;
+  t.ready.resolve();
+  await settle();
+  t.contents.emit('destroyed');
+  assert.deepEqual(t.tabs.removed, [2]);
+  assert.equal(t.control.listeners.size, 0);
+});
+it('stops hearing control changes once the popup closes', () => {
+  const t = setup();
+  assert.equal(t.control.listeners.size, 1);
+  t.contents.emit('destroyed');
+  assert.equal(t.control.listeners.size, 0);
 });

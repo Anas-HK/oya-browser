@@ -97,3 +97,12 @@ it('native opt-in fails before packaging when the required provisioning profile 
 it('missing profile files cannot enable native signing', () => {
   assert.throws(() => configuredAccessGroup({ APPLE_TEAM_ID: 'ABCDEFGHIJ', OYA_WEBAUTHN_PROFILE: '/nonexistent/oya-test.provisionprofile' }));
 });
+it('lets only the helpers load the Google-signed Widevine CDM, never the main app', async () => {
+  const pkg = JSON.parse(await readFile(resolve(import.meta.dirname, '../../../package.json'), 'utf8'));
+  const read = (file: string) => readFile(resolve(import.meta.dirname, '../../..', file), 'utf8');
+  const key = 'com.apple.security.cs.disable-library-validation';
+  assert.match(await read(pkg.build.mac.entitlementsInherit), new RegExp(key));
+  assert.doesNotMatch(await read(pkg.build.mac.entitlements), new RegExp(key));
+  // With library validation off, DYLD_INSERT_LIBRARIES would load any unsigned code into a signed helper.
+  assert.doesNotMatch(await read(pkg.build.mac.entitlementsInherit), /allow-dyld-environment-variables/);
+});
