@@ -59,12 +59,17 @@ function buildInjectionScript(profile, options = {}) {
 }
 
 /**
+ * A worker's native-engine source: fingerprint, permissions, and the user-agent brands when the
+ * engine does not reach workers natively. A service worker sampled by CreepJS or another detector
+ * answers the same Google Chrome its page does.
  * @param {object} profile - anonymity profile
- * @param {object} [options] - `userAgent` for the worker's navigator, and the injection options that apply to workers
+ * @param {object} [options] - `userAgent`, `userAgentMetadata`, and injection options that apply to workers
  * @returns {string} source to evaluate in a paused worker before its script runs
  */
 function buildWorkerScript(profile, options = {}) {
-  const parts = [buildMaskPreamble(), buildWorkerBody(profile, options)];
+  const parts = [buildMaskPreamble()];
+  if (options.userAgentMetadata) parts.push(buildUserAgentDataBody(options.userAgentMetadata));
+  parts.push(buildWorkerBody(profile, options));
   // A worker answers navigator.permissions too, and detectors compare it with its page.
   if (options.noPermissionPrompt) parts.push(buildPermissionsBody());
   return `(function() {\n'use strict';\n${parts.join('\n')}\n})();`;

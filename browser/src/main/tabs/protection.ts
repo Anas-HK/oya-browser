@@ -88,6 +88,8 @@ interface NativeSourceInput {
   injection: Injection;
   /** Native engine-consistent user agent. */
   userAgent: string;
+  /** What navigator.userAgentData says on the page and in workers (brands, platform, ...). */
+  metadata: NativePolicy['userAgentMetadata'];
 }
 /** Reconnect cache for unchanged semantic script inputs. */
 interface ProtectionSources {
@@ -96,12 +98,19 @@ interface ProtectionSources {
   /** Exact native sources, including their generated mask keys. */
   scripts: PreScriptPolicy;
 }
-/** Original source builders run once for an unchanged session identity. */
-function buildNativeSources(profile: object | null, injection: Injection, userAgent: string): PreScriptPolicy {
-  return {
-    page: buildInjectionScript(profile, injection),
-    worker: profile ? buildWorkerScript(profile, { ...injection, userAgent }) : '',
-  };
+/**
+ * Native and stock source builders. The worker source always carries the user-agent metadata, so a
+ * service worker sampled by a detector answers the same Google Chrome its page does whether or not
+ * the engine sets userAgentData on workers natively.
+ */
+function buildNativeSources(
+  profile: object | null,
+  injection: Injection,
+  userAgent: string,
+  metadata: NativePolicy['userAgentMetadata'],
+): PreScriptPolicy {
+  const worker = profile ? buildWorkerScript(profile, { ...injection, userAgent, userAgentMetadata: metadata }) : '';
+  return { page: buildInjectionScript(profile, injection), worker };
 }
 /** Install the exact original persona scripts through native engine pre-script hooks. */
 export class Protection {
@@ -136,11 +145,19 @@ export class Protection {
     const profile = this.profileForSession(session);
     const builder = this.deps.persona.active ? nativePolicyForPersona : nativePolicyForHost;
     const policy = builder(profile, session.getUserAgent());
-    const input = { profile: this.deps.persona.active ? profile : null, injection: this.injectionFor(session, policy) };
-    const sources = this.sessionSources(session, { ...input, userAgent: policy.userAgent });
+    const sources = this.sessionSources(session, this.sourceInput(session, policy, profile));
     if (isNativeEngine(session)) this.sessions.configure(session as ProtectedSession, policy, sources);
     else this.configureStock(session, policy, sources.page);
     if (!isNativeEngine(session)) this.swPreload.install(session, buildStockWorkerScript(policy.userAgentMetadata));
+  }
+  /** Semantic inputs the source builders take: profile, injection, user agent, and the brands. */
+  private sourceInput(session: Session, policy: NativePolicy, profile: object): NativeSourceInput {
+    return {
+      profile: this.deps.persona.active ? profile : null,
+      injection: this.injectionFor(session, policy),
+      userAgent: policy.userAgent,
+      metadata: policy.userAgentMetadata,
+    };
   }
   /** The session's injection; on stock Electron also the policy's user-agent metadata and the child-frame runner (see Injection). */
   private injectionFor(session: Session, policy: NativePolicy): Injection {
@@ -171,11 +188,11 @@ export class Protection {
   }
   /** Build once per semantic identity; randomized masking must not resemble a policy change. */
   private sessionSources(session: Session, input: NativeSourceInput): PreScriptPolicy {
-    const { profile, injection, userAgent } = input;
-    const key = JSON.stringify({ profile, injection, userAgent });
+    const { profile, injection, userAgent, metadata } = input;
+    const key = JSON.stringify({ profile, injection, userAgent, metadata });
     const cached = this.sources.get(session);
     if (cached?.key === key) return cached.scripts;
-    const scripts = buildNativeSources(profile, injection, userAgent);
+    const scripts = buildNativeSources(profile, injection, userAgent, metadata);
     this.sources.set(session, { key, scripts });
     return scripts;
   }
