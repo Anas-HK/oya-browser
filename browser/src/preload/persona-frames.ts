@@ -10,8 +10,10 @@
  * third-party widget would be missed; each frame element in the document is therefore also
  * resolved through `getFrameForSelector`. The tree walk still covers frames inside shadow roots.
  *
- * ponytail: an iframe inside a shadow root that comes after a cross-process frame is reached by
- * neither (selectors do not pierce shadow roots); walk open shadow roots' owners here if a detector builds one.
+ * Limits: an iframe inside a shadow root that comes after a cross-process frame is reached by
+ * neither (selectors do not pierce shadow roots, and stock Electron has no other way from an element
+ * to its WebFrame). A frame in a shadow root inserted in the same call as a light-DOM frame waits
+ * for the next sync.
  */
 import type { WebFrame } from 'electron';
 
@@ -54,9 +56,16 @@ class FrameRunner {
     [this.root, this.doc, this.code] = [root, doc, code];
   }
 
-  /** Run every child frame not seen yet: owners in the document, the tree, then below every frame run. */
+  /**
+   * Run every child frame not seen yet. When the document's own owners account for the change,
+   * that is the whole sync: walking every known subtree on each insertion made inserting n frames
+   * cost n squared. Only a change the owners do not explain (a frame nested in a child, or in a
+   * shadow root) walks the trees.
+   */
   sync(): void {
-    for (const owner of Array.from(this.doc.querySelectorAll(FRAME_OWNERS))) this.owner(owner);
+    let found = false;
+    for (const owner of Array.from(this.doc.querySelectorAll(FRAME_OWNERS))) found = this.owner(owner) || found;
+    if (found) return;
     this.walk(this.root);
     for (const [token, frame] of this.known) this.below(token, frame);
   }
@@ -65,12 +74,13 @@ class FrameRunner {
    * Resolve an owner element to its frame. Remembered only once it has one: an <object> gets its
    * frame later, and a cross-process frame resolves to nothing until it comes back in process.
    */
-  private owner(element: Element): void {
-    if (this.owners.has(element)) return;
+  private owner(element: Element): boolean {
+    if (this.owners.has(element)) return false;
     const frame = this.root.getFrameForSelector(pathSelector(element));
-    if (!frame) return;
+    if (!frame) return false;
     this.owners.add(element);
     this.run(frame);
+    return true;
   }
 
   /** Walk below a frame run before; one that is gone is forgotten. */

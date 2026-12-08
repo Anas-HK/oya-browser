@@ -193,6 +193,18 @@ describe('userAgentData body', () => {
 });
 
 describe('mask preamble', () => {
+  it('hides the wrapper frame from a native-shaped function that throws', () => {
+    const window: Record<string, unknown> = { Error };
+    window.window = window;
+    vm.createContext(window);
+    vm.runInContext(
+      `(function(){${buildMaskPreamble()}\n globalThis.wrap = _nativeLike('foo', function () { throw new Error('bad'); }, 0);})();`,
+      window,
+    );
+    const stack = vm.runInContext('try { wrap.call({}); } catch (e) { e.stack; }', window);
+    assert.doesNotMatch(String(stack), /at foo /, 'the native-like wrapper no longer appears in the stack');
+  });
+
   it('installs once per realm: the same source run again leaves the first mask in place', () => {
     const window = {};
     window.window = window;

@@ -80,9 +80,19 @@ function buildMaskPreamble() {
   _mark(_toString, 'toString');
   try { Function.prototype.toString = _toString; } catch {}
 
-  /** A function shaped like a native method: own keys length+name only. */
+  // V8 extension: on a caught Error, re-captures its .stack starting below the given function,
+  // so our wrapping frames do not appear when the page inspects it. Available in Chrome/Electron.
+  const _capture = Error.captureStackTrace;
+
+  /**
+   * A function shaped like a native method: own keys length+name only. On a thrown error V8 drops
+   * this wrapper's frame from the stack, so pages see the same backtrace native code would produce.
+   */
   const _nativeLike = (name, impl, length) => {
-    const fn = { [name](...args) { return _apply(impl, this, args); } }[name];
+    const fn = { [name](...args) {
+      try { return _apply(impl, this, args); }
+      catch (e) { if (_capture && e && typeof e === 'object') { try { _capture(e, fn); } catch {} } throw e; }
+    } }[name];
     try { _defProp(fn, 'length', { value: length }); } catch {}
     return _mark(fn, name);
   };
@@ -106,7 +116,11 @@ function buildMaskPreamble() {
     const Brand = typeof target.constructor === 'function' && target.constructor.prototype === target
       ? target.constructor : null;
     const get = _getDesc({ get [prop]() {
-      if (Brand && !(this instanceof Brand)) throw new TypeError('Illegal invocation');
+      if (Brand && !(this instanceof Brand)) {
+        const e = new TypeError('Illegal invocation');
+        if (_capture) { try { _capture(e, get); } catch {} }
+        throw e;
+      }
       return value;
     } }, prop).get;
     _mark(get, 'get ' + prop);
@@ -464,13 +478,25 @@ function buildChildFramesBody(param) {
         _patch(target, name, (orig) => function () { const r = _apply(orig, this, arguments); _after(this); return r; });
       }
     };
+    // On a throw V8 drops our wrapper frame from the stack, so the page sees the backtrace the
+    // bare getter or setter would have produced.
+    const _cleanStack = (err, fn) => { if (_capture && err && typeof err === 'object') { try { _capture(err, fn); } catch {} } };
     const _afterAccessor = (target, prop, kind, then) => {
       const desc = target && _getDesc(target, prop);
       const orig = desc && desc[kind];
       if (typeof orig !== 'function') return;
-      const fn = kind === 'get'
-        ? _getDesc({ get [prop]() { const v = _apply(orig, this, []); then(v); return v; } }, prop).get
-        : _getDesc({ set [prop](v) { _apply(orig, this, [v]); then(this); } }, prop).set;
+      let fn;
+      if (kind === 'get') {
+        fn = _getDesc({ get [prop]() {
+          let v; try { v = _apply(orig, this, []); } catch (e) { _cleanStack(e, fn); throw e; }
+          then(v); return v;
+        } }, prop).get;
+      } else {
+        fn = _getDesc({ set [prop](v) {
+          try { _apply(orig, this, [v]); } catch (e) { _cleanStack(e, fn); throw e; }
+          then(this);
+        } }, prop).set;
+      }
       _mark(fn, kind + ' ' + prop);
       try { _defProp(target, prop, { ...desc, [kind]: fn }); } catch {}
     };

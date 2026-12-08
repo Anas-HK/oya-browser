@@ -54,3 +54,6 @@ export const TAB_HEALTH_FILE = 'tab-health.json';
 export const TAB_HEALTH_ENTRIES = 200;
 /** How long a person's Reload waits for a page's preload to answer before ending its stuck renderer: a live page answers in milliseconds, even mid-load. */
 export const TAB_PROBE_MS = 2000;
+
+/** Short enough to keep the file name readable, wide enough that two source strings never collide. */
+export const SW_PRELOAD_HASH_CHARS = 16;

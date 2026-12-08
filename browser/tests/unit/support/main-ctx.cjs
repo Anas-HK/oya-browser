@@ -354,6 +354,10 @@ function fakeElectron() {
       },
       getVersion: () => '1.0.0',
       setAboutPanelOptions() {},
+      /** Tests ask the SW preload for a working directory it writes under. */
+      getPath: () => require('node:os').tmpdir(),
+      /** Stock Electron reads this; fake personas set a UA on the module. */
+      userAgentFallback: '',
     }),
   };
 }

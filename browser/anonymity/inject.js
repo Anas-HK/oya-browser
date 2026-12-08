@@ -18,6 +18,19 @@ const {
   buildUserAgentDataBody,
   buildChildFramesBody,
 } = require('./stealth');
+
+/**
+ * Service-worker source for stock Electron: what navigator.userAgentData brands and platform read,
+ * so a service worker that samples them answers the same Google Chrome its page does. No fingerprint
+ * (service workers answer no screen, canvas or audio) and no permissions patching.
+ * @param {object} userAgentMetadata - the native policy's userAgentMetadata (identity.ts)
+ * @returns {string} source wrapped as an IIFE, suitable for executeInMainWorld in the SW main world
+ */
+function buildStockWorkerScript(userAgentMetadata) {
+  const parts = [buildMaskPreamble(), buildUserAgentDataBody(userAgentMetadata)];
+  return `(function() {\n'use strict';\n${parts.join('\n')}\n})();`;
+}
+
 const { buildFingerprintBody, buildWorkerBody } = require('./fingerprint');
 
 /**
@@ -57,4 +70,4 @@ function buildWorkerScript(profile, options = {}) {
   return `(function() {\n'use strict';\n${parts.join('\n')}\n})();`;
 }
 
-module.exports = { buildInjectionScript, buildWorkerScript };
+module.exports = { buildInjectionScript, buildWorkerScript, buildStockWorkerScript };

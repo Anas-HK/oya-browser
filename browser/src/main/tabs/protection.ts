@@ -3,7 +3,8 @@ import { desktopRuntime } from '../app/runtime.ts';
 import type { BrowserWindow, Session } from 'electron';
 import { cpus } from 'node:os';
 import type { AppServices } from '../app/services.ts';
-import { buildInjectionScript, buildWorkerScript } from '../../../anonymity/inject.js';
+import { buildInjectionScript, buildStockWorkerScript, buildWorkerScript } from '../../../anonymity/inject.js';
+import { StockSwPreload } from './sw-preload.ts';
 import { normalizeProxy, type ProxyConfig } from '../../anonymity/proxy.ts';
 import { personaIdentity, hintHeaders } from '../identity/identity.ts';
 import { ClientHints } from '../identity/client-hints.ts';
@@ -110,11 +111,14 @@ export class Protection {
   private readonly sessions = new NativeSessionProtection();
   /** Reuse exact randomized mask sources for identical session policy on reconnect. */
   private readonly sources = new WeakMap<Session, ProtectionSources>();
+  /** Stock service-worker preload file writer and session registration, reused across configureSession calls. */
+  private readonly swPreload: StockSwPreload;
   /** Stock-engine (desktop) sessions and the page source their tab preload runs; workers stay uncovered. */
   private readonly stock = new WeakMap<Session, string>();
   /** Share one owner across all application surfaces. */
   constructor(deps: Deps) {
     this.deps = deps;
+    this.swPreload = new StockSwPreload(() => `${this.deps.electron.app.getPath('userData')}/oya-sw-preload`);
   }
   /** The persona retains existing desktop screen, canvas and egress-timezone semantics. */
   private profileForSession(session: Session) {
@@ -136,6 +140,7 @@ export class Protection {
     const sources = this.sessionSources(session, { ...input, userAgent: policy.userAgent });
     if (isNativeEngine(session)) this.sessions.configure(session as ProtectedSession, policy, sources);
     else this.configureStock(session, policy, sources.page);
+    if (!isNativeEngine(session)) this.swPreload.install(session, buildStockWorkerScript(policy.userAgentMetadata));
   }
   /** The session's injection; on stock Electron also the policy's user-agent metadata and the child-frame runner (see Injection). */
   private injectionFor(session: Session, policy: NativePolicy): Injection {

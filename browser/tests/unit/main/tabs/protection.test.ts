@@ -5,6 +5,7 @@ import { Protection, exitProxy } from '../../../../src/main/tabs/protection.ts';
 import { mainCtx, FakeBrowserView } from '../../support/main-ctx.cjs';
 import { nativeProtectionFixture } from '../../support/native-protection.ts';
 import { STOCK_PERSONA } from '../../../../src/shared/stock-persona.ts';
+import { readFileSync } from 'node:fs';
 /** Compose a native engine session with ordinary application services. */
 function fixture(fail = '') {
   const engine = nativeProtectionFixture(fail);
@@ -34,6 +35,8 @@ test('a stock engine gets the user agent and the tab-preload source, never a nat
   delete session._setOyaPreScriptPolicy;
   const agents: string[][] = [];
   session.setUserAgent = (agent: string, languages: string) => agents.push([agent, languages]);
+  session.registerPreloadScript = () => 'id-1';
+  session.unregisterPreloadScript = () => {};
   session.webRequest = { onBeforeSendHeaders: () => {}, onHeadersReceived: () => {} };
   ctx.protection.configureSession(session);
   assert.deepEqual(calls, []);
@@ -43,11 +46,30 @@ test('a stock engine gets the user agent and the tab-preload source, never a nat
   assert.equal(await ctx.protection.setupTabCDP(view), true);
   assert.deepEqual(view.webContents.debugger.methods(), []);
 });
+/** The preload registration a fake session is asked to make. */
+interface PreloadRegistration {
+  /** Its type ('service-worker') and the preload file on disk. */
+  type: string;
+  /** Absolute path of the preload file. */
+  filePath: string;
+}
+
+/** A fake registerPreloadScript that records its calls and returns an id. */
+function fakeRegister(sink: PreloadRegistration[]): (reg: PreloadRegistration) => string {
+  return (reg) => {
+    sink.push(reg);
+    return `id-${sink.length}`;
+  };
+}
+
 /** A stock session that keeps its user agent and the header hook it is given. */
 function stockSession(session: any) {
   delete session._setOyaPreScriptPolicy;
   const hooks: Record<string, any> = {};
   session.setUserAgent = (agent: string) => (hooks.agent = agent);
+  hooks.preloads = [];
+  session.registerPreloadScript = fakeRegister(hooks.preloads);
+  session.unregisterPreloadScript = () => {};
   session.webRequest = {
     onBeforeSendHeaders: (fn: unknown) => (hooks.send = fn),
     onHeadersReceived: (fn: unknown) => (hooks.receive = fn),
@@ -92,6 +114,17 @@ test("a stock engine's page source patches child frames through the preload's ru
   stockSession(session);
   ctx.protection.configureSession(session);
   assert.match(ctx.protection.stockSource(session), new RegExp(`typeof ${STOCK_PERSONA.FRAME_RUNNER} === 'function'`));
+});
+
+test("a stock engine registers a service-worker preload whose source carries Chrome's brands", () => {
+  const { ctx, session } = fixture();
+  const hooks = stockSession(session);
+  ctx.protection.configureSession(session);
+  assert.equal(hooks.preloads.length, 1);
+  assert.equal(hooks.preloads[0].type, 'service-worker');
+  const written = readFileSync(hooks.preloads[0].filePath, 'utf8');
+  assert.match(written, /contextBridge/);
+  assert.match(written, /Google Chrome/);
 });
 
 test('a native engine leaves nothing for the tab preload to run', () => {
