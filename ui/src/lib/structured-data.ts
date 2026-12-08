@@ -27,8 +27,21 @@ const ARTICLE_BASE = { '@type': 'TechArticle', author: ORG_REF, publisher: ORG_R
 /** Static defaults shared by every published pricing Offer node. */
 const OFFER_BASE = { '@type': 'Offer', priceCurrency: USD, url: `${SITE_URL}/pricing` } as const;
 
+/**
+ * The company's Wikidata item. Google's Knowledge Graph reconciles entities through Wikidata, so
+ * this link is what lets a knowledge panel attach to the company; keep it first.
+ */
+export const ORGANIZATION_WIKIDATA = 'https://www.wikidata.org/wiki/Q142416434';
+
+/** Oya Browser's own Wikidata item, kept separate so the product and the company stay two entities. */
+export const SOFTWARE_WIKIDATA = 'https://www.wikidata.org/wiki/Q142416439';
+
+/** The registered company name, which must match the Wikidata label for the two to reconcile. */
+const LEGAL_NAME = 'Oya AI Corp';
+
 /** Verified public profiles for Oya Browser's Organization entity graph. */
 export const ORGANIZATION_SAME_AS = [
+  ORGANIZATION_WIKIDATA,
   'https://github.com/OyadotAI/oya-browser',
   'https://www.npmjs.com/package/@oya-ai/browser',
   'https://pypi.org/project/oya-browser/',
@@ -80,6 +93,7 @@ const SOFTWARE_BASE = {
   description: SITE_DESCRIPTION,
   featureList: [...SOFTWARE_FEATURES],
   publisher: ORG_REF,
+  sameAs: [SOFTWARE_WIKIDATA],
 } as const;
 
 /** One step in a page's visible and structured breadcrumb trail. */
@@ -193,11 +207,22 @@ const websiteNode = () => ({
   publisher: ORG_REF,
 });
 
+/**
+ * The company's identity: the brand name people search, plus the legal name and country Wikidata
+ * holds, so Google can tell this "Oya" from every other one.
+ */
+const ORGANIZATION_IDENTITY = {
+  name: 'Oya',
+  legalName: LEGAL_NAME,
+  alternateName: [LEGAL_NAME, 'OyaAI'],
+  address: { '@type': 'PostalAddress', addressCountry: 'US' },
+} as const;
+
 /** Root Organization node with verified public profiles. */
 const organizationNode = () => ({
   '@type': 'Organization',
   '@id': `${SITE_URL}/#organization`,
-  name: 'Oya',
+  ...ORGANIZATION_IDENTITY,
   url: SITE_URL,
   logo: `${SITE_URL}/icon.png`,
   sameAs: [...ORGANIZATION_SAME_AS],

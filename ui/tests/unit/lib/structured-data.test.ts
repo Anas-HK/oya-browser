@@ -14,6 +14,8 @@ import { PUBLIC_PLANS } from '@/app/_home/pricing-content';
 import { SITE_URL } from '@/lib/site';
 import {
   ORGANIZATION_SAME_AS,
+  ORGANIZATION_WIKIDATA,
+  SOFTWARE_WIKIDATA,
   breadcrumbNode,
   jsonLd,
   siteStructuredData,
@@ -38,7 +40,7 @@ describe('siteStructuredData', () => {
     const org = graph.find((node) => node['@type'] === 'Organization');
     const app = graph.find((node) => node['@type'] === 'SoftwareApplication');
     expect(org?.sameAs).toEqual([...ORGANIZATION_SAME_AS]);
-    expect(ORGANIZATION_SAME_AS).toHaveLength(15);
+    expect(ORGANIZATION_SAME_AS).toHaveLength(16);
     expect(new Set(ORGANIZATION_SAME_AS).size).toBe(ORGANIZATION_SAME_AS.length);
     for (const url of [
       'https://oya.dev',
@@ -57,6 +59,16 @@ describe('siteStructuredData', () => {
       downloadUrl: `${SITE_URL}/#download`,
     });
     expect(app?.offers).toEqual(softwareOffers(PUBLIC_PLANS));
+  });
+
+  it('links the company and the app to their own Wikidata items under the registered name', () => {
+    const graph = siteStructuredData()['@graph'] as Record<string, unknown>[];
+    const org = graph.find((node) => node['@type'] === 'Organization');
+    const app = graph.find((node) => node['@type'] === 'SoftwareApplication');
+    expect(ORGANIZATION_SAME_AS[0]).toBe(ORGANIZATION_WIKIDATA);
+    expect(org).toMatchObject({ legalName: 'Oya AI Corp', address: { addressCountry: 'US' } });
+    expect(app?.sameAs).toEqual([SOFTWARE_WIKIDATA]);
+    expect(ORGANIZATION_SAME_AS).not.toContain(SOFTWARE_WIKIDATA);
   });
 
   it('derives numeric offers for Free, Developer and Startup and skips Custom Enterprise', () => {
