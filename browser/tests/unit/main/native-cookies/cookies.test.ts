@@ -38,11 +38,27 @@ test('cookie reads preserve native priority, provenance, session lifetime and un
     },
   ]);
 });
-test('missing engine metadata and partitioned cookies fail rather than returning invented attributes', async () => {
-  for (const changed of [{ _oyaPriority: undefined }, { _oyaPartitioned: true }]) {
+test('missing engine metadata fails rather than returning invented attributes', async () => {
+  for (const changed of [{ _oyaPriority: undefined }, { _oyaPartitioned: undefined }, { _oyaSourcePort: undefined }]) {
     const get = () => ({ cookies: { get: async () => [{ ...cookie, ...changed }] } }) as any;
-    await assert.rejects(nativeCookies(get, 'cookies:get', {}), /metadata|Partitioned/);
+    await assert.rejects(nativeCookies(get, 'cookies:get', {}), /metadata/);
   }
+});
+test('a partitioned cookie is exported flagged with an opaque partition key and no invented key', async () => {
+  const get = () => ({ cookies: { get: async () => [{ ...cookie, _oyaPartitioned: true }] } }) as any;
+  const { cookies } = (await nativeCookies(get, 'cookies:get', {})) as any;
+  assert.equal(cookies[0].partitionKeyOpaque, true);
+  assert.equal('partitionKey' in cookies[0], false);
+  assert.equal(cookies[0].name, cookie.name);
+});
+test('one partitioned cookie no longer fails the read of the others, which are unchanged', async () => {
+  const alone = () => ({ cookies: { get: async () => [cookie] } }) as any;
+  const mixed = () => ({ cookies: { get: async () => [{ ...cookie, _oyaPartitioned: true }, cookie] } }) as any;
+  const before = (await nativeCookies(alone, 'cookies:get', {})) as any;
+  const after = (await nativeCookies(mixed, 'cookies:get', {})) as any;
+  assert.equal(after.cookies.length, 2);
+  assert.deepEqual(after.cookies[1], before.cookies[0]);
+  assert.equal('partitionKeyOpaque' in after.cookies[1], false);
 });
 test('revocation during a read prevents returned cookie data from reaching the client', async () => {
   let authorized = true;

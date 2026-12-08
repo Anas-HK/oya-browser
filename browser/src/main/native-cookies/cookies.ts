@@ -16,7 +16,7 @@ export async function nativeCookies(get: SessionAccess, action: string, params: 
   get();
   return {};
 }
-/** Read actual engine metadata and reject unsupported partitioning rather than flattening distinct cookies. */
+/** Read actual engine metadata; a partitioned cookie is exported flagged, never with an invented key (see `partition`). */
 async function read(get: () => Session): Promise<object> {
   const cookies = await get().cookies.get({});
   get();
@@ -40,14 +40,13 @@ interface NativeCookie extends Cookie {
   _oyaSourceScheme?: number;
   /** Actual native source port, including its unspecified sentinel. */
   _oyaSourcePort?: number;
-  /** Partitioning is not silently discarded. */
+  /** Whether the cookie is partitioned (CHIPS). The engine reports that it is, not its partition key. */
   _oyaPartitioned?: boolean;
 }
 /** Fields missing from an older engine cannot be substituted with plausible defaults. */
 function metadata(cookie: NativeCookie): object {
   if (!Number.isInteger(cookie._oyaSourcePort) || typeof cookie._oyaPartitioned !== 'boolean')
     throw Error('Oya engine lacks native cookie metadata');
-  if (cookie._oyaPartitioned) throw Error('Partitioned cookie export is not supported');
   return {
     priority: nativeEnum(COOKIE_PRIORITY, cookie._oyaPriority),
     sourceScheme: nativeEnum(COOKIE_SCHEME, cookie._oyaSourceScheme),
@@ -62,7 +61,22 @@ function nativeEnum(table: Record<number, string>, value: number | undefined): s
 /** Serialize real canonical values, retaining unspecified SameSite rather than inventing explicit None. */
 function describeCookie(cookie: NativeCookie): object {
   const sameSite = Object.entries(COOKIE_SAME_SITE).find(([, native]) => native === cookie.sameSite)?.[0];
-  return { ...identity(cookie), ...lifetime(cookie), ...(sameSite ? { sameSite } : {}), ...metadata(cookie) };
+  const described = {
+    ...identity(cookie),
+    ...lifetime(cookie),
+    ...(sameSite ? { sameSite } : {}),
+    ...metadata(cookie),
+  };
+  return { ...described, ...partition(cookie) };
+}
+/**
+ * A partitioned cookie is exported with its real fields and flagged as having a partition key this
+ * browser cannot name: the engine reports the partitioning, not the key, and no key is invented.
+ * Refusing instead made one such cookie fail every read, which broke a CDP client's cookies(),
+ * its filtered clearCookies() and route.fetch(). An unpartitioned cookie gains no field.
+ */
+function partition(cookie: NativeCookie): object {
+  return cookie._oyaPartitioned ? { partitionKeyOpaque: true } : {};
 }
 /** Native scope and security attributes are preserved without normalization. */
 function identity(cookie: NativeCookie): object {
