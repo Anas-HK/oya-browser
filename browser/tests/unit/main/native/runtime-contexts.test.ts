@@ -137,3 +137,42 @@ test('disconnect releases both main and isolated tokens using their exact native
   assert.ok(closed.every((c) => c[0] === f.contexts.owner));
   await assert.rejects(f.contexts.resolve(f.page, 'tab', context), /closed/);
 });
+
+/** A top frame whose main document is `doc()` and that counts the isolated worlds it is asked to make. */
+function worldCounting(f: ReturnType<typeof fixture>, doc: () => string) {
+  const made: string[] = [];
+  f.top._runOyaRuntime = (async (...args: any[]) => {
+    if (args[2] === 'isolatedContext') return (made.push(doc()), { context: `${doc()}-world` });
+    if (args[2] === 'context') return { context: args[3].world ? `${doc()}-world` : doc() };
+    return {};
+  }) as any;
+  f.top.framesInSubtree = [f.top];
+  return made;
+}
+test('by default a named world is not made again in a new document', async () => {
+  const f = fixture();
+  let document = 'first';
+  const made = worldCounting(f, () => document);
+  await f.contexts.create(f.page, 'tab', { frameId: 'tab', worldName: 'utility' });
+  document = 'second';
+  await f.contexts.all(f.page, 'tab');
+  assert.deepEqual(made, ['first']);
+  f.contexts.dispose();
+});
+test('in the native Runtime mode a named world is made again in each new document, once', async () => {
+  process.env.OYA_CDP_NATIVE_RUNTIME = '1';
+  try {
+    const f = fixture();
+    let document = 'first';
+    const made = worldCounting(f, () => document);
+    await f.contexts.create(f.page, 'tab', { frameId: 'tab', worldName: 'utility' });
+    document = 'second';
+    const contexts = await f.contexts.all(f.page, 'tab');
+    await f.contexts.all(f.page, 'tab');
+    assert.deepEqual(made, ['first', 'second']);
+    assert.equal(contexts.filter((c) => c.world).length, 1);
+    f.contexts.dispose();
+  } finally {
+    delete process.env.OYA_CDP_NATIVE_RUNTIME;
+  }
+});

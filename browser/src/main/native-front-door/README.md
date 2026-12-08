@@ -24,6 +24,37 @@ Inspector, Log, Network, Overlay, Page, Performance, Runtime, Security, plus
 `Target.setAutoAttach` / `detachFromTarget` for the tab's own iframes and
 workers) goes to `app/cdp-passthrough.ts`. Oya.* extensions stay native.
 
+The debugger is held per connection and released when the last connection that used a tab
+leaves, so a tab is not left with its domains and worker auto-attach on after the client has gone.
+
+### Native Runtime mode (`OYA_CDP_NATIVE_RUNTIME=1`, off by default)
+
+With the passthrough, a client's `Runtime.enable` turns on the tab debugger's Runtime agent, and a
+page can tell: it formats a logged `Error`, which runs the page's own `Error.prepareStackTrace`.
+In this mode the native runtime answers the Runtime domain on a page session instead, and nothing
+enables that agent. It is opt-in because it is not at parity with the default.
+
+It is experimental. Measured with Playwright against the Linux engine:
+
+- Works in the main frame: `goto`, `evaluate`, `evaluateHandle`, text locators, `fill`, `click`,
+  navigation by click, `goBack`, `reload`, utility worlds across navigations, console and page
+  errors as text.
+- Does not work yet in the main frame: `locator.boundingBox`, element screenshots,
+  `waitForSelector`, `scrollIntoViewIfNeeded` (time out); `page.$` (`DOM.describeNode` with an
+  `objectId` is refused); `exposeFunction` / `exposeBinding` (bindings are never delivered); a
+  thrown error's message (the client sees `undefined`); console output from a new document's
+  first inline scripts can arrive before its context and be dropped.
+- Does not work yet at all (needs engine support): frames inside iframes (the engine does not
+  expose the frame id the Page domain reports; `frame.evaluate` on a child frame never answers),
+  workers (not attached, not paused), passing a handle between worlds, structured console
+  arguments.
+- Accepted without effect: `userGesture: true`, `grantUniveralAccess: true`,
+  `Runtime.runIfWaitingForDebugger`, `Runtime.addBinding`.
+- `DOM.scrollIntoViewIfNeeded`, `DOM.getContentQuads` and `DOM.getBoxModel` with an `objectId`
+  are answered by a fixed function invoked on the native handle (`handle-dom.ts`).
+
+Clients that rely on anything in the two "does not work yet" lists must stay on the default.
+
 The passthrough keeps the door's rules:
 
 - the session must belong to this connection and map to an authorized, protected
@@ -265,7 +296,12 @@ completed ones. Ownership and human control are rechecked around each native awa
 
 Cookie reads require `native-cookies.patch` for actual priority, source scheme
 and source port metadata. Unknown metadata is never filled with guessed defaults.
-Partitioned cookie export and partition/priority/source overrides on writes are
+A partitioned (CHIPS) cookie is exported with its real fields and `partitionKeyOpaque: true`: the
+engine reports that a cookie is partitioned, not its partition key, and no key is invented. Two
+cookies that differ only by partition therefore read as look-alikes, and a client that saves and
+re-adds cookies cannot restore the partition: Playwright ignores the flag, so a filtered
+`clearCookies` or a `storageState` restore would re-add such a cookie unpartitioned, and a
+partitioned and an unpartitioned cookie of the same name, domain and path would collapse into one. Partition/priority/source overrides on writes are
 currently rejected explicitly. Clearing cookies preserves local storage and other
 contexts. None of these operations use CDP internally.
 

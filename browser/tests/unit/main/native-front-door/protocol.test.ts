@@ -276,3 +276,32 @@ test("cookie calls without a context reach the browser's own profile natively", 
   assert.deepEqual(seen, [['cookies:clear', {}]]);
   await assert.rejects(f.run('Storage.getCookies', { browserContextId: '' }), /browserContextId/);
 });
+
+test('session setup methods with nothing behind them are answered only in the native Runtime mode', async () => {
+  const f = fixture();
+  const { sessionId } = (await f.run('Target.attachToTarget', { targetId: 'a', flatten: true })) as any;
+  for (const method of ['Runtime.runIfWaitingForDebugger', 'Runtime.addBinding'])
+    await assert.rejects(f.run(method, {}, sessionId), /Unsupported native capability/, method);
+  process.env.OYA_CDP_NATIVE_RUNTIME = '1';
+  try {
+    assert.deepEqual(await f.run('Runtime.runIfWaitingForDebugger', {}, sessionId), {});
+    assert.deepEqual(await f.run('Runtime.addBinding', { name: 'b' }, sessionId), {});
+  } finally {
+    delete process.env.OYA_CDP_NATIVE_RUNTIME;
+  }
+});
+test('a handle-based DOM method is a native invocation in the native Runtime mode and a nodeId error outside it', async () => {
+  const f = fixture();
+  const { sessionId } = (await f.run('Target.attachToTarget', { targetId: 'a', flatten: true })) as any;
+  await assert.rejects(
+    f.run('DOM.scrollIntoViewIfNeeded', { objectId: 'h1' }, sessionId),
+    /Unsupported parameter: objectId/,
+  );
+  process.env.OYA_CDP_NATIVE_RUNTIME = '1';
+  try {
+    await assert.rejects(f.run('DOM.scrollIntoViewIfNeeded', { objectId: 'h1' }, sessionId), /unavailable/);
+    assert.equal((f.calls.at(-1) as unknown[])[1], 'runtime:invoke');
+  } finally {
+    delete process.env.OYA_CDP_NATIVE_RUNTIME;
+  }
+});

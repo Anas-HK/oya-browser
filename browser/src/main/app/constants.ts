@@ -115,6 +115,19 @@ export const PASSTHROUGH_DOMAINS = [
 ];
 /** Target methods a page session may pass through: its own iframes and workers, never other tabs. */
 export const PASSTHROUGH_TARGET_METHODS = ['Target.setAutoAttach', 'Target.detachFromTarget'];
+/**
+ * What Target.setAutoAttach becomes in the native Runtime mode (native/runtime-mode.ts): workers are
+ * neither paused nor attached, since nothing could resume them. The trailing {} keeps every other type.
+ */
+export const NATIVE_RUNTIME_ATTACH = {
+  waitForDebuggerOnStart: false,
+  filter: [
+    { type: 'worker', exclude: true },
+    { type: 'service_worker', exclude: true },
+    { type: 'shared_worker', exclude: true },
+    {},
+  ],
+};
 /** Passthrough methods refused: the persona owns identity, and the browser owns files and other tabs. */
 export const PASSTHROUGH_REFUSED: Record<string, string> = {
   'Emulation.setUserAgentOverride': 'The persona owns the user agent',

@@ -1,5 +1,5 @@
 /** Passed-through page sessions keep to their own tab, and to the iframe and worker sessions it attaches. */
-import { test } from 'node:test';
+import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { PassthroughSessions } from '../../../../src/main/native-front-door/passthrough.ts';
 
@@ -62,4 +62,21 @@ test('releasing a page session stops its events and forgets its children', async
   f.sessions.release('s');
   assert.equal(f.stops(), 1);
   assert.equal(f.sessions.handles({ id: 1, method: 'Runtime.enable', params: {}, sessionId: child }, false), false);
+});
+
+afterEach(() => {
+  delete process.env.OYA_CDP_NATIVE_RUNTIME;
+});
+test('in the native Runtime mode a child session acknowledges Runtime setup without asking the tab', async () => {
+  process.env.OYA_CDP_NATIVE_RUNTIME = '1';
+  const f = fixture();
+  await f.send('Target.setAutoAttach', 's');
+  f.fire('Target.attachedToTarget', { sessionId: 'child', targetInfo: {} }, '');
+  const child = f.emitted.at(-1).params.sessionId;
+  const before = f.sent.length;
+  for (const method of ['Runtime.enable', 'Runtime.runIfWaitingForDebugger', 'Runtime.disable']) {
+    assert.equal(f.sessions.handles({ id: 1, method, params: {}, sessionId: child }, false), true, method);
+    assert.deepEqual(await f.send(method, child), {});
+  }
+  assert.equal(f.sent.length, before, 'nothing reached the tab');
 });

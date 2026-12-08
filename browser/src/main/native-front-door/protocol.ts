@@ -10,6 +10,8 @@ import { BrowserScopes, type BrowserScope } from './browser-scopes.ts';
 import { isWebAddress, NOT_A_WEB_ADDRESS } from '../tabs/navigation.ts';
 import { validateParams, nativeParameterNames } from './validation.ts';
 import { NATIVE_DOOR } from './constants.ts';
+import { nativeRuntimeMode } from '../native/index.ts';
+import { servedByHandle, domByHandle } from './handle-dom.ts';
 import type { NativeBackend, NativeCommand, NativeTarget } from './types.ts';
 
 /** Authenticated transport event delivery. */
@@ -344,9 +346,7 @@ export class NativeProtocol {
   async dispatch(command: NativeCommand): Promise<unknown> {
     this.lifecycle.requireOpen();
     if (this.passesThrough(command)) return this.through.send(command, () => this.targetId(command));
-    validateParams(command);
-    this.checkScope(command);
-    return dispatchNative(this, command);
+    return dispatchChecked(this, command, () => this.checkScope(command));
   }
 }
 /** Target lookup never falls back to another active tab when authority has disappeared. */
@@ -362,8 +362,24 @@ function createPassthrough(backend: NativeBackend, sessions: NativeSessions, emi
     fatal,
   });
 }
+/**
+ * Answered only in the native Runtime mode, and with nothing behind them: a native page is never
+ * paused for a debugger, and a binding is accepted without being delivered (the engine has none).
+ * Playwright sends both on every page and stops on an error. Kept out of METHODS so that outside
+ * the mode they stay unsupported and the advertised capabilities stay exactly as they were.
+ */
+const NATIVE_RUNTIME_ACKNOWLEDGED = ['Runtime.runIfWaitingForDebugger', 'Runtime.addBinding'];
+/** Validates, checks scope, then dispatches natively; a handle-based DOM method goes to its own native answer. */
+function dispatchChecked(protocol: NativeProtocol, command: NativeCommand, checkScope: () => void): unknown {
+  const byHandle = servedByHandle(command.method, command.params);
+  if (!byHandle) validateParams(command);
+  checkScope();
+  if (byHandle) return domByHandle(protocol.backend, protocol.targetId(command), command);
+  return dispatchNative(protocol, command);
+}
 /** Dispatch only registered native methods after scope and parameter validation. */
 function dispatchNative(protocol: NativeProtocol, command: NativeCommand): unknown {
+  if (nativeRuntimeMode() && NATIVE_RUNTIME_ACKNOWLEDGED.includes(command.method)) return {};
   if (Object.hasOwn(METHODS, command.method)) return METHODS[command.method](protocol, command);
   if (Object.hasOwn(PAGE_ACTIONS, command.method))
     return protocol.backend.execute(protocol.targetId(command), PAGE_ACTIONS[command.method], command.params);

@@ -4,6 +4,7 @@ import type { NativePage } from './page.ts';
 import { RUNTIME, type RuntimeFrame, type RuntimeContext, type RuntimeReply } from './runtime-types.ts';
 import { runtimeIdentity } from './runtime-identity.ts';
 import { RuntimeWorlds } from './runtime-worlds.ts';
+import { nativeRuntimeMode } from './runtime-mode.ts';
 /** Correlate a native response with its exact frame and request metadata. */
 type RuntimeCallReply = [frame: RuntimeFrame, operation: string, params: object, reply: RuntimeReply];
 /** One owner namespace is private to one external native connection. */
@@ -20,6 +21,12 @@ export class RuntimeContexts {
   );
   /** Context creation refreshes active observers without polling. */
   private readonly listeners = new Set<() => void>();
+  /**
+   * Native Runtime mode only: the world names the client asked for, made again in every new
+   * document. A client names its utility world once and expects it in each document after that;
+   * without this its locators hang after the first navigation. Bounded by RUNTIME.worlds.
+   */
+  private readonly names = new Set<string>();
   /** Native lifecycle observers subscribe only while Runtime is enabled. */
   subscribe(changed: () => void): () => void {
     this.listeners.add(changed);
@@ -30,12 +37,30 @@ export class RuntimeContexts {
   /** Resolve frame IDs through the live native graph, never process/routing identifiers. */
   async create(page: NativePage, target: string, params: Record<string, unknown>): Promise<RuntimeContext> {
     const frame = this.findFrame(page, target, params.frameId);
+    this.keepName(params.worldName);
     const main = await this.current(page, target, frame);
     const context = await this.worlds.create(main, String(params.worldName ?? ''), (world) =>
       this.call(frame, main.document, 'isolatedContext', { world }),
     );
     await this.publish(page, target, context);
     return this.announce(context);
+  }
+  /** Keeps a named world for later documents, in the native Runtime mode and within the world bound. */
+  private keepName(name: unknown): void {
+    if (nativeRuntimeMode() && typeof name === 'string' && name && this.names.size < RUNTIME.worlds)
+      this.names.add(name);
+  }
+  /**
+   * Makes each remembered world in the main frame's context; one that already exists is reused, a
+   * failure skipped. Main frame only: the world bound is per connection, and a world per name in
+   * every frame of a page with many frames would use it up and fail the client's own requests.
+   */
+  private async recreate(main: RuntimeContext[]): Promise<void> {
+    for (const context of main)
+      for (const name of this.names)
+        await this.worlds
+          .create(context, name, (world) => this.call(context.frame, context.document, 'isolatedContext', { world }))
+          .catch(() => {});
   }
   /** Disconnect between allocation and publication cannot return a revived public identity. */
   private announce(context: RuntimeContext): RuntimeContext {
@@ -126,7 +151,12 @@ export class RuntimeContexts {
     if (frames.length > RUNTIME.frames) throw Error('Native runtime frame limit exceeded');
     const results = await Promise.allSettled(frames.map((frame) => this.current(page, target, frame)));
     const main = results.flatMap((result) => (result.status === 'fulfilled' ? [result.value] : []));
+    if (this.names.size) await this.recreate(main.filter((context) => context.frame === page.webContents.mainFrame));
     return [...main, ...this.worlds.live(main)];
+  }
+  /** The id of the page's current main-frame context, once one has been read. */
+  mainId(page: NativePage): number | undefined {
+    return this.frames.get(page.webContents.mainFrame)?.id;
   }
   /** Select previously issued context identities, never arbitrary renderer process IDs. */
   selected(target: string, params: Record<string, unknown>): RuntimeContext | undefined {

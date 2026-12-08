@@ -136,3 +136,36 @@ test('an older engine cannot silently execute isolated requests in its main worl
   );
   f.runtime.dispose();
 });
+
+/** A frame whose evaluation answers an object handle and whose node probe answers `probe()`. */
+function handleFixture(probe: () => object) {
+  const f = fixture();
+  f.frame._runOyaRuntime = (async (...args: any[]) => {
+    if (args[2] === 'context') return { context: 'first' };
+    if (args[2] === 'invoke') return probe();
+    return { result: { type: 'object', objectId: 'h1' } };
+  }) as any;
+  return f;
+}
+test('by default a returned handle is never probed or marked', async () => {
+  const f = handleFixture(() => {
+    throw Error('the probe must not run');
+  });
+  const reply = await f.runtime.execute(f.page, 'target', 'evaluate', { expression: 'document.body' });
+  assert.deepEqual(reply, { result: { type: 'object', objectId: 'h1' } });
+});
+test('in the native Runtime mode a node handle is marked, and a failed probe leaves it usable', async () => {
+  process.env.OYA_CDP_NATIVE_RUNTIME = '1';
+  try {
+    const marked = handleFixture(() => ({ result: { type: 'string', value: 'HTMLBodyElement' } }));
+    const reply: any = await marked.runtime.execute(marked.page, 'target', 'evaluate', { expression: 'document.body' });
+    assert.equal(reply.result.subtype, 'node');
+    const failing = handleFixture(() => Promise.reject(Error('gone')));
+    const kept: any = await failing.runtime.execute(failing.page, 'target', 'evaluate', {
+      expression: 'document.body',
+    });
+    assert.deepEqual(kept, { result: { type: 'object', objectId: 'h1' } });
+  } finally {
+    delete process.env.OYA_CDP_NATIVE_RUNTIME;
+  }
+});

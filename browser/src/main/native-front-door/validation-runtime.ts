@@ -1,5 +1,6 @@
 /** Runtime semantics are explicit; unsupported contexts, previews and side-effect promises are never ignored. */
 import type { NativeCommand } from './types.ts';
+import { nativeRuntimeMode } from '../native/index.ts';
 /** Native boundary limits mirror the engine's own independent bounds. */
 const MAX_SOURCE = 1_048_576,
   MAX_ARGUMENTS = 128,
@@ -68,10 +69,17 @@ function validateSelectors(p: Record<string, unknown>): void {
 /** Optional inspector behavior is accepted only when explicitly inactive. */
 function validateField(key: string, value: unknown): void {
   if (['silent', 'userGesture', 'includeCommandLineAPI', 'generatePreview', 'throwOnSideEffect'].includes(key)) {
-    if (value !== false) throw Error('Unsupported native runtime option: ' + key);
+    if (!inactive(key, value)) throw Error('Unsupported native runtime option: ' + key);
   } else if (['returnByValue', 'awaitPromise', 'ownProperties', 'accessorPropertiesOnly'].includes(key)) {
     if (typeof value !== 'boolean') throw Error(key + ' must be a boolean');
   } else validateRuntimeValue(key, value);
+}
+/**
+ * Whether an optional inspector flag is acceptable. In the native Runtime mode userGesture true is
+ * accepted and not honoured: Playwright sends it on every call, and the page gets no user activation.
+ */
+function inactive(key: string, value: unknown): boolean {
+  return value === false || (key === 'userGesture' && value === true && nativeRuntimeMode());
 }
 /** Typed argument and context validation never interprets a string as another native handle. */
 function validateRuntimeValue(key: string, value: unknown): void {
@@ -109,7 +117,9 @@ function validateWorld(params: Record<string, unknown>): void {
   requireString(params.frameId);
   if (!params.frameId) throw Error('frameId is required');
   validateWorldName(params.worldName);
-  if (params.grantUniveralAccess !== undefined && params.grantUniveralAccess !== false)
+  // In the native Runtime mode true is accepted and never granted: Playwright asks for it on every world.
+  const asked = params.grantUniveralAccess;
+  if (asked !== undefined && asked !== false && !(asked === true && nativeRuntimeMode()))
     throw Error('Unsupported universal access for native isolated worlds');
 }
 

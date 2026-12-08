@@ -50,7 +50,7 @@ export interface NativeBackend {
   /** Execute a supported native operation on this exact target. */
   execute(target: string, action: string, params: Record<string, unknown>): Promise<unknown>;
   /** Whether a standard page method passes through to the tab when it has no native answer. */
-  passesThrough?(method: string): boolean;
+  passesThrough?(method: string, params?: Record<string, unknown>): boolean;
   /** Passes one page method through to the exact tab, or to one of its own child sessions. */
   passthrough?(target: string, method: string, params: Record<string, unknown>, child?: string): Promise<unknown>;
   /** Forwards the exact tab's passed-through events until the returned stop is called. */

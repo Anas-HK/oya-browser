@@ -1,11 +1,16 @@
 /** Main and isolated-world evaluation and object lifecycles backed by Oya's native per-frame V8 registry. */
 import type { NativePage } from './page.ts';
-import type { NativeEventSink } from './log-stream.ts';
+import { watchNativeLog, type NativeEventSink } from './log-stream.ts';
+import { consoleAsRuntime } from './runtime-console.ts';
 import type { RuntimeContext, RuntimeReply, RuntimeFrame } from './runtime-types.ts';
 import { RuntimeContexts } from './runtime-contexts.ts';
 import { runtimeParameters, runtimeOperation } from './runtime-commands.ts';
 import { RuntimeValues } from './runtime-values.ts';
 import { RuntimeEvents } from './runtime-events.ts';
+import { nativeRuntimeMode } from './runtime-mode.ts';
+import { markNode } from './runtime-nodes.ts';
+/** The operations whose result can be a new object handle. */
+const HANDLE_OPS = ['evaluate', 'invoke', 'await'];
 /** Already-validated external runtime arguments. */
 type Params = Record<string, unknown>;
 /** Independent native context and value namespace for one external connection. */
@@ -37,9 +42,18 @@ export class NativeRuntime {
     this.values.validate(context, params);
     const nativeOp = runtimeOperation(op, params);
     const reply = await this.contexts.perform(context, nativeOp, runtimeParameters(op, params));
+    if (nativeRuntimeMode() && HANDLE_OPS.includes(op)) await this.describe(context, reply);
     this.values.remember(context, String(params.objectGroup ?? group), reply);
     if (op === 'drop') this.values.release(context.target, params);
     return this.response(reply, context);
+  }
+  /**
+   * Native Runtime mode: a returned handle to a DOM node says so, as a CDP client expects
+   * (runtime-nodes.ts). The evaluation already ran, so a probe that fails leaves the handle
+   * unmarked; it never fails the call or loses the handle.
+   */
+  private async describe(context: RuntimeContext, reply: RuntimeReply): Promise<void> {
+    await markNode(reply, (operation, params) => this.contexts.perform(context, operation, params)).catch(() => {});
   }
   /** A group spans this socket's known documents on one target, never another tab. */
   private async dropGroup(page: NativePage, target: string, params: Params): Promise<object> {
@@ -55,13 +69,21 @@ export class NativeRuntime {
 
   /** Context notifications come from actual native readiness and document identities. */
   watch(page: NativePage, target: string, allowed: () => boolean, emit: NativeEventSink): () => void {
-    return new RuntimeEvents({
+    const stopContexts = new RuntimeEvents({
       page,
       allowed,
       emit,
       current: () => this.contexts.all(page, target),
       subscribe: (changed) => this.contexts.subscribe(changed),
     }).start();
+    return this.withConsole(page, allowed, emit, stopContexts);
+  }
+  /** Native Runtime mode: the page's console comes with the contexts (runtime-console.ts); the stop ends both. */
+  private withConsole(page: NativePage, allowed: () => boolean, emit: NativeEventSink, stop: () => void): () => void {
+    if (!nativeRuntimeMode()) return stop;
+    const main = (): number | undefined => this.contexts.mainId(page);
+    const stopLog = watchNativeLog(page, allowed, consoleAsRuntime(emit, main));
+    return () => (stop(), stopLog());
   }
   /** Preserve page exceptions separately from native cancellation and unsupported capabilities. */
   private response(reply: RuntimeReply, context: RuntimeContext): object {

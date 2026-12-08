@@ -8,6 +8,7 @@
 import type { NativeBackend, NativeCommand } from './types.ts';
 import { ChildSessions, type TabEvent } from './child-sessions.ts';
 import { NATIVE_DOOR } from './constants.ts';
+import { nativeRuntimeMode } from '../native/index.ts';
 
 /** Delivers one event to the client, under `sessionId` when it has one. */
 type Emit = (event: object) => void;
@@ -56,12 +57,14 @@ export class PassthroughSessions {
   handles(command: NativeCommand, pageSession: boolean): boolean {
     if (!this.backend.passthrough || command.method.startsWith('Oya.')) return false;
     const child = !!this.children.get(command.sessionId);
-    return (child || pageSession) && !!this.backend.passesThrough?.(command.method);
+    if (child && acknowledged(command.method)) return true;
+    return (child || pageSession) && !!this.backend.passesThrough?.(command.method, command.params);
   }
 
   /** Sends `command` to its tab: a child session's to that child, a page session's to the page. */
   send(command: NativeCommand, target: () => string): Promise<unknown> {
     const child = this.children.get(command.sessionId);
+    if (child && acknowledged(command.method)) return Promise.resolve({});
     const route = child ?? { target: target(), child: '' };
     if (!child) this.watch(command.sessionId ?? route.target, route.target, command.sessionId);
     const params = this.children.paramsFor(command, child?.key ?? command.sessionId ?? route.target);
@@ -119,6 +122,16 @@ export class PassthroughSessions {
   }
 }
 
+/** The Runtime methods a client sends to every session it attaches, whatever it then does with it. */
+const SESSION_SETUP = ['Runtime.enable', 'Runtime.disable', 'Runtime.runIfWaitingForDebugger'];
+/**
+ * Native Runtime mode: on an iframe's or worker's own session these are acknowledged and do
+ * nothing. The native runtime does not serve child sessions yet, the debugger must not be asked
+ * (that is the point of the mode), and a client that gets an error here drops the whole page.
+ */
+function acknowledged(method: string): boolean {
+  return nativeRuntimeMode() && SESSION_SETUP.includes(method);
+}
 /** Standalone passthrough observers retain the native connection's bounded session convention. */
 function childCapacity(children: number): void {
   if (children > NATIVE_DOOR.maxSessions) throw Error('Native session limit exceeded');

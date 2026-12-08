@@ -9,7 +9,9 @@
  */
 import type { Debugger, WebContents } from 'electron';
 import { isWebAddress, NOT_A_WEB_ADDRESS } from '../tabs/navigation.ts';
+import { nativeRuntimeMode } from '../native/index.ts';
 import {
+  NATIVE_RUNTIME_ATTACH,
   PASSTHROUGH_CDP_VERSION,
   PASSTHROUGH_DOMAINS,
   PASSTHROUGH_REFUSED,
@@ -36,11 +38,32 @@ export function clientCompatibility(): boolean {
 }
 
 /** Whether `method` may pass through to a page's debugger at all; never when OYA_CDP_PASSTHROUGH=0. */
-export function passesThrough(method: string): boolean {
+export function passesThrough(method: string, params: Record<string, unknown> = {}): boolean {
   if (!clientCompatibility()) return false;
+  if (nativeRuntimeMode() && nativelyServed(method, params)) return false;
   const domain = method.split('.')[0];
   if (Object.hasOwn(PASSTHROUGH_REFUSED, method)) return true; // answered with its refusal below
   return PASSTHROUGH_DOMAINS.includes(domain) || PASSTHROUGH_TARGET_METHODS.includes(method);
+}
+
+/**
+ * In the native Runtime mode: the methods the native runtime answers instead of the tab's debugger.
+ * Isolated worlds go with Runtime, because a world the debugger made is one the native runtime cannot see.
+ */
+function nativelyServed(method: string, params: Record<string, unknown>): boolean {
+  if (method.startsWith('Runtime.') || method === 'Page.createIsolatedWorld') return true;
+  // A DOM method on a handle: only the runtime that issued the handle knows it.
+  return method.startsWith('DOM.') && typeof params.objectId === 'string';
+}
+
+/**
+ * In the native Runtime mode nothing can resume a paused worker (Runtime.runIfWaitingForDebugger
+ * never reaches the debugger), so auto-attach neither pauses nor attaches workers. Only when
+ * enabling: the engine rejects a filter that comes with autoAttach false.
+ */
+function attachParams(method: string, params: Record<string, unknown>): Record<string, unknown> {
+  if (!nativeRuntimeMode() || method !== 'Target.setAutoAttach' || !params.autoAttach) return params;
+  return { ...params, ...NATIVE_RUNTIME_ATTACH };
 }
 
 /** The refusal for a method or its params, or '' to let it through. */
@@ -58,6 +81,23 @@ function swapId<T>(value: T, from: string, to: string): T {
   return JSON.parse(JSON.stringify(value).split(`"${from}"`).join(`"${to}"`)) as T;
 }
 
+/**
+ * How many connections hold each tab's debugger. The last one to leave detaches it: a debugger left
+ * attached kept its domains and worker auto-attach on, so the page stayed observable as debugged,
+ * and new workers stayed paused, after the client had gone.
+ */
+const holders = new WeakMap<Debugger, number>();
+
+/** Drops one connection's hold on `dbg`, detaching it when no connection holds it any more. */
+function letGo(dbg: Debugger): void {
+  const left = (holders.get(dbg) ?? 1) - 1;
+  if (left > 0) return void holders.set(dbg, left);
+  holders.delete(dbg);
+  try {
+    if (dbg.isAttached()) dbg.detach();
+  } catch {}
+}
+
 /** One connection's passthrough: id translation per tab, and debugger listeners it owns. */
 export class CdpPassthrough {
   /** App lookups. */
@@ -66,6 +106,8 @@ export class CdpPassthrough {
   private readonly cdpIds = new Map<string, string>();
   /** Debugger listeners this connection added, for cleanup. */
   private readonly listeners = new Set<() => void>();
+  /** The tab debuggers this connection holds, released when it leaves. */
+  private readonly held = new Set<Debugger>();
 
   /** Keeps the app lookups. */
   constructor(deps: PassthroughDeps) {
@@ -78,7 +120,8 @@ export class CdpPassthrough {
     if (why) throw Error(why);
     const dbg = this.debugger(target);
     const cdpId = await this.cdpId(target, dbg);
-    const result = await dbg.sendCommand(method, swapId(params, target, cdpId), child || undefined);
+    const sent = swapId(attachParams(method, params), target, cdpId);
+    const result = await dbg.sendCommand(method, sent, child || undefined);
     return swapId(result, cdpId, target);
   }
 
@@ -94,10 +137,12 @@ export class CdpPassthrough {
     return () => (stop(), this.listeners.delete(stop));
   }
 
-  /** Removes every debugger listener this connection added. */
+  /** Removes every debugger listener this connection added and lets go of the debuggers it held. */
   dispose(): void {
     for (const stop of this.listeners) stop();
     this.listeners.clear();
+    for (const dbg of this.held) letGo(dbg);
+    this.held.clear();
   }
 
   /** The exact tab's debugger, attached. */
@@ -105,7 +150,15 @@ export class CdpPassthrough {
     const contents = this.deps.view(target).webContents;
     if (contents.isDestroyed()) throw Error('Target is closed');
     if (!contents.debugger.isAttached()) contents.debugger.attach(PASSTHROUGH_CDP_VERSION);
-    return contents.debugger;
+    return this.hold(contents.debugger);
+  }
+
+  /** Counts this connection among the debugger's holders, once. */
+  private hold(dbg: Debugger): Debugger {
+    if (this.held.has(dbg)) return dbg;
+    this.held.add(dbg);
+    holders.set(dbg, (holders.get(dbg) ?? 0) + 1);
+    return dbg;
   }
 
   /** The tab's CDP target id, read once from its own debugger. */
