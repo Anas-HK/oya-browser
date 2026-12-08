@@ -181,30 +181,46 @@ function buildStealthBody() {
   // ("function () { [native code] }"), csi carrying tran, app carrying
   // runningState. Pages read Object.keys and toString, so the order and the
   // names are as much the fingerprint as the values.
+  // Measured against Chrome 158: loadTimes and csi are old extension-style natives, so unlike a
+  // DOM method each is constructible and has an own "prototype" (own keys length, name,
+  // prototype). A method-shaped stand-in fails \`new chrome.loadTimes()\` and
+  // \`'prototype' in chrome.csi\`, which no real Chrome does.
+  const _nativeCtorLike = (impl) => {
+    // The comma keeps the function anonymous: assigned straight to a name it would take that name.
+    const fn = (0, function () {
+      try { return _apply(impl, this, arguments); }
+      catch (e) { if (_capture && e && typeof e === 'object') { try { _capture(e, fn); } catch {} } throw e; }
+    });
+    return _mark(fn, '');
+  };
   if (!window.chrome.loadTimes) {
-    window.chrome.loadTimes = _nativeLike('', () => {
+    window.chrome.loadTimes = _nativeCtorLike(() => {
       const nav = performance.getEntriesByType('navigation')[0] || {};
       const origin = performance.timeOrigin / 1000;
+      // A milestone not reached yet reads 0, as Chrome's does, never the page's start time.
+      const at = (ms) => (ms ? origin + ms / 1000 : 0);
+      // Chrome reports what the connection negotiated; a file: or cached page negotiated nothing.
+      const h2 = nav.nextHopProtocol === 'h2' || nav.nextHopProtocol === 'h3';
       return {
         requestTime: origin + (nav.startTime || 0) / 1000,
         startLoadTime: origin + (nav.startTime || 0) / 1000,
         commitLoadTime: origin + (nav.responseStart || 0) / 1000,
-        finishDocumentLoadTime: origin + (nav.domContentLoadedEventEnd || 0) / 1000,
-        finishLoadTime: origin + (nav.loadEventEnd || 0) / 1000,
-        firstPaintTime: origin + (nav.responseEnd || 0) / 1000,
+        finishDocumentLoadTime: at(nav.domContentLoadedEventEnd),
+        finishLoadTime: at(nav.loadEventEnd),
+        firstPaintTime: at(nav.responseEnd),
         firstPaintAfterLoadTime: 0,
         navigationType: 'Other',
-        wasFetchedViaSpdy: true,
-        wasNpnNegotiated: true,
-        npnNegotiatedProtocol: 'h2',
+        wasFetchedViaSpdy: h2,
+        wasNpnNegotiated: h2,
+        npnNegotiatedProtocol: h2 ? nav.nextHopProtocol : '',
         wasAlternateProtocolAvailable: false,
-        connectionInfo: 'h2',
+        connectionInfo: h2 ? nav.nextHopProtocol : 'unknown',
       };
-    }, 0);
+    });
   }
   if (!window.chrome.csi) {
     // tran is the navigation's transition type; 15 is what a typed or scripted load reports.
-    window.chrome.csi = _nativeLike('', () => ({ startE: Date.now(), onloadT: Date.now(), pageT: performance.now(), tran: 15 }), 0);
+    window.chrome.csi = _nativeCtorLike(() => ({ startE: Date.now(), onloadT: Date.now(), pageT: performance.now(), tran: 15 }));
   }
   if (!window.chrome.app) {
     window.chrome.app = {
@@ -371,8 +387,9 @@ function buildPermissionsBody() {
     }
   }
 
-  // ── navigator.share: Chrome has it on every desktop; Electron has none ──
-  if (typeof Navigator === 'function' && !('share' in Navigator.prototype)) {
+  // ── navigator.share: Chrome has it on Windows, macOS and ChromeOS; Electron has none ──
+  // Not on Linux: Chrome 158 on Linux has neither share nor canShare, so a Linux persona with them is a mismatch.
+  if (typeof Navigator === 'function' && !('share' in Navigator.prototype) && !/Linux/i.test(navigator.platform)) {
     const _shareable = (data) => !!data && ['url', 'text', 'title', 'files'].some((k) => data[k] !== undefined);
     _defProp(Navigator.prototype, 'canShare', { value: _nativeLike('canShare', (data) => _shareable(data), 0), writable: true, enumerable: true, configurable: true });
     _defProp(Navigator.prototype, 'share', { value: _nativeLike('share', (data) => (_shareable(data)

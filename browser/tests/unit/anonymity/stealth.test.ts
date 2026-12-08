@@ -14,6 +14,8 @@ const {
   buildPasskeyBody,
   buildUserAgentDataBody,
   buildChildFramesBody,
+  buildStealthBody,
+  buildPermissionsBody,
 } = require('../../../anonymity/stealth.js');
 
 /** Longer than the slowest simulated dismissal. */
@@ -296,4 +298,60 @@ describe('child frames body', () => {
     const { run } = framesPage(false);
     assert.doesNotMatch(run('Function.prototype.toString.call(Node.prototype.appendChild)'), /native code/);
   });
+});
+
+/** A bare page realm (no window.chrome, as Electron has none) after the stealth body ran; `nav` is its navigation entry. */
+function chromePage(nav: object = {}) {
+  const navigator = { webdriver: false, plugins: { length: 1 } };
+  const performance = { timeOrigin: 1e12, now: () => 1, getEntriesByType: () => [nav] };
+  const window: Record<string, unknown> = { navigator, performance, outerWidth: 1, outerHeight: 1 };
+  window.window = window;
+  window.Navigator = class Navigator {};
+  vm.createContext(window);
+  vm.runInContext(`(function(){'use strict';${buildMaskPreamble()}${buildStealthBody()}})();`, window);
+  return (code: string) => vm.runInContext(code, window);
+}
+
+describe('window.chrome stand-in', () => {
+  it('makes loadTimes and csi constructible with an own prototype, as Chrome 158 has them', () => {
+    const run = chromePage();
+    for (const name of ['loadTimes', 'csi']) {
+      assert.equal(run(`Reflect.ownKeys(chrome.${name}).join()`), 'length,name,prototype');
+      assert.doesNotThrow(() => run(`new chrome.${name}()`));
+      assert.equal(run(`Function.prototype.toString.call(chrome.${name})`), 'function () { [native code] }');
+      assert.equal(run(`chrome.${name}.name`), '');
+    }
+  });
+
+  it('reports a load milestone not reached yet as 0 and no negotiated protocol as unknown', () => {
+    const times = chromePage({ startTime: 0, responseStart: 5, nextHopProtocol: '' })('chrome.loadTimes()');
+    assert.equal(times.finishLoadTime, 0);
+    assert.equal(times.finishDocumentLoadTime, 0);
+    assert.deepEqual(
+      [times.wasFetchedViaSpdy, times.npnNegotiatedProtocol, times.connectionInfo],
+      [false, '', 'unknown'],
+    );
+  });
+
+  it('reports the negotiated protocol of an h2 page', () => {
+    const times = chromePage({ nextHopProtocol: 'h2', loadEventEnd: 9 })('chrome.loadTimes()');
+    assert.deepEqual([times.wasFetchedViaSpdy, times.connectionInfo], [true, 'h2']);
+    assert.ok(times.finishLoadTime > 0);
+  });
+});
+
+/** Whether the permissions body gives a realm with this platform a navigator.share. */
+function sharesOn(platform: string): boolean {
+  /** Stands in for the browser's Navigator, which Electron ships without share. */
+  class Navigator {}
+  const window: Record<string, unknown> = { Navigator, navigator: { platform }, DOMException };
+  window.window = window;
+  vm.createContext(window);
+  vm.runInContext(`(function(){'use strict';${buildMaskPreamble()}${buildPermissionsBody()}})();`, window);
+  return 'share' in Navigator.prototype;
+}
+
+describe('navigator.share', () => {
+  it('is added for a Mac persona, where Chrome has it', () => assert.equal(sharesOn('MacIntel'), true));
+  it('is left out for a Linux persona, where Chrome has none', () => assert.equal(sharesOn('Linux x86_64'), false));
 });
