@@ -18,6 +18,7 @@ import {
   type NativePolicy,
 } from '../native-policy/index.ts';
 import type { TabView } from './types.ts';
+import { STOCK_PERSONA } from '../../shared/stock-persona.ts';
 /** Services needed to derive one complete immutable session policy. */
 type Deps = Pick<
   AppServices,
@@ -75,6 +76,8 @@ function initialNativeProfile(session: Session) {
 interface Injection extends NativeInjection {
   /** What navigator.userAgentData says, on stock Electron only. */
   userAgentMetadata?: NativePolicy['userAgentMetadata'];
+  /** Stock Electron only: the tab preload patches child frames' initial documents through this parameter. */
+  childFramesParam?: string;
 }
 /** Semantic inputs shared by the document and worker source builders. */
 interface NativeSourceInput {
@@ -134,10 +137,11 @@ export class Protection {
     if (isNativeEngine(session)) this.sessions.configure(session as ProtectedSession, policy, sources);
     else this.configureStock(session, policy, sources.page);
   }
-  /** The session's injection, with the policy's user-agent metadata on stock Electron (see Injection). */
+  /** The session's injection; on stock Electron also the policy's user-agent metadata and the child-frame runner (see Injection). */
   private injectionFor(session: Session, policy: NativePolicy): Injection {
     const injection = this.injection(session);
-    return isNativeEngine(session) ? injection : { ...injection, userAgentMetadata: policy.userAgentMetadata };
+    if (isNativeEngine(session)) return injection;
+    return { ...injection, userAgentMetadata: policy.userAgentMetadata, childFramesParam: STOCK_PERSONA.FRAME_RUNNER };
   }
   /** Unmanaged, unproxied browsers keep native WebRTC; anything with an egress rule masks it. Stock macOS dismisses roaming passkey requests. */
   private injection(session: Session): typeof NATIVE_INJECTION {

@@ -10,4 +10,9 @@ export const STOCK_PERSONA = {
   ACK: 'oya:stock-world-ack',
   /** The run's value or error message. */
   RESULT: 'oya:stock-world-result',
+  /**
+   * The parameter the persona source receives the preload's frame runner under. A parameter, never a
+   * global: the page cannot see it, and in a child frame it is simply undefined.
+   */
+  FRAME_RUNNER: '_oyaFrames',
 } as const;

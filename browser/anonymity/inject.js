@@ -16,6 +16,7 @@ const {
   buildPasskeyBody,
   buildPermissionsBody,
   buildUserAgentDataBody,
+  buildChildFramesBody,
 } = require('./stealth');
 const { buildFingerprintBody, buildWorkerBody } = require('./fingerprint');
 
@@ -27,6 +28,7 @@ const { buildFingerprintBody, buildWorkerBody } = require('./fingerprint');
  * @param {boolean} [options.noPermissionPrompt] - the runtime refuses what Chrome would prompt for (stealth.js)
  * @param {boolean} [options.nativeWebRTC] - keep native ICE only for direct, unmanaged desktop browsing
  * @param {object} [options.userAgentMetadata] - stock Electron only: what navigator.userAgentData says (stealth.js)
+ * @param {string} [options.childFramesParam] - stock Electron only: the preload's frame runner (buildChildFramesBody)
  * @returns {string} source for Page.addScriptToEvaluateOnNewDocument
  */
 function buildInjectionScript(profile, options = {}) {
@@ -39,6 +41,7 @@ function buildInjectionScript(profile, options = {}) {
   if (noPasskeyDialog) parts.push(buildPasskeyBody());
   else if (noRoamingPasskeyDialog) parts.push(buildPasskeyBody({ roamingOnly: true }));
   if (noPermissionPrompt) parts.push(buildPermissionsBody());
+  if (options.childFramesParam) parts.push(buildChildFramesBody(options.childFramesParam));
   return `(function() {\n'use strict';\n${parts.join('\n')}\n})();`;
 }
 

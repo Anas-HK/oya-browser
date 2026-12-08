@@ -5,13 +5,18 @@ import { frameOwnerToken, type FrameOwnerLookup } from './frame-owner.ts';
 import { sendRecording } from './recording-bridge.ts';
 import { STOCK_PERSONA } from '../shared/stock-persona.ts';
 import { installBrowserDebug } from './browser-debug.ts';
+import { personaFrames } from './persona-frames.ts';
 installBrowserDebug();
 /** Stock Electron (desktop): run the persona source in the main world before the page's own scripts. */
 const personaSource: unknown =
   process.argv.includes(STOCK_PERSONA.ARGUMENT) && ipcRenderer.sendSync(STOCK_PERSONA.CHANNEL);
 // Synchronous, unlike webFrame.executeJavaScript: the page's first script cannot run before the persona.
+// The frame runner patches child frames' initial documents, which never get this preload (persona-frames.ts).
 if (typeof personaSource === 'string' && personaSource)
-  contextBridge.executeInMainWorld({ func: new Function(personaSource) as () => void });
+  contextBridge.executeInMainWorld({
+    func: new Function(STOCK_PERSONA.FRAME_RUNNER, personaSource) as (runner: () => void) => void,
+    args: [personaFrames(webFrame, document, personaSource, STOCK_PERSONA.FRAME_RUNNER)],
+  });
 /** One isolated-world run main asked for (stock Electron); only main can send on this channel. */
 interface WorldRun {
   /** Pairs the reply with its request. */

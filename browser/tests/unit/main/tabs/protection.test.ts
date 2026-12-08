@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { Protection, exitProxy } from '../../../../src/main/tabs/protection.ts';
 import { mainCtx, FakeBrowserView } from '../../support/main-ctx.cjs';
 import { nativeProtectionFixture } from '../../support/native-protection.ts';
+import { STOCK_PERSONA } from '../../../../src/shared/stock-persona.ts';
 /** Compose a native engine session with ordinary application services. */
 function fixture(fail = '') {
   const engine = nativeProtectionFixture(fail);
@@ -84,6 +85,13 @@ test("a stock engine's page source says the same brands as its headers", () => {
     const [, brand, version] = pair.match(/"([^"]+)";v="(\d+)"/)!;
     assert.ok(source.includes(JSON.stringify({ brand, version })), `${brand} ${version} in the page source`);
   }
+});
+
+test("a stock engine's page source patches child frames through the preload's runner", () => {
+  const { ctx, session } = fixture();
+  stockSession(session);
+  ctx.protection.configureSession(session);
+  assert.match(ctx.protection.stockSource(session), new RegExp(`typeof ${STOCK_PERSONA.FRAME_RUNNER} === 'function'`));
 });
 
 test('a native engine leaves nothing for the tab preload to run', () => {

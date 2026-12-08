@@ -1,6 +1,7 @@
 /**
- * Unit tests for the passkey body of the page script (stealth.js): which WebAuthn
- * requests it answers as a dismissed dialog, and which reach the browser untouched.
+ * Unit tests for the page script (stealth.js): which WebAuthn requests the passkey body
+ * answers as a dismissed dialog, the userAgentData body, that the mask installs once per
+ * realm, and the child-frame hooks stock Electron needs.
  */
 import { describe, it, mock, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
@@ -8,7 +9,12 @@ import vm from 'node:vm';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const { buildMaskPreamble, buildPasskeyBody, buildUserAgentDataBody } = require('../../../anonymity/stealth.js');
+const {
+  buildMaskPreamble,
+  buildPasskeyBody,
+  buildUserAgentDataBody,
+  buildChildFramesBody,
+} = require('../../../anonymity/stealth.js');
 
 /** Longer than the slowest simulated dismissal. */
 const DISMISS_WAIT_MS = 3000;
@@ -183,5 +189,99 @@ describe('userAgentData body', () => {
     const read = (expr) => vm.runInContext(`Function.prototype.toString.call(${expr})`, window);
     assert.match(read('NavigatorUAData.prototype.getHighEntropyValues'), /\[native code\]/);
     assert.match(read("Object.getOwnPropertyDescriptor(NavigatorUAData.prototype, 'brands').get"), /\[native code\]/);
+  });
+});
+
+describe('mask preamble', () => {
+  it('installs once per realm: the same source run again leaves the first mask in place', () => {
+    const window = {};
+    window.window = window;
+    vm.createContext(window);
+    const source = `(function(){'use strict';${buildMaskPreamble()}})();`;
+    vm.runInContext(source, window);
+    const first = vm.runInContext('Function.prototype.toString', window);
+    vm.runInContext(source, window);
+    assert.equal(vm.runInContext('Function.prototype.toString', window), first);
+    assert.match(
+      vm.runInContext('Function.prototype.toString.call(Function.prototype.toString)', window),
+      /\[native code\]/,
+    );
+  });
+});
+
+/** One source for every realm, as one tab's frames all get the same one: the mask key is shared. */
+const FRAMES_SOURCE = `(function(){'use strict';${buildMaskPreamble()}${buildChildFramesBody('_runner')}})`;
+
+/** A realm with frame-owning elements whose frame count the test controls, and the runner's call count. */
+function framesPage(withRunner = true, parent: object | null = null, state = { frames: 0, runs: 0, child: {} }) {
+  const window: Record<string, unknown> = { state, ...(parent ? { parent } : {}) };
+  vm.createContext(window);
+  vm.runInContext(
+    `class Node { appendChild(n) { state.frames += n.frames || 0; return n; } }
+     class HTMLIFrameElement { get contentWindow() { return state.child; } }
+     class ShadowRoot extends Node {}
+     Object.defineProperty(globalThis, 'length', { get() { return state.frames; }, configurable: true });
+     globalThis.window = globalThis; globalThis.Node = Node; globalThis.HTMLIFrameElement = HTMLIFrameElement; globalThis.ShadowRoot = ShadowRoot;`,
+    window,
+  );
+  const runner = withRunner ? () => state.runs++ : undefined;
+  const body = FRAMES_SOURCE;
+  vm.runInContext(`(function(_runner){ ${body}(); })`, window)(runner);
+  return { window, state, run: (code) => vm.runInContext(code, window) };
+}
+
+describe('child frames body', () => {
+  it('runs the frame runner when an insertion adds a frame', () => {
+    const { state, run } = framesPage();
+    run('new Node().appendChild({ frames: 1 })');
+    assert.equal(state.runs, 1);
+  });
+
+  it('skips the runner when an insertion adds no frame', () => {
+    const { state, run } = framesPage();
+    run('new Node().appendChild({ frames: 1 }); new Node().appendChild({})');
+    assert.equal(state.runs, 1);
+  });
+
+  it('runs the runner before an unpatched child window is handed to the page, and hands back the native value', () => {
+    const { state, run } = framesPage();
+    assert.equal(run('new HTMLIFrameElement().contentWindow'), state.child);
+    assert.equal(state.runs, 1);
+  });
+
+  it('checks a child window once: later reads of the same window do not run the runner', () => {
+    const { state, run } = framesPage();
+    run('const f = new HTMLIFrameElement(); f.contentWindow; f.contentWindow;');
+    assert.equal(state.runs, 1);
+  });
+
+  it('runs the runner on an insertion into a shadow root, whose frames window.length does not count', () => {
+    const { state, run } = framesPage();
+    run('new ShadowRoot().appendChild({}); new ShadowRoot().appendChild({})');
+    assert.equal(state.runs, 2);
+  });
+
+  it('reads as native code to the page', () => {
+    const { run } = framesPage();
+    const read = (expr) => run(`Function.prototype.toString.call(${expr})`);
+    assert.equal(read('Node.prototype.appendChild'), 'function appendChild() { [native code] }');
+    assert.equal(
+      read("Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'contentWindow').get"),
+      'function get contentWindow() { [native code] }',
+    );
+  });
+
+  it('lends its runner to a child realm that has none, so frames nested inside it are patched too', () => {
+    const top = framesPage();
+    // A vm context's own object does not carry its builtins; a window does.
+    top.window.Function = top.run('Function');
+    const child = framesPage(false, top.window, top.state);
+    child.run('new Node().appendChild({ frames: 1 })');
+    assert.equal(top.state.runs, 1);
+  });
+
+  it('changes nothing in a realm with no runner and no parent to borrow one from', () => {
+    const { run } = framesPage(false);
+    assert.doesNotMatch(run('Function.prototype.toString.call(Node.prototype.appendChild)'), /native code/);
   });
 });

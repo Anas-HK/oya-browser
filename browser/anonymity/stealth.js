@@ -42,7 +42,14 @@ function buildMaskPreamble() {
   // lie battery from a "phantom" iframe), so a frame adopts its parent's
   // registry through a key only this injection knows.
   const _KEY = '${key}';
+  // Once per realm. On stock Electron the parent frame runs this source in a
+  // child's initial empty document, and the child's own preload may run it
+  // again; a second pass would wrap every patch twice.
+  try { _apply(_wmGet, _apply(_origToString, null, [_KEY]), [_global]); return; } catch {}
   let _native = null;
+  // The frame runner (buildChildFramesBody), shared down the same key: a frame still on its initial
+  // document has no preload, so its own frames borrow the nearest one that has.
+  let _sharedRunner = null;
   try {
     const parent = _global.parent;
     if (parent && parent !== _global) {
@@ -65,7 +72,7 @@ function buildMaskPreamble() {
   // CreepJS's prototype-cycle checks ("too much recursion", "reflect set
   // proto"), and a declaration is constructible and carries a prototype.
   const _toString = { toString() {
-    if (arguments.length === 1 && arguments[0] === _KEY) return _native;
+    if (arguments[0] === _KEY) return arguments.length === 1 ? _native : _sharedRunner;
     const name = _apply(_wmGet, _native, [this]);
     if (name !== undefined) return 'function ' + name + '() { [native code] }';
     return _apply(_origToString, this, arguments);
@@ -396,6 +403,94 @@ function buildUserAgentDataBody(meta) {
 `;
 }
 
+/**
+ * Stock Electron only. Electron never runs the tab preload in a frame's initial empty document, so
+ * a src-less iframe, or any iframe read before its first navigation commits, kept the runtime's own
+ * window.chrome, brands and toString: sannysoft's HEADCHR_IFRAME and CreepJS's phantom iframe read
+ * exactly that. The preload hands this script a function under `param` that runs this same source
+ * in every new same-process child frame through Electron's webFrame: synchronously, and outside the
+ * page's CSP, where `childWindow.Function(source)` would be blocked and reported. Every way a page
+ * inserts nodes, and every way it reaches a child window, calls it first. A child realm patched this
+ * way has no parameter; it borrows its parent's runner through the mask's key, because CreepJS nests
+ * its lie-check frame three deep, each one made from inside the last before any of them navigates.
+ * @param {string} param - the identifier the preload binds the frame runner to
+ */
+function buildChildFramesBody(param) {
+  return `
+  let _frames = typeof ${param} === 'function' ? ${param} : null;
+  try {
+    const parent = _global.parent;
+    if (!_frames && parent && parent !== _global) _frames = _apply(parent.Function.prototype.toString, null, [_KEY, 1]);
+  } catch {}
+  if (typeof _frames === 'function') {
+    _sharedRunner = _frames;
+    const _lengthOf = (_getDesc(_global, 'length') || {}).get;
+    let _count = -1;
+    let _last = null;
+    // ponytail: a frame swapped in place (one removed, one inserted before the last) keeps both
+    // the count and the last window, and waits for the next contentWindow read; track every window if that bites.
+    const _sync = () => {
+      try {
+        const count = _lengthOf ? _apply(_lengthOf, _global, []) : _global.length;
+        const last = count ? _global[count - 1] : null;
+        if (count === _count && last === _last) return;
+        _count = count;
+        _last = last;
+        _frames();
+      } catch {}
+    };
+    // window.length leaves out frames in shadow trees, so an insertion straight into a shadow root
+    // always runs the runner.
+    // ponytail: an iframe added under an element inside a shadow root still waits for its first
+    // contentWindow read (_reach); check getRootNode() on every insertion if a detector does that.
+    const _ShadowRoot = _global.ShadowRoot;
+    const _after = (node) => {
+      if (typeof _ShadowRoot === 'function' && node instanceof _ShadowRoot) {
+        try { _frames(); } catch {}
+      } else _sync();
+    };
+    // A child window is checked once, the first time a getter hands it out: unpatched (or
+    // unreadable), the runner runs; after that the getter costs one WeakSet lookup.
+    const _wsHas = WeakSet.prototype.has;
+    const _wsAdd = WeakSet.prototype.add;
+    const _reached = new WeakSet();
+    const _reach = (win) => {
+      if (!win || typeof win !== 'object' || _apply(_wsHas, _reached, [win])) return;
+      _apply(_wsAdd, _reached, [win]);
+      try { _apply(win.Function.prototype.toString, null, [_KEY]); } catch { try { _frames(); } catch {} }
+    };
+    const _afterCall = (target, names) => {
+      for (const name of names) {
+        _patch(target, name, (orig) => function () { const r = _apply(orig, this, arguments); _after(this); return r; });
+      }
+    };
+    const _afterAccessor = (target, prop, kind, then) => {
+      const desc = target && _getDesc(target, prop);
+      const orig = desc && desc[kind];
+      if (typeof orig !== 'function') return;
+      const fn = kind === 'get'
+        ? _getDesc({ get [prop]() { const v = _apply(orig, this, []); then(v); return v; } }, prop).get
+        : _getDesc({ set [prop](v) { _apply(orig, this, [v]); then(this); } }, prop).set;
+      _mark(fn, kind + ' ' + prop);
+      try { _defProp(target, prop, { ...desc, [kind]: fn }); } catch {}
+    };
+    const _proto = (name) => (typeof _global[name] === 'function' ? _global[name].prototype : null);
+    _afterCall(_proto('Node'), ['appendChild', 'insertBefore', 'replaceChild']);
+    for (const name of ['Element', 'Document', 'DocumentFragment']) _afterCall(_proto(name), ['append', 'prepend', 'replaceChildren']);
+    _afterCall(_proto('Element'), ['after', 'before', 'replaceWith', 'insertAdjacentElement', 'insertAdjacentHTML']);
+    _afterCall(_proto('Document'), ['write', 'writeln']);
+    _afterCall(_proto('Range'), ['insertNode']);
+    _afterAccessor(_proto('Element'), 'innerHTML', 'set', _after);
+    _afterAccessor(_proto('Element'), 'outerHTML', 'set', _after);
+    _afterAccessor(_proto('ShadowRoot'), 'innerHTML', 'set', _after);
+    for (const name of ['HTMLIFrameElement', 'HTMLFrameElement', 'HTMLObjectElement']) {
+      _afterAccessor(_proto(name), 'contentWindow', 'get', _reach);
+      _afterAccessor(_proto(name), 'contentDocument', 'get', (doc) => _reach(doc && doc.defaultView));
+    }
+  }
+`;
+}
+
 /** Stealth alone, for callers that do not need the fingerprint layer. */
 function buildStealthScript() {
   return `(function() {\n'use strict';\n${buildMaskPreamble()}\n${buildStealthBody()}\n})();`;
@@ -408,4 +503,5 @@ module.exports = {
   buildPasskeyBody,
   buildPermissionsBody,
   buildUserAgentDataBody,
+  buildChildFramesBody,
 };
