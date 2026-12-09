@@ -375,10 +375,15 @@ export const DEFAULT_TRUSTED_PROXY_HOPS = 1;
  * How many X-Forwarded-For hops, counted from the right, our own proxies
  * appended; the caller is the leftmost of them. Production sits behind
  * Cloudflare and ingress-nginx, which hand the pod "<client>, <node>", so it
- * sets 2. Read here and nowhere else; a bad value falls back to the default.
+ * sets 2. 0 means no proxy at all: the server is reached directly, so X-Forwarded-For is the
+ * caller's own invention and only the TCP peer counts. Read here and nowhere else; a bad value
+ * falls back to the default.
  */
-export const trustedProxyHops = () =>
-  Math.floor(positiveOr(Number(process.env.OYA_TRUSTED_PROXY_HOPS), DEFAULT_TRUSTED_PROXY_HOPS));
+export const trustedProxyHops = () => {
+  const raw = process.env.OYA_TRUSTED_PROXY_HOPS?.trim();
+  const hops = Number(raw);
+  return raw && Number.isFinite(hops) && hops >= 0 ? Math.floor(hops) : DEFAULT_TRUSTED_PROXY_HOPS;
+};
 
 /**
  * A header our own reverse proxy sets to the caller's address and overwrites

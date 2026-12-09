@@ -67,8 +67,13 @@ describe('clientAddress', () => {
     assert.equal(clientAddress(spoofed), '203.0.113.9');
   });
 
-  it('treats a non-positive or non-numeric hop count as the default', () => {
-    for (const bad of ['0', '-2', 'many']) {
+  it('with no trusted proxy (0), reads only the TCP peer, so a direct caller cannot pick its address', () => {
+    process.env.OYA_TRUSTED_PROXY_HOPS = '0';
+    assert.equal(clientAddress(req('6.6.6.6, 203.0.113.9')), '10.0.0.1');
+  });
+
+  it('treats a negative or non-numeric hop count as the default', () => {
+    for (const bad of ['-2', 'many', '']) {
       process.env.OYA_TRUSTED_PROXY_HOPS = bad;
       assert.equal(clientAddress(req('6.6.6.6, 203.0.113.9')), '203.0.113.9', bad);
     }

@@ -175,6 +175,7 @@ describe('limitRequests', () => {
     const { res, passed } = send(fakeRequest({ key: 'busy' }));
     assert.equal(passed, false);
     assert.equal(res.statusCode, 429);
+    assert.equal(res.body.error, 'Rate limit exceeded for requests');
     assert.equal(res.headers['Retry-After'], String(res.body.retryAfter));
   });
 
@@ -201,7 +202,7 @@ describe('limitRequests', () => {
     for (let i = 0; i < LIMITS.globalAddress.burst; i++) send(fakeRequest({ key: `fake-${i}` }));
     const { res, passed } = send(fakeRequest({ key: 'fake-next' }));
     assert.equal(passed, false);
-    assert.equal(res.body.error, 'Rate limit exceeded for globalAddress');
+    assert.equal(res.body.error, 'Rate limit exceeded for requests from this address');
     assert.equal(heldBucketIds().filter((id) => id.startsWith('global:')).length, LIMITS.globalAddress.burst);
   });
 

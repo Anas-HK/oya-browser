@@ -23,6 +23,9 @@ services:
       - PORT=3100
       # The port a browser on the host reaches this server on; Sign in with ChatGPT returns there.
       - OYA_PUBLIC_PORT=${PORT:-3100}
+      # Published straight to the host with no proxy, so X-Forwarded-For is whatever a caller
+      # wrote: rate limits key on the TCP peer. Behind your own proxy, set the hops it appends.
+      - OYA_TRUSTED_PROXY_HOPS=${OYA_TRUSTED_PROXY_HOPS:-0}
     volumes:
       # Personas, key settings, cookies and the generated secret. Without
       # Supabase this is the only durable state there is.

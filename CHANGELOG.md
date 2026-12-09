@@ -6,6 +6,20 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Unreleased
 
+### Added
+
+- Every `/api` and `/mcp` request now counts against a per-caller cap: 1,200 a minute per API key (`OYA_LIMIT_REQUESTS_PER_MIN`) and 6,000 a minute per address (`OYA_LIMIT_REQUESTS_PER_ADDRESS_PER_MIN`), answered with 429 and `Retry-After`. Set either to `0` to turn it off. Health and metrics probes are never capped.
+
+### Changed
+
+- `OYA_TRUSTED_PROXY_HOPS=0` now means the server has no proxy in front, so only the connection's own address counts. The docker-compose file sets it, which stops a caller from choosing its address with `X-Forwarded-For`. **If you run your own proxy in front of the compose stack**, set `OYA_TRUSTED_PROXY_HOPS` to the number of proxies (or `OYA_CLIENT_IP_HEADER`), or every caller shares your proxy's address limits.
+
+### Fixed
+
+- Playbook placeholders and the workflow recorder no longer slow to a crawl on hostile input (long brace runs, huge `aria-label`s).
+- A browser's name can no longer break the server's log into fake lines.
+- The SDK trims trailing slashes from `baseUrl` in linear time.
+
 ## [1.0.338](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.338) · 2026-12-09
 
 ### Changed

@@ -217,11 +217,14 @@ function answer(name, result, res, next) {
   tooManyRequests(res, name, result);
 }
 
+/** What the request cap's buckets are called in a 429: a client reads the message, and the bucket names are ours. */
+const SHOWN_AS = { global: 'requests', globalAddress: 'requests from this address' };
+
 /** Answer 429 with when to retry. */
 function tooManyRequests(res, name, result) {
   res.set('Retry-After', String(result.retryAfter));
   res.status(Status.TOO_MANY_REQUESTS).json({
-    error: `Rate limit exceeded for ${name}`,
+    error: `Rate limit exceeded for ${Object.hasOwn(SHOWN_AS, name) ? SHOWN_AS[name] : name}`,
     limit: result.limit,
     retryAfter: result.retryAfter,
   });

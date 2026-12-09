@@ -43,8 +43,9 @@ function proxySetAddress(req: AddressedRequest): string | null {
 
 /** The X-Forwarded-For hop the outermost trusted proxy appended, else the socket. */
 function forwardedHop(req: AddressedRequest): string | null {
-  const hops = forwardedHops(req);
   const trusted = trustedProxyHops();
+  if (!trusted) return req.socket?.remoteAddress || null;
+  const hops = forwardedHops(req);
   const hop = hops.length >= trusted ? hops.at(-trusted) : hops.at(-1);
   // A hop a client could write is only worth keeping if it is an address at all.
   return (hop && isIP(hop) ? hop : null) || req.socket?.remoteAddress || null;
