@@ -885,9 +885,9 @@ jobs:
   publish-pypi:
     name: Publish the Python SDK to PyPI
     # After the deploy, for the same reason as npm: a new SDK never calls a route the
-    # server does not have yet. PyPI Trusted Publishing by OIDC, so no PyPI token exists
-    # to leak or rotate. PyPI accepts only this repo's deploy-prod.yaml running in the
-    # `pypi` environment, which only v* tags may deploy to. This job does nothing but
+    # server does not have yet. It uploads with PYPI_API_TOKEN, a secret of the `pypi`
+    # environment, which only v* tags may deploy to (see the step below for why not
+    # Trusted Publishing). This job does nothing but
     # upload the files build-pypi made. The SDK versions on its own (pyproject.toml), so
     # most tags carry a version already out; skip-existing makes that a no-op.
     needs: build-pypi
@@ -907,6 +907,10 @@ jobs:
     - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1
       with:
         skip-existing: true
+        # The trusted publisher was registered for the old org's repo and PyPI has none
+        # for this one yet, so a project-scoped token (pypi environment only) uploads.
+        # Empty, the action falls back to Trusted Publishing.
+        password: ${{ secrets.PYPI_API_TOKEN }}
 
   publish-registry:
     name: Publish to MCP Registry
