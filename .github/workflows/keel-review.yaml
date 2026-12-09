@@ -62,12 +62,12 @@ jobs:
           permission-contents: write
           permission-issues: write
           permission-pull-requests: write
-      - uses: oya-browser/keel-releases/review@review-v9
+      - uses: oya-browser/keel-releases/review@9a7835fcdb27c7e6f78f8218f78138cff9600193 # review-v9
         with:
           github-token: ${{ steps.keel.outputs.token || github.token }}
           # A Claude subscription token, from `claude setup-token`. Or an API key, or a gateway:
-          claude-code-oauth-token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          # anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
+          # claude-code-oauth-token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
           # api-proxy-url: ${{ secrets.KEEL_PROXY_URL }}
           # api-proxy-token: ${{ secrets.KEEL_PROXY_TOKEN }}
           minutes: 30
