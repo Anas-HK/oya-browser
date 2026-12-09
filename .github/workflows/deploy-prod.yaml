@@ -96,7 +96,7 @@ jobs:
     # Widevine VMP signing (castLabs EVS), so Netflix and other DRM video play in the release. A release never ships
     # unsigned: missing secrets or a failed sign-in stop the job here, and a failed signing inside electron-builder
     # (browser/build/widevine-vmp.cjs, required by OYA_VMP_REQUIRED) stops it there.
-    - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
       with:
         python-version: '3.12'
 
@@ -240,7 +240,7 @@ jobs:
     # Widevine VMP signing (castLabs EVS), so Netflix and other DRM video play in the release. A release never ships
     # unsigned: missing secrets or a failed sign-in stop the job here, and a failed signing inside electron-builder
     # (browser/build/widevine-vmp.cjs, required by OYA_VMP_REQUIRED) stops it there.
-    - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
       with:
         python-version: '3.12'
 
@@ -854,7 +854,7 @@ jobs:
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-    - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+    - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
     - name: Build
       working-directory: packages/python
