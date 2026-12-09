@@ -414,8 +414,84 @@ export const EGO: Vendor = {
   ],
 };
 
+/** When the Gemini in Chrome, Copilot in Edge and ChatGPT Atlas pages were read; later than CHECKED. */
+export const AI_BROWSER_ADDED_CHECKED = '2026-12-09';
+
+/** Gemini in Chrome, from Google's Chrome page and help center; its agent, auto browse, is experimental. */
+export const GEMINI_IN_CHROME: Vendor = {
+  name: 'Gemini in Chrome (experimental)',
+  cells: {
+    aiPrice: 'No plan named for Gemini in Chrome; auto browse needs Google AI Plus, Pro or Ultra',
+    platforms: 'Chrome on Mac, Windows and Chromebook Plus; auto browse on computers only',
+    plan: 'No: Gemini only; auto browse needs Google AI Plus, Pro or Ultra',
+    tab: 'Its own task tab; take over, resume or stop',
+    passwords: 'Asks before signing in; passwords are not shared with Gemini',
+  },
+  sources: [
+    {
+      label: 'Gemini in Chrome',
+      url: 'https://www.google.com/chrome/ai-innovations/',
+      checked: AI_BROWSER_ADDED_CHECKED,
+    },
+    {
+      label: 'Chrome auto browse help',
+      url: 'https://support.google.com/chrome/answer/16821166?hl=en',
+      checked: AI_BROWSER_ADDED_CHECKED,
+    },
+    {
+      label: 'Gemini in Chrome help',
+      url: 'https://support.google.com/chrome/answer/16283624?hl=en&co=GENIE.Platform%3DDesktop',
+      checked: AI_BROWSER_ADDED_CHECKED,
+    },
+  ],
+};
+
+/** Copilot in Edge, from Microsoft's Edge and support pages; its agent, Copilot Cowork, is in preview. */
+export const COPILOT_IN_EDGE: Vendor = {
+  name: 'Copilot in Edge (preview)',
+  cells: {
+    aiPrice: 'Microsoft 365 subscription for agents and multi-step tasks',
+    platforms: 'Edge on the web or the Copilot desktop app; not mobile apps',
+    plan: 'No: Copilot only; agents need a Microsoft 365 subscription',
+    tab: 'Copilot Cowork opens its own tab; stop or take control at any time',
+    passwords: 'You take over to enter passwords or MFA',
+    hipaa: 'Not stated; Microsoft says to avoid medical records in agentic browsing',
+  },
+  sources: [
+    {
+      label: 'Copilot in Edge',
+      url: 'https://explore.microsoft.com/en-us/edge/copilot',
+      checked: AI_BROWSER_ADDED_CHECKED,
+    },
+    {
+      label: 'Copilot Cowork browser use',
+      url: 'https://support.microsoft.com/en-us/microsoft-365-copilot/cowork-browser-use',
+      checked: AI_BROWSER_ADDED_CHECKED,
+    },
+    {
+      label: 'Browse with Copilot in Edge',
+      url: 'https://support.microsoft.com/en-us/edge/copilot/browse-with-copilot',
+      checked: AI_BROWSER_ADDED_CHECKED,
+    },
+  ],
+};
+
+/** OpenAI's own word that ChatGPT Atlas is retired, for the page's Atlas question; Atlas gets no column. */
+export const ATLAS_RETIREMENT_SOURCES = [
+  {
+    label: 'ChatGPT Atlas retirement',
+    url: 'https://help.openai.com/en/articles/20001371-chatgpt-atlas-retirement',
+    checked: AI_BROWSER_ADDED_CHECKED,
+  },
+  {
+    label: 'ChatGPT release notes',
+    url: 'https://help.openai.com/en/articles/6825453-chatgpt-release-notes',
+    checked: AI_BROWSER_ADDED_CHECKED,
+  },
+];
+
 /** The AI browsers people compare Oya's desktop app with. */
-export const AI_BROWSER_VENDORS = [COMET, DIA, CLAUDE_IN_CHROME, ASIDE, EGO];
+export const AI_BROWSER_VENDORS = [COMET, DIA, CLAUDE_IN_CHROME, ASIDE, EGO, GEMINI_IN_CHROME, COPILOT_IN_EDGE];
 
 /** What a coding-agent developer checks when comparing local MCP browser servers with Oya. */
 export const MCP_ROWS: Row[] = [

@@ -68,15 +68,16 @@ function Sources({ checked, links }: AnswerSources) {
     <section className={trust.section} aria-labelledby="sources">
       <h2 id="sources">Sources</h2>
       <p>
-        What this page says about other companies comes from their own public pages, read on {checked}. Vendors change
-        their pages; check the source before you rely on a cell.
+        What this page says about other companies comes from their own public pages, read on {checked} unless a link
+        shows its own date. Vendors change their pages; check the source before you rely on a cell.
       </p>
       <ul className={answers.sources}>
-        {links.map(({ label, url }) => (
+        {links.map(({ label, url, checked: readOn }) => (
           <li key={url}>
             <a href={url} rel="noopener">
               {label}
             </a>
+            {readOn && ` (read ${readOn})`}
           </li>
         ))}
       </ul>

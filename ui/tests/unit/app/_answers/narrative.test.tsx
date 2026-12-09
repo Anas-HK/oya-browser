@@ -24,9 +24,11 @@ it('preserves the established metadata values across all 29 routes', () => {
   // Captured from the pre-narrative records and independently compared with HEAD on 2026-11-18.
   // Recaptured on 2026-11-20 for the regulated-industries page, and again after adding the five
   // new /vs/* comparison pages while keeping all 23 earlier routes unchanged. Recaptured on
-  // 2026-11-23 for /vs/amazon-nova-act, with the 28 earlier routes verified unchanged.
+  // 2026-11-23 for /vs/amazon-nova-act, with the 28 earlier routes verified unchanged. Recaptured on
+  // 2026-12-09 for search wording: the roster title and "payor" in the two payer portal leads.
+  // Recaptured again on 2026-12-09: /best-ai-browser compares eight browsers, not six.
   expect(createHash('sha256').update(JSON.stringify(metadata)).digest('hex')).toBe(
-    'f75b8c3aaecf4d94d2d8843eb2192e3d7357d6e37bc870b5a2279ef73ad2d581',
+    'ca224ffcc70c037372beb02ac0dd6d7888527eb7a80e081e8ff51ce3a16c8b0f',
   );
 });
 

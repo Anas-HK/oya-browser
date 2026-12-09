@@ -72,7 +72,13 @@ import {
   VS_STAGEHAND,
   VS_STEEL,
 } from '@/app/_answers/content';
-import { CHECKED } from '@/app/_answers/compare';
+import {
+  AI_BROWSER_ADDED_CHECKED,
+  ATLAS_RETIREMENT_SOURCES,
+  CHECKED,
+  COPILOT_IN_EDGE,
+  GEMINI_IN_CHROME,
+} from '@/app/_answers/compare';
 import { WORKFLOW_CHAPTERS } from '@/app/_answers/workflow-chapters';
 import { PORTAL_CONTEXT } from '@/app/_home/workflow-story-content';
 import { SiteFooter } from '@/app/_home/site-footer';
@@ -326,12 +332,45 @@ describe.each(PAGES)('/$name', ({ Page, metadata, content }) => {
     expect(sources?.textContent).toContain(content.sources.checked);
     for (const { url } of content.sources.links) expect(sources?.querySelector(`a[href="${url}"]`)).toBeTruthy();
   });
+
+  it('shows the date beside a source read later than the rest', () => {
+    if (!content.sources) return;
+    const { container } = render(<Page />);
+    const items = [...container.querySelectorAll('section[aria-labelledby="sources"] li')];
+    for (const { url, checked } of content.sources.links.filter((link) => link.checked)) {
+      const item = items.find((li) => li.querySelector(`a[href="${url}"]`));
+      expect(item?.textContent).toContain(`(read ${checked})`);
+    }
+  });
+});
+
+describe('the AI browser comparison dates', () => {
+  afterEach(() => cleanup());
+
+  it('dates vendors added later on their own day, above the table and beside each link', () => {
+    const { container } = render(<BestAiBrowser />);
+    expect(container.textContent).toContain(`Sources checked ${CHECKED} and ${AI_BROWSER_ADDED_CHECKED}`);
+    const later = BEST_AI_BROWSER.sources?.links.filter((link) => link.checked === AI_BROWSER_ADDED_CHECKED);
+    expect(later?.length).toBe(
+      GEMINI_IN_CHROME.sources.length + COPILOT_IN_EDGE.sources.length + ATLAS_RETIREMENT_SOURCES.length,
+    );
+  });
 });
 
 describe('the answer page list', () => {
   it('has a test row for every page, so a new page cannot skip these rules', () => {
     expect(PAGES.map((p) => p.content)).toEqual(expect.arrayContaining(ANSWER_PAGES));
     expect(PAGES.length).toBe(ANSWER_PAGES.length);
+  });
+});
+
+describe('search wording', () => {
+  it('names the payor spelling in both payer portal leads, since buyers search for "payor portal"', () => {
+    for (const { lead } of [PAYER_PORTALS, BEST_PORTAL]) expect(lead).toContain('payer (payor) portal');
+  });
+
+  it('never claims SOC 2 certification, which Oya does not hold', () => {
+    for (const page of ANSWER_PAGES) expect(JSON.stringify(page)).not.toMatch(/SOC ?2[- ](Type I+ )?certifi/i);
   });
 });
 

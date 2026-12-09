@@ -9,13 +9,17 @@ import answers from './answers.module.css';
 import { FIT_ICON_SIZE, NOT_STATED, OYA_COLUMN, PROVENANCE_ICON_SIZE } from './constants';
 import type { AnswerFit, AnswerFitSide, AnswerSources, AnswerTable } from './content';
 
-/** Provenance strip showing the vendor check date and a jump link to primary sources. */
+/** Every date the page's sources were read, oldest first, so a later-added vendor shows its own date. */
+const checkedDates = ({ checked, links }: AnswerSources) =>
+  [...new Set([checked, ...links.flatMap((link) => (link.checked ? [link.checked] : []))])].sort().join(' and ');
+
+/** Provenance strip showing the vendor check dates and a jump link to primary sources. */
 function ProvenanceBar({ sources }: { /** Dated primary vendor sources for the page. */ sources: AnswerSources }) {
   return (
     <div className={answers.provenance}>
       <span className={answers.provenanceDate}>
         <CalendarCheck size={PROVENANCE_ICON_SIZE} aria-hidden="true" />
-        <span>Sources checked {sources.checked}</span>
+        <span>Sources checked {checkedDates(sources)}</span>
       </span>
       <a className={answers.provenanceLink} href="#sources">
         View primary sources ({sources.links.length})

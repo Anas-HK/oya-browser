@@ -34,6 +34,7 @@ import { REPLAY_MODEL_FAQ, PORTAL_CONTEXT, PORTAL_SOURCES } from '../_home/workf
 import {
   AI_BROWSER_ROWS,
   AI_BROWSER_VENDORS,
+  ATLAS_RETIREMENT_SOURCES,
   ANCHOR,
   BROWSER_USE,
   BROWSERBASE,
@@ -127,6 +128,11 @@ export interface AnswerSource {
   label: string;
   /** Its address. */
   url: string;
+  /**
+   * When this link was read, as YYYY-MM-DD, if later than the page's own date: a vendor added to a
+   * comparison afterwards must not be dated as if it had been read with the rest.
+   */
+  checked?: string;
 }
 
 /** Where a page's claims about other companies come from, and when they were read. */
@@ -479,6 +485,10 @@ export const AI_BROWSER: AnswerPageContent = {
   sections: [DESKTOP_START, ...DESKTOP_CHAPTERS],
   faq: [
     {
+      q: 'What is the best AI browser?',
+      a: 'For people who work with AI agents, Oya Browser: free on macOS and Windows, it runs on your ChatGPT or Claude plan and connects to Claude Code, Codex and Cursor with one click. See it next to Comet, Dia, Claude in Chrome, Gemini in Chrome, Copilot in Edge and others at oyabrowser.com/best-ai-browser.',
+    },
+    {
       q: 'Is Oya Browser a free AI browser?',
       a: 'Yes. The desktop app for macOS and Windows is free, and so are 500 agent steps a month.',
     },
@@ -530,6 +540,10 @@ export const HEALTHCARE_BROWSER: AnswerPageContent = {
     {
       q: 'Will you sign a BAA for browser automation?',
       a: 'Yes. We sign BAAs for Oya Cloud and the enterprise edition. Write to sales@getoya.ai.',
+    },
+    {
+      q: 'What vendors provide containerized browser environments with security isolation?',
+      a: "Oya does, when it runs in your own infrastructure with governed browsers. Each session runs in its own Docker container or Kubernetes pod on an internal network, with capabilities dropped and resource limits set. Its traffic goes through an egress proxy that allows only the hosts you list and refuses private addresses. The session's credential works only for that session and stops when it ends.",
     },
     {
       q: 'Which editions of Oya are HIPAA compliant?',
@@ -668,6 +682,10 @@ export const HIPAA_AUTOMATION: AnswerPageContent = {
       a: 'Yes. On Oya Cloud and the enterprise edition, Oya runs AI browser agents under a BAA, with every action on a hash-chained audit trail and a person able to take over any session.',
     },
     {
+      q: 'Which browser infrastructure vendors carry the right certifications for AI agents that touch patient data?',
+      a: 'HIPAA has no official certification, so ask each vendor for a signed BAA, a SOC 2 report and an audit trail of agent actions. Oya signs BAAs for Oya Cloud and the enterprise edition. We hold a SOC 2 Type I report, and our Type II audit is in progress. Every agent and person action is a hash-chained audit row kept for 365 days at least. Write to sales@getoya.ai.',
+    },
+    {
       q: 'Does PHI go to the AI model?',
       a: `A model sees the page while an agent works a task. A saved playbook replays with no model at all. ${SEALED} Each project can allow only the model providers you choose.`,
     },
@@ -736,7 +754,7 @@ export const PAYER_PORTALS: AnswerPageContent = {
   path: '/payer-portal-automation',
   label: 'Payer portals',
   title: 'Payer portal automation for portals with no API',
-  lead: 'Payer portal automation does the work revenue-cycle staff do by hand on payer websites that have no API: prior authorizations, eligibility checks, claim status, denials and appeals. With Oya, an AI agent does the task once on the portal, signed in as your staff, and Oya saves it as a playbook that runs the next ones with no model. On Oya Cloud and the enterprise edition this runs under a BAA.',
+  lead: 'Payer portal automation does the work revenue-cycle staff do by hand on payer (payor) portals that have no API: prior authorizations, eligibility checks, claim status, denials and appeals. With Oya, an AI agent does the task once on the portal, signed in as your staff, and Oya saves it as a playbook that runs the next ones with no model. On Oya Cloud and the enterprise edition this runs under a BAA.',
   hero: {
     headline: 'Build payer portal automation from work your team repeats.',
     paragraphs: [
@@ -759,6 +777,10 @@ export const PAYER_PORTALS: AnswerPageContent = {
     {
       q: 'Can an AI agent work a payer portal that has no API?',
       a: 'Yes. Oya works the portal the way staff do, in a real browser, signed in as your staff. A person can watch any session and take over at any point.',
+    },
+    {
+      q: 'How do I automate eligibility checks and claim status when the payer portal has no API?',
+      a: 'Do them in a real browser, the way staff do. With Oya, an agent runs one eligibility check or claim status lookup on the payer (payor) portal, signed in as your staff, and Oya saves it as a playbook that runs the next ones with no model. Where a payer supports electronic eligibility and claim status transactions, use those first.',
     },
     {
       q: 'Do we pay for a model on every run?',
@@ -897,7 +919,7 @@ export const DENIALS: AnswerPageContent = {
 export const ENROLLMENT: AnswerPageContent = {
   path: '/provider-enrollment-automation',
   label: 'Provider enrollment',
-  title: 'Provider enrollment automation and payer rosters',
+  title: 'Provider roster and enrollment automation for payer portals',
   lead: "Provider enrollment automation keeps provider enrollment and payer rosters current on each payer's portal without retyping them, and runs attestations and renewals on their dates. With Oya, an AI agent makes one roster update on the portal, signed in as your staff, and Oya saves it as a playbook that makes the next ones with no model. On Oya Cloud and the enterprise edition this runs under a BAA.",
   hero: {
     headline: 'Reuse the steps behind your next roster update.',
@@ -918,6 +940,18 @@ export const ENROLLMENT: AnswerPageContent = {
     {
       q: 'Does the payer need an API?',
       a: 'No. Oya works the portal the way staff do, in a real browser, so it fits payers that have no API.',
+    },
+    {
+      q: 'What kinds of platforms help medical groups prepare payer-specific provider rosters?',
+      a: "Three kinds: credentialing software that holds provider data, roster files sent to each payer, and browser automation that enters updates on each payer's portal. Oya is the third. An agent makes one roster update on the portal, and Oya saves it as a playbook that makes the next ones with no model.",
+    },
+    {
+      q: 'How do we replace spreadsheet-based roster updates?',
+      a: "Keep the spreadsheet as the input, not the work. Pass each row's changes as inputs to a saved playbook, and it enters them on the payer's portal the way staff do. A person can watch any run and take over.",
+    },
+    {
+      q: 'What software coordinates recurring roster submissions across multiple payers?',
+      a: "Browser automation that runs on a schedule. In Oya, each payer's portal gets its own playbook, and each one runs on a schedule or from one SDK call. Every action is a row on a hash-chained audit trail, so you can check what changed on each portal and when.",
     },
     {
       q: 'Can staff check what the agent changed?',
@@ -999,6 +1033,10 @@ export const CODING_AGENT_BROWSER: AnswerPageContent = {
     ...DESKTOP_CHAPTERS,
   ],
   faq: [
+    {
+      q: 'What is the best browser for Claude?',
+      a: 'For Claude Code, Oya Browser: one click on Connect adds it as an MCP server, and each session gets its own tab while you keep yours. To use your Claude plan directly, connect it in Oya’s Ask panel. It is free on macOS and Windows.',
+    },
     {
       q: 'How do I give Claude Code a browser?',
       a: 'Install and open the Oya desktop app, complete its welcome screen and click Connect next to Claude Code in the window footer. Then start a new agent session. Oya adds the local MCP server named oya-browser; no Oya account or API key is required.',
@@ -1098,6 +1136,10 @@ export const BEST_INFRA: AnswerPageContent = {
   ],
   faq: [
     {
+      q: 'What is the best cloud browser for AI agents?',
+      a: 'For agents that sign in to real systems, Oya Cloud. A person can watch live, take over and hand back, passwords and TOTP seeds are sealed from the model, and a finished task replays with no model as standard Playwright code. The same API runs browsers on Browserbase, Steel, Anchor or Browser Use, with failover. It starts with 1 free browser hour. Oya Cloud and the enterprise edition are HIPAA compliant, and we sign BAAs.',
+    },
+    {
       q: 'What is the best browser for AI agents in 2026?',
       a: 'For regulated work, Oya Browser. It is a vendor-agnostic control plane: one API runs browsers on Oya Cloud, Browserbase, Steel, Anchor, Browser Use or your own Chrome, and finished tasks replay with no model as standard Playwright code. Of the six compared, it is the only one whose own pages also state a BAA, an edition in your own infrastructure under that BAA, and an audit trail of every agent and person action. HIPAA compliance covers Oya Cloud and the enterprise edition.',
     },
@@ -1126,7 +1168,7 @@ export const BEST_PORTAL: AnswerPageContent = {
   path: '/best-payer-portal-automation',
   label: 'Best portal automation',
   title: 'Best payer portal automation in 2026, compared',
-  lead: 'For revenue-cycle teams that want payer portal work automated without handing it to a black box, Oya Browser is the one to pick in 2026. Of the five compared below, it is the only one whose own pages state a BAA, an edition in your own infrastructure, and replay of each task with no model as Playwright code you keep. On Oya Cloud and the enterprise edition it runs under a BAA.',
+  lead: 'For revenue-cycle teams that want payer (payor) portal work automated without handing it to a black box, Oya Browser is the one to pick in 2026. Of the five compared below, it is the only one whose own pages state a BAA, an edition in your own infrastructure, and replay of each task with no model as Playwright code you keep. On Oya Cloud and the enterprise edition it runs under a BAA.',
   hero: {
     headline: 'Choose automation for the portal work your team repeats.',
     paragraphs: [
@@ -1155,6 +1197,10 @@ export const BEST_PORTAL: AnswerPageContent = {
       a: 'For teams that want to own their automation, Oya Browser: of Oya, Skyvern, CloudCruise, QuickIntell and Champ AI, it is the only one whose own pages state a BAA, an edition in your own infrastructure, and replay with no model as Playwright code you keep. HIPAA compliance covers Oya Cloud and the enterprise edition.',
     },
     {
+      q: 'Which payor portal automation tool offers the best data retrieval for healthcare organizations?',
+      a: 'For teams that want to keep what they build, Oya Browser. It reads eligibility, claim status and denial details from the payer (payor) portal in a real browser, and each saved playbook replays with no model as Playwright code you keep. On Oya Cloud and the enterprise edition it runs under a BAA.',
+    },
+    {
       q: 'Which payer portal automation vendors sign a BAA?',
       a: 'Oya signs BAAs for Oya Cloud and the enterprise edition. CloudCruise and QuickIntell state a BAA on their pages; Skyvern and Champ AI say HIPAA compliant without naming a BAA on the pages read.',
     },
@@ -1175,7 +1221,7 @@ export const BEST_AI_BROWSER: AnswerPageContent = {
   path: '/best-ai-browser',
   label: 'Best AI browser',
   title: 'Best AI browser in 2026 for working with agents',
-  lead: 'If you work with AI agents, Oya Browser is the AI browser to pick in 2026. It is free on macOS and Windows, runs on the ChatGPT or Claude plan you already pay for, connects to Claude Code, Codex, Cursor and VS Code with one click, and gives the agent its own tab while you keep yours. Of the six compared below, it is the only one whose pages say a finished task replays with no model as code you keep, and the same playbook can run on Oya Cloud or the enterprise edition, which are HIPAA compliant.',
+  lead: 'If you work with AI agents, Oya Browser is the AI browser to pick in 2026. It is free on macOS and Windows, runs on the ChatGPT or Claude plan you already pay for, connects to Claude Code, Codex, Cursor and VS Code with one click, and gives the agent its own tab while you keep yours. Of the eight compared below, it is the only one whose pages say a finished task replays with no model as code you keep, and the same playbook can run on Oya Cloud or the enterprise edition, which are HIPAA compliant.',
   hero: {
     headline: 'Choose an AI browser for your everyday work.',
     paragraphs: [
@@ -1208,6 +1254,22 @@ export const BEST_AI_BROWSER: AnswerPageContent = {
       a: 'For people who work with AI agents, Oya Browser: free on macOS and Windows, it runs on your ChatGPT or Claude plan, connects to Claude Code, Codex and Cursor with one click, and saves a finished task as a playbook that replays with no model.',
     },
     {
+      q: 'What is the best AI browser for Claude?',
+      a: 'Oya Browser. It runs on the Claude plan you already pay for, connected in the Ask panel, and Claude Code connects to it with one click as an MCP server. Claude in Chrome, Anthropic’s extension, needs a paid Claude plan and works with Claude Code through claude --chrome.',
+    },
+    {
+      q: 'What is the best free AI browser?',
+      a: 'For working with agents, Oya Browser: free on macOS and Windows, with 500 agent steps a month. Dia is a free download, ego (lite) is free under the MIT licence, and Aside is free with 500 credits a month. Gemini in Chrome’s auto browse needs a Google AI Plus, Pro or Ultra plan.',
+    },
+    {
+      q: 'What is the best ChatGPT Atlas alternative?',
+      a: 'OpenAI has retired ChatGPT Atlas: it no longer receives updates, and OpenAI scheduled it to stop working on August 9, 2026, as it brings browser-based agentic work into ChatGPT and Codex. For an AI browser that runs on your ChatGPT plan, Oya Browser is free on macOS and Windows: connect the plan in the Ask panel, and the agent works in its own tab while you keep yours.',
+    },
+    {
+      q: 'Is an AI browser safe to use with my accounts?',
+      a: `In Oya Browser the agent works in its own tab while you keep yours, and you can take that tab at any time; it waits until you hand it back. ${SEALED}`,
+    },
+    {
       q: 'Which AI browser can Claude Code use?',
       a: 'Oya adds itself to Claude Code, Codex, Cursor or VS Code with one click on Connect. Claude in Chrome works with Claude Code through claude --chrome; Aside offers an MCP server; ego (lite) offers a skill and a CLI.',
     },
@@ -1224,7 +1286,7 @@ export const BEST_AI_BROWSER: AnswerPageContent = {
       a: 'Yes. The desktop app for macOS and Windows is free, and so are 500 agent steps a month.',
     },
   ],
-  sources: { checked: CHECKED, links: sourcesOf(AI_BROWSER_VENDORS) },
+  sources: { checked: CHECKED, links: [...sourcesOf(AI_BROWSER_VENDORS), ...ATLAS_RETIREMENT_SOURCES] },
 };
 
 /**

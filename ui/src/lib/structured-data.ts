@@ -198,6 +198,7 @@ const organizationNode = () => ({
   '@type': 'Organization',
   '@id': `${SITE_URL}/#organization`,
   name: 'Oya',
+  alternateName: ['Oya Browser'],
   url: SITE_URL,
   logo: `${SITE_URL}/icon.png`,
   sameAs: [...ORGANIZATION_SAME_AS],

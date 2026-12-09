@@ -38,6 +38,7 @@ describe('siteStructuredData', () => {
     const org = graph.find((node) => node['@type'] === 'Organization');
     const app = graph.find((node) => node['@type'] === 'SoftwareApplication');
     expect(org?.sameAs).toEqual([...ORGANIZATION_SAME_AS]);
+    expect(org?.alternateName).toEqual(['Oya Browser']);
     expect(ORGANIZATION_SAME_AS).toHaveLength(15);
     expect(new Set(ORGANIZATION_SAME_AS).size).toBe(ORGANIZATION_SAME_AS.length);
     for (const url of [
