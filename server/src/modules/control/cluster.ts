@@ -4,6 +4,7 @@ import { INSTANCE_LEASE_MS, INSTANCE_RENEW_BEFORE_MS } from './cluster/constants
 
 export { ownerFor } from './cluster/owner.ts';
 export { forwardHttp } from './cluster/forward-http.ts';
+export { isPeerHop } from './cluster/hop.ts';
 export { forwardGateway } from './cluster/forward-gateway.ts';
 
 /** This replica's routable origin, or null when it runs alone. */

@@ -4,7 +4,13 @@
  */
 import { describe, it, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
-import { hopHeader, refuseRehop, retarget, verifyHop } from '../../../../../src/modules/control/cluster/hop.ts';
+import {
+  hopHeader,
+  isPeerHop,
+  refuseRehop,
+  retarget,
+  verifyHop,
+} from '../../../../../src/modules/control/cluster/hop.ts';
 import { restoreEnv } from '../../../support/data-dir.ts';
 
 const NOW = 1_700_000_000_000;
@@ -72,5 +78,20 @@ describe('retarget', () => {
   it('points the same path and query at the owner, minus the named credentials', () => {
     const target = retarget('https://replica-2:8443/base', '/api/live/b1?key=k&ticket=t&frame=2', ['key', 'ticket']);
     assert.equal(target.href, 'https://replica-2:8443/api/live/b1?frame=2');
+  });
+});
+
+describe('isPeerHop', () => {
+  it('is true only for a fresh hop a peer signed, so the request cap skips nothing else', () => {
+    assert.equal(isPeerHop(request(hopHeader('GET', '/api/browsers/b1'))), true);
+    assert.equal(isPeerHop({ headers: {}, method: 'GET', url: '/api/browsers/b1' }), false);
+    assert.equal(isPeerHop(request(`${NOW}.forged`)), false);
+    assert.equal(isPeerHop(request(hopHeader('GET', '/api/other'))), false);
+  });
+
+  it('is false when this replica has no cluster secret', () => {
+    const hop = hopHeader('GET', '/api/browsers/b1');
+    delete process.env.OYA_CLUSTER_SECRET;
+    assert.equal(isPeerHop(request(hop)), false);
   });
 });

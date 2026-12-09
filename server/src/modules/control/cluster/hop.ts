@@ -31,6 +31,21 @@ export function verifyHop(req) {
     throw fault('invalid_hop', 'Invalid cluster request', Status.FORBIDDEN);
 }
 
+/**
+ * Whether a request is a hop a peer replica signed. The global request cap skips those: the
+ * forwarding replica already charged the real caller, and here every tenant's forwarded traffic
+ * would share the peer's one address. A forged or stale signature is not a peer hop.
+ */
+export function isPeerHop(req): boolean {
+  if (!req.headers['x-oya-hop']) return false;
+  try {
+    verifyHop(req);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** An already-forwarded request is never forwarded again: ownership moved while it was in flight. */
 export function refuseRehop(req, message) {
   if (req.headers['x-oya-hop']) throw fault('owner_changed', message, Status.UNAVAILABLE);

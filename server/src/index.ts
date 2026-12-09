@@ -7,7 +7,7 @@ import { createEgressServer } from './modules/control/egress.ts';
 import { control } from './modules/control/service.ts';
 import * as analytics from './platform/analytics.ts';
 import { track, trackDownloads } from './modules/telemetry/index.ts';
-import { forwardHttp } from './modules/control/cluster.ts';
+import { forwardHttp, isPeerHop } from './modules/control/cluster.ts';
 import { startWorkers, stopWorkers, workerHealth } from './modules/control/worker.ts';
 import { startAssistants, stopAssistants } from './modules/assistants/index.ts';
 import { startCloudRoutines, stopCloudRoutines } from './modules/routines/cloud.ts';
@@ -74,6 +74,9 @@ import { downloadRoutes } from './modules/downloads/index.ts';
 import { Status } from './platform/http-status.ts';
 import { oneLine } from './platform/errors.ts';
 import { limitRequests } from './platform/limits.ts';
+
+/** The per-caller request cap, skipped for a peer replica's signed hop: the forwarder already charged the caller. */
+const capRequests = (req, res, next) => (isPeerHop(req) ? next() : limitRequests(req, res, next));
 import { answerBodyErrors } from './app/body-errors.ts';
 import { discoveryRouter } from './app/discovery.ts';
 import { apiKeyHeader, upgradeUrl } from './app/http.ts';
@@ -194,7 +197,7 @@ app.post('/api/billing/webhook', express.raw({ type: 'application/json' }), bill
 
 app.use(
   '/api',
-  limitRequests,
+  capRequests,
   express.json({ limit: '15mb' }),
   answerBodyErrors,
   (req, res, next) => {
@@ -224,7 +227,7 @@ app.get(CHATGPT_CALLBACK_PATH, chatgptCallback);
 const oauth = oauthRouter();
 if (oauth) app.use(oauth);
 // A per-browser MCP request is served by the replica holding that browser.
-app.use('/mcp', limitRequests, express.json(), forwardHttp);
+app.use('/mcp', capRequests, express.json(), forwardHttp);
 app.post('/mcp/pool', handlePoolMcpRequest);
 app.get('/mcp/pool', handlePoolMcpRequest);
 app.delete('/mcp/pool', handlePoolMcpRequest);
