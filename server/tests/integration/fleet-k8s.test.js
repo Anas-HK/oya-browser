@@ -66,7 +66,7 @@ Object.assign(process.env, {
   OYA_FLEET_RUNTIME: 'k8s',
   OYA_K8S_NAMESPACE: 'oya-browsers',
   OYA_MANAGED_NETWORK: 'oya-governed-egress',
-  OYA_MANAGED_IMAGE: 'ghcr.io/oyadotai/oya-browser@sha256:' + 'a'.repeat(64),
+  OYA_MANAGED_IMAGE: 'ghcr.io/oya-browser/oya-browser@sha256:' + 'a'.repeat(64),
   OYA_MANAGED_CONTROL_URL: 'ws://oya-server:3100/ws',
   OYA_MANAGED_PROXY_URL: 'http://oya-server:3128',
   OYA_MANAGED_REGION: 'local',
@@ -162,7 +162,7 @@ try {
 
   // ── verifyRuntime refuses unsafe configuration ────────────────────────────
   const image = process.env.OYA_MANAGED_IMAGE;
-  process.env.OYA_MANAGED_IMAGE = 'ghcr.io/oyadotai/oya-browser:latest';
+  process.env.OYA_MANAGED_IMAGE = 'ghcr.io/oya-browser/oya-browser:latest';
   await assert.rejects(verifyRuntime(), { code: 'unsupported_image' }, 'a mutable tag is refused');
   passed++;
   console.log('  ✅ a mutable image tag is refused; only a digest is accepted');

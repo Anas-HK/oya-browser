@@ -16,7 +16,7 @@ ROOT="$(cd "$HERE/../.." && pwd)"
 SERVER=http://localhost:3100
 NAME=oya-availity-demo
 VNC=5910
-IMAGE="${OYA_BROWSER_IMAGE:-ghcr.io/oyadotai/oya-browser:latest}"
+IMAGE="${OYA_BROWSER_IMAGE:-ghcr.io/oya-browser/oya-browser:latest}"
 ARGS=("$@"); [ ${#ARGS[@]} -eq 0 ] && ARGS=(--record)
 
 # The case names a real patient, so it lives only on this machine (gitignored).

@@ -14,11 +14,11 @@ replicas:
   count: 2
 
 images:
-- name: ghcr.io/oyadotai/oya-browser-server
+- name: ghcr.io/oya-browser/oya-browser-server
   newTag: latest
-- name: ghcr.io/oyadotai/oya-browser
+- name: ghcr.io/oya-browser/oya-browser
   newTag: latest
-- name: ghcr.io/oyadotai/oya-portal-mocks
+- name: ghcr.io/oya-browser/oya-portal-mocks
   newTag: latest
 
 labels:

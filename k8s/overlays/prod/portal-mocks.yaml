@@ -26,7 +26,7 @@ spec:
         runAsUser: 1000
       containers:
       - name: portal-mocks
-        image: ghcr.io/oyadotai/oya-portal-mocks:latest
+        image: ghcr.io/oya-browser/oya-portal-mocks:latest
         ports:
         - containerPort: 4400
         env:

@@ -82,7 +82,7 @@ Redeploy the same way to update. Secrets, data and settings you didn't change ar
 | `--replicas N` | `2` | Control-plane replicas. |
 | `--db-class CLASS` | `db.t4g.small` | |
 | `--single-az-db` | Multi-AZ | No standby database. Cheaper, not for production. |
-| `--browser-image REF` | `ghcr.io/oyadotai/oya-browser:latest` | Pinned by digest at deploy time. |
+| `--browser-image REF` | `ghcr.io/oya-browser/oya-browser:latest` | Pinned by digest at deploy time. |
 | `--server-image REF` | build this checkout | A published Oya server image to build the deployment image on. |
 | `--env-file FILE` | `oya.env` here, if present | Optional settings. See [`../ENVIRONMENT.md`](../ENVIRONMENT.md). |
 

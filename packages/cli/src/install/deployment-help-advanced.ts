@@ -66,14 +66,14 @@ export const ADVANCED_HELP: Record<string, HelpEntry> = {
     'Browser image',
     'The Oya Linux image used for each browser.',
     'Copy the image reference from your registry, or keep the published Oya image.',
-    'ghcr.io/oyadotai/oya-browser:latest',
+    'ghcr.io/oya-browser/oya-browser:latest',
     'Blank keeps the published Oya image. Setup pins its digest.',
   ],
   'server-image': [
     'Server base image',
     'Use a published Oya server image instead of building its base.',
     'Copy a server image reference from your registry. The deployment wrapper is still built.',
-    'ghcr.io/oyadotai/oya-browser-server:VERSION',
+    'ghcr.io/oya-browser/oya-browser-server:VERSION',
     'Blank builds the server from this checkout.',
   ],
   'env-file': [

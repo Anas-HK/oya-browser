@@ -20,7 +20,7 @@
 #   --ingress-class NAME    the Ingress class (default: the cluster's default)
 #   --replicas N            control-plane replicas (default 2)
 #   --browser-ttl MIN       a browser stops itself after MIN + 10 minutes (default 60)
-#   --browser-image REF     (default ghcr.io/oyadotai/oya-browser:latest, pinned by digest)
+#   --browser-image REF     (default ghcr.io/oya-browser/oya-browser:latest, pinned by digest)
 #   --env-file FILE         optional settings (default: oya.env here if it exists); see ../ENVIRONMENT.md
 #   --component DIR         an extra kustomize component (used by ../gcloud)
 #   --sa-annotation K=V     an annotation for the control plane's ServiceAccount (e.g. Workload Identity)
@@ -151,7 +151,7 @@ sa_patch() {
 
 cmd_deploy() {
   local registry='' image='' platform=linux/amd64 database_url=${OYA_DEPLOY_DATABASE_URL:-} in_cluster=0 host='' tls_secret='' issuer='' class=''
-  local replicas=2 ttl=60 browser_image=ghcr.io/oyadotai/oya-browser:latest env_file='' browser settings overlay
+  local replicas=2 ttl=60 browser_image=ghcr.io/oya-browser/oya-browser:latest env_file='' browser settings overlay
   COMPONENTS=() PATCHES=()
   [ -f "$HERE/oya.env" ] && env_file="$HERE/oya.env"
   while [ $# -gt 0 ]; do

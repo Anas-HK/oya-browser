@@ -15,8 +15,8 @@ env:
   NPM_CONFIG_FETCH_RETRY_MINTIMEOUT: 20000
   NPM_CONFIG_FETCH_RETRY_MAXTIMEOUT: 120000
   REGISTRY: ghcr.io
-  IMAGE_SERVER: ghcr.io/oyadotai/oya-browser-server
-  IMAGE_BROWSER: ghcr.io/oyadotai/oya-browser
+  IMAGE_SERVER: ghcr.io/oya-browser/oya-browser-server
+  IMAGE_BROWSER: ghcr.io/oya-browser/oya-browser
   TAG: dev
   NAMESPACE: oya-browser-dev
 

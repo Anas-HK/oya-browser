@@ -73,7 +73,7 @@ const METRICS_OPTIONS: Option[] = [
 /** The Kubernetes questions: field, prompt and default. */
 const K8S_QUESTIONS: Array<[keyof NonNullable<Answers['k8sFleet']>, string, string]> = [
   ['namespace', 'Namespace for browser pods:', 'oya-browsers'],
-  ['image', 'Browser image:', 'ghcr.io/oyadotai/oya-browser:latest'],
+  ['image', 'Browser image:', 'ghcr.io/oya-browser/oya-browser:latest'],
   [
     'controlUrl',
     'Control-plane WebSocket URL, as reachable from the cluster:',

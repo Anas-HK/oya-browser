@@ -9,9 +9,9 @@ resources:
 - cert.yaml
 
 images:
-- name: ghcr.io/oyadotai/oya-browser-server
+- name: ghcr.io/oya-browser/oya-browser-server
   newTag: dev
-- name: ghcr.io/oyadotai/oya-browser
+- name: ghcr.io/oya-browser/oya-browser
   newTag: dev
 
 labels:

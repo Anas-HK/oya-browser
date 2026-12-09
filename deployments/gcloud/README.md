@@ -65,7 +65,7 @@ Check it end to end:
 | `--replicas` | `2` | Control-plane replicas. |
 | `--db-tier` | `db-custom-1-3840` | Cloud SQL machine (1 vCPU, 3.75 GB). |
 | `--single-zone-db` | regional | No standby database; cheaper, not for production. |
-| `--browser-image` | `ghcr.io/oyadotai/oya-browser:latest` | Pinned by digest. |
+| `--browser-image` | `ghcr.io/oya-browser/oya-browser:latest` | Pinned by digest. |
 | `--env-file` | `oya.env` here, if present | Optional settings. See [`../ENVIRONMENT.md`](../ENVIRONMENT.md). |
 
 ## 🔐 Roles

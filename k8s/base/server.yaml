@@ -25,7 +25,7 @@ spec:
         - name: ghcr-oyadotai
       containers:
       - name: server
-        image: ghcr.io/oyadotai/oya-browser-server:latest
+        image: ghcr.io/oya-browser/oya-browser-server:latest
         imagePullPolicy: Always
         # Not runAsNonRoot: the server image installs as root and a managed
         # Docker fleet needs socket access, so flipping the uid here would break

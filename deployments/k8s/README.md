@@ -57,7 +57,7 @@ All commands take `--namespace NS` (default `oya`).
 | `--host HOST` + `--tls-secret NAME` or `--cluster-issuer NAME` | no Ingress | An Ingress with TLS, from a Secret or from cert-manager. `--ingress-class` picks the class. |
 | `--replicas N` | `2` | Control-plane replicas, spread across zones. |
 | `--browser-ttl MIN` | `60` | A browser stops itself after MIN + 10 minutes. |
-| `--browser-image REF` | `ghcr.io/oyadotai/oya-browser:latest` | Pinned by digest at deploy time. |
+| `--browser-image REF` | `ghcr.io/oya-browser/oya-browser:latest` | Pinned by digest at deploy time. |
 | `--env-file FILE` | `oya.env` here, if present | Optional settings, stored in the `oya-settings` Secret. See [`../ENVIRONMENT.md`](../ENVIRONMENT.md). |
 
 ## 🔐 What the control plane may do

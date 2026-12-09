@@ -35,7 +35,7 @@ spec:
           type: RuntimeDefault
       containers:
       - name: browser
-        image: ghcr.io/oyadotai/oya-browser:latest
+        image: ghcr.io/oya-browser/oya-browser:latest
         imagePullPolicy: Always
         securityContext:
           allowPrivilegeEscalation: false

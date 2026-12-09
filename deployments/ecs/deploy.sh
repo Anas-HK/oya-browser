@@ -16,7 +16,7 @@
 #   --replicas N            control-plane replicas (default 2)
 #   --db-class CLASS        RDS instance class (default db.t4g.small)
 #   --single-az-db          no standby database (cheaper, not for production)
-#   --browser-image REF     (default ghcr.io/oyadotai/oya-browser:latest, pinned by digest)
+#   --browser-image REF     (default ghcr.io/oya-browser/oya-browser:latest, pinned by digest)
 #   --server-image REF      a published Oya server image instead of building this checkout
 #   --env-file FILE         optional settings, KEY=VALUE per line (default: oya.env here if it exists);
 #                           see ../ENVIRONMENT.md for every variable
@@ -115,7 +115,7 @@ secret_overrides() {
 
 cmd_deploy() {
   local cert='' http_only=0 cidr=0.0.0.0/0 replicas=2 db_class=db.t4g.small multi_az=true
-  local browser_image=ghcr.io/oyadotai/oya-browser:latest server_image='' platform arch image browser
+  local browser_image=ghcr.io/oya-browser/oya-browser:latest server_image='' platform arch image browser
   local env_file='' settings_arn settings_version
   [ -f "$HERE/oya.env" ] && env_file="$HERE/oya.env"
   VPC='' PUBLIC_SUBNETS='' PRIVATE_SUBNETS=''

@@ -13,7 +13,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/../lib.sh"
 
 ENV_FILE="$HERE/.env"
-DEFAULT_BROWSER_IMAGE=ghcr.io/oyadotai/oya-browser:latest
+DEFAULT_BROWSER_IMAGE=ghcr.io/oya-browser/oya-browser:latest
 
 usage() { sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; }
 

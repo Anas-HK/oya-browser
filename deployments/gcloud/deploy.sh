@@ -17,7 +17,7 @@
 #   --replicas N            control-plane replicas (default 2)
 #   --db-tier TIER          Cloud SQL machine (default db-custom-1-3840)
 #   --single-zone-db        no standby database (cheaper, not for production)
-#   --browser-image REF     (default ghcr.io/oyadotai/oya-browser:latest, pinned by digest)
+#   --browser-image REF     (default ghcr.io/oya-browser/oya-browser:latest, pinned by digest)
 #   --env-file FILE         optional settings (default: oya.env here if it exists); see ../ENVIRONMENT.md
 set -euo pipefail
 
@@ -123,7 +123,7 @@ ensure_https() {
 }
 
 cmd_deploy() {
-  local domain='' replicas=2 tier=db-custom-1-3840 availability=REGIONAL browser_image=ghcr.io/oyadotai/oya-browser:latest
+  local domain='' replicas=2 tier=db-custom-1-3840 availability=REGIONAL browser_image=ghcr.io/oya-browser/oya-browser:latest
   local env_file='' registry database_url component extra=()
   [ -f "$HERE/oya.env" ] && env_file="$HERE/oya.env"
   while [ $# -gt 0 ]; do
