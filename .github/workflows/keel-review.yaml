@@ -39,9 +39,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     # Secrets cannot be read in `if:`, so the job says whether the app's are set. A fork's PR has
-    # none, and then the review skips and passes as it always has, posting nothing.
+    # none, and then the review skips and passes as it always has, posting nothing. The
+    # KEEL_APP_DISABLED variable turns the app off while it cannot be installed on this org (it is
+    # owned by the flagged OyadotAI org); the review then posts as github-actions.
     env:
-      HAS_APP: ${{ secrets.KEEL_APP_ID != '' }}
+      HAS_APP: ${{ secrets.KEEL_APP_ID != '' && vars.KEEL_APP_DISABLED != 'true' }}
     steps:
       # Full history: the review diffs against origin/<base>.
       - uses: actions/checkout@v7
