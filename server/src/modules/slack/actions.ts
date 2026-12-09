@@ -7,7 +7,7 @@ import { Router } from 'express';
 import * as runs from '../playbooks/runs.ts';
 import { Status } from '../../platform/http-status.ts';
 import { verifySignature } from './signature.ts';
-import { REQUEST_TIMEOUT_MS } from './constants.ts';
+import { REQUEST_TIMEOUT_MS, RESPONSE_URL_HOST } from './constants.ts';
 
 /** Marks a body that did not parse, since JSON.parse never returns it. */
 const UNPARSED = Symbol('unparsed');
@@ -27,6 +27,12 @@ function resume(action) {
   return value.owner && value.runId && runs.respond(value.owner, value.runId, 'done');
 }
 
+/** Whether a response URL is Slack's own, over HTTPS; the server posts nowhere else. */
+function isSlackResponseUrl(raw) {
+  const url = URL.parse(String(raw));
+  return url?.protocol === 'https:' && url.hostname === RESPONSE_URL_HOST;
+}
+
 /** Post a follow-up to a Slack response URL, ignoring failures. */
 function postReply(url, text) {
   fetch(url, {
@@ -34,6 +40,7 @@ function postReply(url, text) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ replace_original: false, text }),
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    redirect: 'error',
   }).catch(() => {});
 }
 
@@ -41,7 +48,7 @@ function postReply(url, text) {
 function reply(payload, resumed) {
   const who = payload.user?.id ? `<@${payload.user.id}>` : 'someone';
   const text = resumed ? `✅ Resumed by ${who}.` : '⚠️ That run is no longer waiting for anyone.';
-  if (payload.response_url) postReply(payload.response_url, text);
+  if (isSlackResponseUrl(payload.response_url)) postReply(payload.response_url, text);
 }
 
 /** Whether the request carries Slack's signature over its raw body. */

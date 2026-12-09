@@ -44,7 +44,7 @@ jobs:
       HAS_APP: ${{ secrets.KEEL_APP_ID != '' }}
     steps:
       # Full history: the review diffs against origin/<base>.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           # The review reads git history and needs no credential left in .git/config.

@@ -4,6 +4,11 @@
 
 /** Slack's Web API. */
 export const API = 'https://slack.com/api';
+/**
+ * The only host a button's response_url may name. The payload is signed, but the server
+ * still POSTs to that URL, so a leaked signing secret must not let it aim anywhere else.
+ */
+export const RESPONSE_URL_HOST = 'hooks.slack.com';
 /** Where the OAuth install starts. */
 export const AUTHORIZE_URL = 'https://slack.com/oauth/v2/authorize';
 // Deliberately a subset of what the shared getoya.ai Slack app already declares, so

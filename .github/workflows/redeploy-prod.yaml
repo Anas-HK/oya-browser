@@ -42,22 +42,22 @@ jobs:
       contents: read
       id-token: write
     steps:
-    - uses: actions/checkout@v7
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
     # Keyless by Workload Identity Federation once GCP_WIF_PROVIDER is set
     # (deployments/gcloud/OIDC.md); the JSON key is only the fallback until then.
-    - uses: google-github-actions/auth@v3
+    - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
       if: ${{ vars.GCP_WIF_PROVIDER != '' }}
       with:
         workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
         service_account: ${{ vars.GCP_DEPLOY_SA }}
 
-    - uses: google-github-actions/auth@v3
+    - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
       if: ${{ vars.GCP_WIF_PROVIDER == '' }}
       with:
         credentials_json: ${{ secrets.GKE_SA_KEY }}
 
-    - uses: google-github-actions/get-gke-credentials@v3
+    - uses: google-github-actions/get-gke-credentials@3da1e46a907576cefaa90c484278bb5b259dd395 # v3.0.0
       with:
         cluster_name: ${{ secrets.GKE_CLUSTER }}
         location: ${{ secrets.GKE_ZONE }}

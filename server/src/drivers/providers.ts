@@ -125,7 +125,8 @@ const notConfigured = (provider: string): string => {
 
 /** The vendor's config and API key; unknown or unconfigured vendors are refused. */
 function vendorFor(provider, env) {
-  const cfg = catalog(env)[provider];
+  const known = catalog(env);
+  const cfg = Object.hasOwn(known, provider) ? known[provider] : undefined;
   if (!cfg?.createUrl) fail(`Unknown browser provider: ${provider}`, Status.BAD_REQUEST);
   const key = keyFor(provider, env);
   if (!key) fail(notConfigured(provider), Status.CONFLICT);

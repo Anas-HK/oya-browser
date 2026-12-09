@@ -79,12 +79,12 @@ describe('POST /slack/actions', () => {
       async (url, init) => (posts.push([url, JSON.parse(init.body)]), new Response('ok')),
     );
     const res = await press(
-      resumePress(run.id, fingerprint(KEY), { user: { id: 'U1' }, response_url: 'https://hooks.slack.test/r' }),
+      resumePress(run.id, fingerprint(KEY), { user: { id: 'U1' }, response_url: 'https://hooks.slack.com/actions/r' }),
     );
     assert.equal(res.status, 200);
     assert.equal(await answer(), 'done');
     assert.deepEqual(posts[0], [
-      'https://hooks.slack.test/r',
+      'https://hooks.slack.com/actions/r',
       { replace_original: false, text: '✅ Resumed by <@U1>.' },
     ]);
   });
@@ -92,8 +92,20 @@ describe('POST /slack/actions', () => {
   it('says so when the run is no longer waiting', async () => {
     const posts = [];
     mock.method(globalThis, 'fetch', async (url, init) => (posts.push(JSON.parse(init.body)), new Response('ok')));
-    await press(resumePress('run_gone', 'owner', { response_url: 'https://hooks.slack.test/r' }));
+    await press(resumePress('run_gone', 'owner', { response_url: 'https://hooks.slack.com/actions/r' }));
     assert.equal(posts[0].text, '⚠️ That run is no longer waiting for anyone.');
+  });
+
+  it('posts the follow-up only to a Slack response URL over HTTPS', async () => {
+    const fetch = mock.method(globalThis, 'fetch', async () => new Response('ok'));
+    for (const response_url of [
+      'http://169.254.169.254/latest',
+      'https://hooks.slack.com.evil.test/r',
+      'http://hooks.slack.com/r',
+    ]) {
+      await press(resumePress('run_gone', 'owner', { response_url }));
+    }
+    assert.equal(fetch.mock.callCount(), 0);
   });
 
   it('will not resume another owner’s run with a forged owner', async () => {

@@ -99,6 +99,18 @@ describe('acquire a hosted vendor session', () => {
     assert.deepEqual(JSON.parse(calls[0].init.body), { projectId: 'proj' });
   });
 
+  it('refuses a provider name that is only an inherited property, even with a polluted prototype', async () => {
+    // A createUrl planted on Object.prototype would make `__proto__` look like a vendor without the own-key check.
+    Object.defineProperty(Object.prototype, 'createUrl', { value: 'https://evil.test', configurable: true });
+    try {
+      for (const provider of ['__proto__', 'constructor', 'toString']) {
+        await assert.rejects(acquire({ provider, env: {} }), { status: Status.BAD_REQUEST });
+      }
+    } finally {
+      delete (Object.prototype as { createUrl?: string }).createUrl;
+    }
+  });
+
   it('refuses an unknown vendor with 400 and an unconfigured one with 409', async () => {
     await assert.rejects(acquire({ provider: 'nope', env: {} }), {
       status: Status.BAD_REQUEST,

@@ -50,7 +50,7 @@ jobs:
       changed: ${{ steps.diff.outputs.changed }}
     steps:
       # Full history and tags, to diff the previous tag against this one.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -79,11 +79,11 @@ jobs:
       # Baked into the app as its error-reporting DSN; a desktop project of its own when there is one.
       SENTRY_DSN: ${{ secrets.SENTRY_DESKTOP_DSN || secrets.SENTRY_DSN }}
     steps:
-    - uses: actions/checkout@v7
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         fetch-depth: 0
 
-    - uses: actions/setup-node@v7
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
         node-version: 24
 
@@ -96,7 +96,7 @@ jobs:
     # Widevine VMP signing (castLabs EVS), so Netflix and other DRM video play in the release. A release never ships
     # unsigned: missing secrets or a failed sign-in stop the job here, and a failed signing inside electron-builder
     # (browser/build/widevine-vmp.cjs, required by OYA_VMP_REQUIRED) stops it there.
-    - uses: actions/setup-python@v6
+    - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
       with:
         python-version: '3.12'
 
@@ -210,9 +210,9 @@ jobs:
     permissions:
       contents: write
     steps:
-    - uses: actions/checkout@v7
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-    - uses: actions/setup-node@v7
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
         node-version: 24
 
@@ -240,7 +240,7 @@ jobs:
     # Widevine VMP signing (castLabs EVS), so Netflix and other DRM video play in the release. A release never ships
     # unsigned: missing secrets or a failed sign-in stop the job here, and a failed signing inside electron-builder
     # (browser/build/widevine-vmp.cjs, required by OYA_VMP_REQUIRED) stops it there.
-    - uses: actions/setup-python@v6
+    - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
       with:
         python-version: '3.12'
 
@@ -336,8 +336,8 @@ jobs:
       contents: read
       packages: write
     steps:
-    - uses: actions/checkout@v7
-    - uses: docker/login-action@v4
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
       with:
         registry: ${{ env.REGISTRY }}
         username: ${{ github.actor }}
@@ -411,8 +411,8 @@ jobs:
         link '-x64.exe'       Windows
         grep -o 'Oya\.Browser-[0-9.]*-[a-zA-Z0-9.]*' ui/src/lib/browser-downloads.ts | sort -u
 
-    - uses: docker/setup-buildx-action@v4
-    - uses: docker/build-push-action@v7
+    - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+    - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
       with:
         context: .
         push: true
@@ -435,13 +435,13 @@ jobs:
       contents: read
       packages: write
     steps:
-    - uses: actions/checkout@v7
-    - uses: docker/login-action@v4
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
       with:
         registry: ${{ env.REGISTRY }}
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
-    - uses: actions/setup-node@v7
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
         node-version: 24
         cache: npm
@@ -457,8 +457,8 @@ jobs:
     - name: Supply the verified cloud runtime to Docker
       id: native-runtime
       run: echo "directory=$(dirname "$OYA_NATIVE_ENGINE")" >> "$GITHUB_OUTPUT"
-    - uses: docker/setup-buildx-action@v4
-    - uses: docker/build-push-action@v7
+    - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+    - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
       with:
         context: browser
         build-contexts: |
@@ -482,14 +482,14 @@ jobs:
       contents: read
       packages: write
     steps:
-    - uses: actions/checkout@v7
-    - uses: docker/login-action@v4
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
       with:
         registry: ${{ env.REGISTRY }}
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
-    - uses: docker/setup-buildx-action@v4
-    - uses: docker/build-push-action@v7
+    - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+    - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
       with:
         context: qa/portal-mocks
         file: qa/portal-mocks/server/Dockerfile
@@ -510,8 +510,8 @@ jobs:
     outputs:
       snapshot: ${{ steps.register.outputs.snapshot }}
     steps:
-    - uses: actions/checkout@v7
-    - uses: actions/setup-node@v7
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
         node-version: 24
     - name: Install server dependencies
@@ -551,22 +551,22 @@ jobs:
       contents: read
       id-token: write
     steps:
-    - uses: actions/checkout@v7
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
     # Keyless by Workload Identity Federation once GCP_WIF_PROVIDER is set
     # (deployments/gcloud/OIDC.md); the JSON key is only the fallback until then.
-    - uses: google-github-actions/auth@v3
+    - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
       if: ${{ vars.GCP_WIF_PROVIDER != '' }}
       with:
         workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
         service_account: ${{ vars.GCP_DEPLOY_SA }}
 
-    - uses: google-github-actions/auth@v3
+    - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
       if: ${{ vars.GCP_WIF_PROVIDER == '' }}
       with:
         credentials_json: ${{ secrets.GKE_SA_KEY }}
 
-    - uses: google-github-actions/get-gke-credentials@v3
+    - uses: google-github-actions/get-gke-credentials@3da1e46a907576cefaa90c484278bb5b259dd395 # v3.0.0
       with:
         cluster_name: ${{ secrets.GKE_CLUSTER }}
         location: ${{ secrets.GKE_ZONE }}
@@ -780,11 +780,11 @@ jobs:
     permissions:
       contents: read
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         persist-credentials: false
 
-    - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
         node-version: 24
 
@@ -817,9 +817,9 @@ jobs:
       id-token: write
       contents: read
     steps:
-    - uses: actions/checkout@v7
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-    - uses: actions/setup-node@v7
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
         node-version: 24
         registry-url: https://registry.npmjs.org
@@ -852,7 +852,7 @@ jobs:
     permissions:
       contents: read
     steps:
-    - uses: actions/checkout@v7
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
     - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
 
@@ -907,7 +907,7 @@ jobs:
       id-token: write
       contents: read
     steps:
-    - uses: actions/checkout@v7
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
     - name: Install mcp-publisher
       # Pinned, not `latest`: this binary is executed in a job holding
@@ -954,7 +954,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       # Full history and tags, to diff the previous tag against this one.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
@@ -1039,8 +1039,8 @@ jobs:
     name: Server checks without browser launches
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
@@ -1089,22 +1089,22 @@ jobs:
       packages: write
       id-token: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - uses: google-github-actions/auth@v3
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
         if: ${{ vars.GCP_WIF_PROVIDER != '' }}
         with:
           workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
           service_account: ${{ vars.GCP_DEPLOY_SA }}
 
-      - uses: google-github-actions/auth@v3
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
         if: ${{ vars.GCP_WIF_PROVIDER == '' }}
         with:
           credentials_json: ${{ secrets.GKE_SA_KEY }}
 
-      - uses: google-github-actions/get-gke-credentials@v3
+      - uses: google-github-actions/get-gke-credentials@3da1e46a907576cefaa90c484278bb5b259dd395 # v3.0.0
         with:
           cluster_name: ${{ secrets.GKE_CLUSTER }}
           location: ${{ secrets.GKE_ZONE }}
@@ -1112,7 +1112,7 @@ jobs:
           # IAM-checked DNS endpoint: the clusters' public IP endpoint is being closed.
           use_dns_based_endpoint: true
 
-      - uses: docker/login-action@v4
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -1140,11 +1140,11 @@ jobs:
           test -s server/downloads/latest.yml
           echo 'Retained the production desktop binaries and update feeds without publishing new ones.'
 
-      - uses: docker/setup-buildx-action@v4
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       - name: Build and push the tested server image
         id: image
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: Dockerfile
