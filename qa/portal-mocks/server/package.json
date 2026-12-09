@@ -1,0 +1,21 @@
+{
+  "name": "portal-server",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "start": "node src/app/server.ts",
+    "dev": "node --watch src/app/server.ts",
+    "test": "node --test \"tests/unit/**/*.test.ts\" \"tests/integration/*.test.ts\"",
+    "test:browser": "node --test tests/browser/*.test.ts"
+  },
+  "dependencies": {
+    "nodemailer": "10.0.10"
+  },
+  "devDependencies": {
+    "@types/nodemailer": "8.0.2",
+    "playwright": "1.63.0"
+  }
+}

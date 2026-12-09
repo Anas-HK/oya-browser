@@ -1,0 +1,168 @@
+[
+  {
+    "name": "sannysoft",
+    "kind": "detector",
+    "url": "https://bot.sannysoft.com/",
+    "waitMs": 6000,
+    "match": "(failed|missing|present \\(failed\\))[^\\n]{0,60}"
+  },
+  {
+    "name": "deviceandbrowserinfo",
+    "kind": "detector",
+    "url": "https://deviceandbrowserinfo.com/are_you_a_bot",
+    "waitMs": 9000,
+    "match": "You are [^\\n]*"
+  },
+  {
+    "name": "browserscan-bot",
+    "kind": "detector",
+    "url": "https://www.browserscan.net/bot-detection",
+    "waitMs": 12000,
+    "match": "(robot|bot detection result|normal|abnormal)[^\\n]{0,60}"
+  },
+  {
+    "name": "creepjs",
+    "kind": "detector",
+    "url": "https://abrahamjuliot.github.io/creepjs/",
+    "waitMs": 30000,
+    "match": "(lies \\(\\d+\\)|\\d+% like headless|\\d+% stealth|trust score[^\\n]{0,40})"
+  },
+  {
+    "name": "iphey",
+    "kind": "detector",
+    "url": "https://iphey.com/",
+    "waitMs": 15000,
+    "match": "(trustworthy|unreliable|suspicious)"
+  },
+  {
+    "name": "pixelscan",
+    "kind": "detector",
+    "url": "https://pixelscan.net/fingerprint-check",
+    "waitMs": 20000,
+    "match": "(inconsistent|consistent|masking detected|no masking)[^\\n]{0,60}"
+  },
+  {
+    "name": "cloudflare-turnstile-demo",
+    "kind": "detector",
+    "url": "https://seleniumbase.io/apps/turnstile",
+    "waitMs": 12000,
+    "match": "(success|verify you are human|failed)[^\\n]{0,40}"
+  },
+  {
+    "name": "nowsecure-cf",
+    "kind": "protected",
+    "url": "https://www.nowsecure.nl/",
+    "waitMs": 15000
+  },
+  {
+    "name": "nike",
+    "kind": "protected",
+    "vendor": "Akamai",
+    "url": "https://www.nike.com/w/mens-shoes-nik1zy7ok",
+    "waitMs": 10000
+  },
+  {
+    "name": "zillow",
+    "kind": "protected",
+    "vendor": "PerimeterX",
+    "url": "https://www.zillow.com/homes/for_sale/",
+    "waitMs": 10000
+  },
+  {
+    "name": "walmart",
+    "kind": "protected",
+    "vendor": "PerimeterX",
+    "url": "https://www.walmart.com/search?q=laptop",
+    "waitMs": 10000
+  },
+  {
+    "name": "ticketmaster",
+    "kind": "protected",
+    "vendor": "Akamai+PX",
+    "url": "https://www.ticketmaster.com/discover/concerts",
+    "waitMs": 12000
+  },
+  {
+    "name": "leboncoin",
+    "kind": "protected",
+    "vendor": "DataDome",
+    "url": "https://www.leboncoin.fr/recherche?category=2",
+    "waitMs": 10000
+  },
+  {
+    "name": "footlocker",
+    "kind": "protected",
+    "vendor": "DataDome",
+    "url": "https://www.footlocker.com/category/mens/shoes.html",
+    "waitMs": 10000
+  },
+  {
+    "name": "hyatt",
+    "kind": "protected",
+    "vendor": "Kasada",
+    "url": "https://www.hyatt.com/search/New%20York",
+    "waitMs": 12000
+  },
+  {
+    "name": "g2",
+    "kind": "protected",
+    "vendor": "Cloudflare",
+    "url": "https://www.g2.com/categories/crm",
+    "waitMs": 12000
+  },
+  {
+    "name": "indeed",
+    "kind": "protected",
+    "vendor": "Cloudflare",
+    "url": "https://www.indeed.com/jobs?q=engineer",
+    "waitMs": 12000
+  },
+  {
+    "name": "reddit",
+    "kind": "protected",
+    "url": "https://www.reddit.com/r/programming/",
+    "waitMs": 9000
+  },
+  {
+    "name": "x",
+    "kind": "protected",
+    "url": "https://x.com/explore",
+    "waitMs": 9000
+  },
+  {
+    "name": "instagram",
+    "kind": "protected",
+    "url": "https://www.instagram.com/nasa/",
+    "waitMs": 9000
+  },
+  {
+    "name": "linkedin",
+    "kind": "protected",
+    "url": "https://www.linkedin.com/company/google/",
+    "waitMs": 9000
+  },
+  {
+    "name": "amazon",
+    "kind": "protected",
+    "url": "https://www.amazon.com/s?k=laptop",
+    "waitMs": 8000
+  },
+  {
+    "name": "airbnb",
+    "kind": "protected",
+    "url": "https://www.airbnb.com/s/New-York/homes",
+    "waitMs": 10000
+  },
+  {
+    "name": "booking",
+    "kind": "protected",
+    "url": "https://www.booking.com/searchresults.html?ss=Paris",
+    "waitMs": 10000
+  },
+  {
+    "name": "google-search",
+    "kind": "protected",
+    "url": "https://www.google.com/search?q=oya+browser+automation",
+    "waitMs": 7000
+  }
+]

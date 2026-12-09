@@ -1,0 +1,992 @@
+/** Public login proportions observed at 1440 × 1000; scoped to each portal. */
+body:has(.loginwrap) {
+  font-family: Arial, sans-serif;
+  background: linear-gradient(to right, #f2f4f6 50%, white 50%);
+  color: #292b32;
+}
+.loginwrap {
+  max-width: 1440px;
+  min-height: calc(100vh - 28px);
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  padding: 0;
+}
+.loginwrap .left {
+  max-width: none;
+  justify-self: stretch;
+  padding: 16px max(24px, calc((100% - 452px) / 2));
+  position: relative;
+}
+.loginwrap .help {
+  position: absolute;
+  top: 16px;
+  left: 9%;
+  right: 9%;
+  font-size: 16px;
+  line-height: 24px;
+  border-radius: 0;
+  padding: 16px;
+  background: #eaf3f8;
+}
+.loginwrap .wordmark {
+  margin: 172px auto 24px;
+  height: 85px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 40px;
+  color: #626e73;
+}
+.loginwrap .wordmark img {
+  width: 250px;
+  max-height: 85px;
+}
+.loginwrap .wordmark small {
+  display: none;
+}
+.loginwrap #app {
+  max-width: none;
+  padding: 16px;
+  border: 0;
+  border-radius: 4px;
+  box-shadow: 0 3px 15px #0004;
+  margin: 0;
+}
+.loginwrap #app h1 {
+  font-size: 40px;
+  line-height: 48px;
+  margin: 0 0 16px;
+}
+.loginwrap label {
+  font-size: 16px;
+  font-weight: 400;
+  margin: 16px 0 4px;
+}
+.loginwrap input:not([type='checkbox']):not([type='radio']) {
+  height: 40px;
+  border: 1px solid #606474;
+  border-radius: 3px;
+  max-width: none;
+  font-size: 16px;
+}
+.loginwrap label[for='password'] {
+  margin-top: 40px;
+}
+.loginwrap .pri {
+  background: #1951c4;
+  height: 40px;
+  font-weight: bold;
+  padding: 8px;
+  border-radius: 3px;
+  margin-top: 22px;
+}
+.loginwrap .forgot {
+  margin: 26px 0 4px;
+  font-size: 16px;
+  gap: 16px;
+}
+.loginwrap a {
+  color: #0752ce;
+}
+.loginwrap .note {
+  font-size: 14px;
+  line-height: 24px;
+  border-radius: 0;
+  background: #eaf3f8;
+  padding: 16px;
+  margin: 32px -12px -136px;
+}
+.loginwrap .right {
+  max-width: 500px;
+  margin: 244px auto 80px;
+  width: calc(100% - 60px);
+}
+.loginwrap .right h1 {
+  font-size: 40px;
+  line-height: 48px;
+  margin: 0 0 16px;
+}
+.loginwrap .right h2 {
+  font-size: 32px;
+  line-height: 40px;
+  margin: 0 0 24px;
+}
+.loginwrap .right li {
+  font-size: 16px;
+  line-height: 24px;
+  padding-left: 56px;
+  margin: 24px 0;
+}
+.loginwrap .right li::before {
+  width: 24px;
+  height: 24px;
+  line-height: 24px;
+  background: #ff681c;
+}
+.loginwrap .right .create {
+  max-width: none;
+  height: 40px;
+  padding: 8px;
+  font-size: 15px;
+  color: #606474;
+  margin-top: 12px;
+}
+body:has(.carelon-login) {
+  background: #e7e7e7;
+  font:
+    13px Arial,
+    sans-serif;
+  color: #333;
+}
+.carelon-login {
+  max-width: none;
+  padding: 0 30px;
+}
+.carelon-login .banner {
+  max-width: none;
+  margin: 16px 0;
+  border-radius: 3px;
+  padding: 14px 12px;
+  font-size: 12px;
+  background: #fffafa;
+}
+.carelon-login .wordmark,
+.carelon-login .panel,
+.carelon-login .verline,
+.carelon-login .support {
+  width: 550px;
+  max-width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+  position: relative;
+  left: -5vw;
+}
+.carelon-login .wordmark {
+  text-align: left;
+  margin-top: 80px;
+  margin-bottom: 20px;
+  font-size: 44px;
+  color: #4c08b7;
+  line-height: 50px;
+}
+.carelon-login .wordmark img {
+  width: 220px;
+  height: auto;
+}
+.carelon-login .wordmark small {
+  display: none;
+}
+.carelon-login .panel {
+  padding: 26px 25px 8px;
+  border: 3px double #ccc;
+  border-radius: 15px;
+  box-shadow: 0 0 20px #999;
+  background: linear-gradient(white 86%, #e7e7e7 86%);
+  min-height: 350px;
+}
+.carelon-login .panel h1 {
+  font:
+    25px/30px 'Helvetica Neue',
+    Arial,
+    sans-serif;
+  color: #0078ad;
+  margin: 0 0 16px;
+}
+.carelon-login .panel .cap {
+  font-size: 15px;
+  letter-spacing: 0;
+  color: #666;
+  margin-left: 10px;
+}
+.carelon-login #asPrimary_ctl00_txtLoginId {
+  width: 224px;
+  height: 24px;
+  border: 1px solid #ccc;
+  border-radius: 10px;
+  font-size: 12px;
+  padding: 3px 8px;
+}
+.carelon-login .remember {
+  margin-top: 114px;
+  margin-bottom: 0;
+}
+.carelon-login .panel .row2 {
+  margin-top: 20px;
+  align-items: end;
+}
+.carelon-login .panel .row2 > span {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 14px;
+  margin-top: -28px;
+  color: #666;
+}
+.carelon-login .go,
+.carelon-login .plain {
+  width: 100px;
+  height: 40px;
+  padding: 8px;
+  font-size: 15px;
+  border: 1px solid #444;
+  border-radius: 15px;
+}
+.carelon-login .go {
+  background: #328515;
+}
+.carelon-login .panel a {
+  color: #0078ad;
+}
+.carelon-login .verline {
+  margin-top: 16px;
+}
+.carelon-login .support {
+  margin-top: 40px;
+  font-size: 12px;
+  line-height: 1.3;
+  color: #555;
+}
+@media (max-width: 760px) {
+  body:has(.loginwrap) {
+    background: #f2f4f6;
+  }
+  .loginwrap {
+    grid-template-columns: 1fr;
+  }
+  .loginwrap .left {
+    padding: 16px 24px 150px;
+  }
+  .loginwrap .right {
+    margin: 30px auto;
+  }
+  .loginwrap .wordmark {
+    margin-top: 140px;
+  }
+  .carelon-login {
+    padding: 0 16px;
+  }
+  .carelon-login .wordmark,
+  .carelon-login .panel,
+  .carelon-login .verline,
+  .carelon-login .support {
+    left: 0;
+  }
+}
+/** RadMD preserves the compact legacy layout of the public site and login. */
+body:has(.radmd-public) {
+  background: white;
+  font:
+    12px Verdana,
+    Arial,
+    sans-serif;
+  color: #000;
+}
+.radmd-public {
+  max-width: 975px;
+  margin: auto;
+  border: 1px solid #ddd;
+}
+.radmd-public a {
+  color: #005da8;
+  text-decoration: none;
+}
+.public-top {
+  height: 36px;
+  background: #051b64 url('/mock/assets/radmd-header.gif') center top;
+  color: white;
+  text-align: right;
+  padding: 10px 24px;
+  font-size: 10px;
+}
+.public-top a {
+  color: white;
+}
+.public-nav {
+  display: flex;
+  align-items: center;
+  height: 86px;
+  padding: 0 12px;
+  gap: 28px;
+}
+.public-nav img {
+  width: 160px;
+}
+.public-nav nav {
+  display: flex;
+  flex: 1;
+  border-bottom: 3px solid #286483;
+}
+.public-nav nav a {
+  padding: 14px 12px;
+  border-right: 1px solid #ddd;
+  color: #001c65;
+  font-weight: bold;
+}
+.radmd-public main {
+  padding: 0 7px;
+}
+.public-hero {
+  height: 251px;
+  background: #f2e2bc url('/mock/assets/radmd-hero.jpg') center/cover no-repeat;
+  position: relative;
+}
+.public-signin,
+.public-track {
+  position: absolute;
+  right: 8px;
+  width: 292px;
+  padding: 10px;
+  background: #c4e493df;
+  border-radius: 12px 12px 0 0;
+}
+.public-signin {
+  top: 10px;
+  min-height: 129px;
+}
+.public-track {
+  top: 149px;
+  background: #fff3d9dc;
+  border-radius: 0 0 12px 12px;
+}
+.public-signin h1,
+.public-track h2 {
+  font:
+    24px 'Arial Narrow',
+    Arial,
+    sans-serif;
+  color: #0072a5;
+  margin: 0 0 10px;
+}
+.public-signin p {
+  font-size: 12px;
+  line-height: 14px;
+  margin: 0 0 16px;
+}
+.radmd-public input[type='button'],
+.radmd-public input[type='submit'] {
+  display: inline-block;
+  width: auto;
+  font:
+    bold 12px Verdana,
+    sans-serif;
+  background: #f77920;
+  color: white;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 0;
+  cursor: pointer;
+}
+.radmd-public input[name='newuser'] {
+  background: #999;
+}
+.public-track label {
+  font-size: 10px;
+  margin: 0;
+  color: #a64e08;
+}
+.public-track input[name='trackingID'] {
+  width: 196px;
+  height: 19px;
+  border: 1px solid #999;
+  padding: 1px 3px;
+  border-radius: 0;
+  margin-right: 5px;
+}
+.public-intro {
+  max-width: 745px;
+  line-height: 18px;
+  margin: 4px 8px 16px;
+}
+.public-resources {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  min-height: 397px;
+  padding: 0 8px;
+}
+.public-resources section {
+  border: 1px solid #d5d5d5;
+  width: 235px;
+  height: 302px;
+}
+.public-resources h2 {
+  font:
+    bold 14px Arial,
+    sans-serif;
+  color: white;
+  background: linear-gradient(#9ca3bf, #082185);
+  margin: 0;
+  padding: 10px;
+}
+.public-resources ul {
+  padding: 0 12px 0 24px;
+  line-height: 14px;
+}
+.public-resources li {
+  margin: 8px 0;
+}
+.public-resources section > a {
+  display: block;
+  padding: 10px;
+  font-weight: bold;
+}
+.public-doctor {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 270px;
+  pointer-events: none;
+}
+.radmd-public footer {
+  padding: 16px 12px;
+  background: #ccd0d3;
+  font:
+    10px Arial,
+    sans-serif;
+  min-height: 55px;
+}
+.radmd-public footer a {
+  float: right;
+  color: #111;
+}
+body:has(.radmd-login) {
+  font:
+    13px Arial,
+    sans-serif;
+  background: repeating-linear-gradient(135deg, #ddd 0 1px, #aaa 1px 2px);
+}
+.sheet:has(.radmd-login) {
+  max-width: 1000px;
+  border: 0;
+  min-height: calc(100vh - 28px);
+  display: flex;
+  flex-direction: column;
+}
+.sheet:has(.radmd-login) > .wrap {
+  width: 100%;
+  max-width: none;
+  flex: 1;
+  padding: 10px;
+}
+.sheet:has(.radmd-login) > .masthead {
+  padding: 10px;
+}
+.sheet:has(.radmd-login) .masthead img {
+  width: 220px;
+}
+.sheet:has(.radmd-login) .rule {
+  background: #398400;
+}
+.radmd-login h1 {
+  font-size: 20px;
+  color: #005da8;
+  margin: 8px 0 16px;
+}
+.radmd-login > p {
+  font-weight: bold;
+}
+.radmd-login .login-columns {
+  display: flex;
+  gap: 100px;
+  margin: 40px 0;
+}
+.radmd-login .login {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  max-width: 300px;
+}
+.radmd-login input:not([type='submit']) {
+  width: 150px;
+  height: 21px;
+  padding: 1px 3px;
+  border-radius: 2px;
+}
+.radmd-login td {
+  padding: 6px 2px;
+  vertical-align: middle;
+}
+.radmd-login label {
+  margin: 0;
+  font-weight: bold;
+}
+.radmd-login .login td:first-child {
+  width: auto;
+  white-space: nowrap;
+}
+.radmd-login .b,
+.radmd-login .l {
+  font-size: 13px;
+  font-weight: bold;
+  padding: 5px;
+  background: linear-gradient(#64708d, #3e4b6a);
+  color: white;
+  border: 1px solid #515b73;
+  border-radius: 2px;
+}
+.radmd-login .tracking label {
+  display: inline-block;
+  margin-right: 5px;
+}
+.radmd-login .tracking {
+  padding-top: 12px;
+}
+.radmd-login .tracking p {
+  text-align: right;
+}
+.radmd-login .login-help p {
+  margin: 14px 0;
+}
+.radmd-login a {
+  color: #005da8;
+  text-decoration: none;
+}
+@media (max-width: 760px) {
+  .public-nav {
+    height: auto;
+    flex-wrap: wrap;
+  }
+  .public-nav nav {
+    flex-wrap: wrap;
+  }
+  .public-hero {
+    height: 290px;
+  }
+  .public-resources {
+    flex-wrap: wrap;
+    padding-bottom: 20px;
+  }
+  .public-doctor {
+    display: none;
+  }
+  .radmd-login .login-columns {
+    gap: 30px;
+    flex-wrap: wrap;
+  }
+}
+/** Authenticated RadMD menu and first two forms observed in Firefox. */
+body:has(.radmd-signed) {
+  font:
+    13px Arial,
+    Helvetica,
+    sans-serif;
+  background: repeating-linear-gradient(135deg, #ddd 0 1px, #aaa 1px 2px);
+  color: #000;
+}
+.sheet .masthead img {
+  width: 220px;
+  height: auto;
+}
+.sheet.radmd-signed {
+  width: 1000px;
+  max-width: 100%;
+  border: 0;
+  min-height: calc(100vh - 28px);
+  display: flex;
+  flex-direction: column;
+}
+.radmd-signed > .wrap {
+  padding: 0;
+  width: 100%;
+  max-width: none;
+  flex: 1;
+}
+.radmd-signed > .rule {
+  background: #428100;
+}
+.radmd-signed > .masthead {
+  padding: 30px 10px;
+  font-size: 13px !important;
+  color: black;
+}
+#PageHeader {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  border-top: 1px solid #555;
+  border-bottom: 5px solid #428100;
+  padding: 10px 10px 5px;
+  height: 89px;
+  gap: 20px;
+}
+#PageHeader img {
+  width: 220px;
+  height: 68px;
+  object-fit: contain;
+  object-position: left center;
+}
+#HeaderRightDiv {
+  position: relative;
+  padding-bottom: 4px;
+  white-space: nowrap;
+}
+#HeaderRightDiv a,
+#UserDropDownButton {
+  font:
+    bold 16px Arial,
+    sans-serif;
+  color: #005daa;
+  text-decoration: none;
+}
+#UserDropDownButton {
+  background: white;
+  border: 0;
+  padding: 2px 0 2px 18px;
+  cursor: pointer;
+}
+#UserDropDown {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  width: 250px;
+  border: 5px solid #428100;
+  padding: 10px;
+  background: #e5e5e5;
+  z-index: 20;
+}
+#UserDropDown a {
+  display: block;
+  font-size: 16px;
+  line-height: 28px;
+}
+.radmd-user-menu {
+  display: grid;
+  grid-template-columns: 45% 55%;
+  padding: 22px 15px;
+}
+.radmd-user-menu h2 {
+  font:
+    bold 20px Arial,
+    sans-serif;
+  margin: 0 0 2px;
+}
+.radmd-user-menu section > a {
+  display: block;
+  color: black;
+  text-decoration: none;
+  font-weight: bold;
+  line-height: 24px;
+  padding-left: 10px;
+}
+.radmd-user-menu #requestMenuItems > a {
+  font-size: 16px;
+}
+.radmd-user-menu #requestMenuItems > a:first-of-type {
+  color: #005daa;
+}
+.radmd-user-menu small {
+  display: block;
+  font-size: 14px;
+  margin-left: 20px;
+}
+.radmd-user-menu section h2:not(:first-child) {
+  margin-top: 20px;
+}
+.radmd-news {
+  font-size: 13px;
+  line-height: 17px;
+  padding: 24px 10px;
+  max-width: 475px;
+  min-height: 380px;
+}
+.radmd-search-menu {
+  margin-top: 280px;
+}
+.radmd-search-menu > a {
+  display: block;
+  color: #005daa;
+  font-weight: bold;
+  margin: 8px 10px;
+}
+.radmd-search-menu input:not([type='submit']) {
+  width: 180px;
+  height: 23px;
+  border-radius: 0;
+  padding: 1px 3px;
+  margin-right: 8px;
+}
+.radmd-search-menu input[type='submit'] {
+  width: auto;
+}
+.radmd-exam {
+  display: grid;
+  grid-template-columns: 235px minmax(0, 1fr);
+  gap: 5px;
+  margin: 20px 0 30px;
+}
+.radmd-sidebar {
+  padding: 20px 5px 0;
+  font-size: 13px;
+}
+.radmd-sidebar > a,
+.radmd-sidebar > div {
+  display: block;
+  padding: 9px 10px;
+  background: #005daa;
+  color: white;
+  font-weight: bold;
+  text-decoration: none;
+  border-bottom: 1px solid white;
+}
+.radmd-sidebar > p {
+  font-weight: bold;
+  font-style: italic;
+  line-height: 19px;
+  margin: 3px 0;
+}
+.radmd-sidebar dl {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  padding: 6px 8px;
+  margin: 0;
+  gap: 5px 0;
+}
+.radmd-sidebar dt {
+  font-weight: bold;
+}
+.radmd-sidebar dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.radmd-patient,
+.radmd-physician {
+  margin: 0;
+  padding-right: 10px;
+}
+.radmd-exam h1 {
+  font:
+    bold 20px Arial,
+    sans-serif;
+  color: #005daa;
+  margin: 0 0 10px;
+}
+.radmd-instructions,
+.radmd-physician > p {
+  font-size: 13px;
+  line-height: 17px;
+  margin: 0 0 10px;
+}
+.radmd-patient-fields {
+  width: 408px;
+  max-width: 100%;
+  padding: 15px 5px 35px;
+}
+.required-key {
+  font-size: 12px;
+  color: #c00000;
+  margin: 12px 0;
+}
+.radmd-patient-fields label {
+  font-weight: bold;
+  margin: 16px 0 8px;
+  font-size: 13px;
+}
+.patient-names {
+  display: flex;
+  gap: 10px;
+}
+.patient-names > div {
+  width: 189px;
+}
+.radmd-patient-fields input {
+  width: 189px;
+  max-width: 100%;
+  height: 22px;
+  font:
+    13px Arial,
+    sans-serif;
+  border: 1px solid #8f91a8;
+  border-radius: 2px;
+  padding: 1px 3px;
+}
+.radmd-patient-fields input::placeholder,
+.physician-fields input::placeholder {
+  font-style: italic;
+  color: #777;
+}
+.radmd-patient-fields select {
+  width: 350px;
+  max-width: 100%;
+  height: 23px;
+  border-radius: 2px;
+  padding: 1px 3px;
+  font:
+    13px Arial,
+    sans-serif;
+}
+.radmd-patient-fields label a {
+  font-weight: normal;
+  color: #005daa;
+  margin-left: 4px;
+}
+.dob-boxes {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.dob-boxes input {
+  width: 38px;
+}
+.dob-boxes input:last-child {
+  width: 55px;
+}
+.radmd-form-actions {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 20px;
+}
+.radmd-signed .b {
+  display: inline-block;
+  width: auto;
+  text-decoration: none;
+  border: 1px solid #515b73;
+  border-radius: 3px;
+  padding: 5px;
+  background: linear-gradient(#64708d, #3e4b6a);
+  color: white;
+  font:
+    bold 13px Arial,
+    sans-serif;
+  cursor: pointer;
+}
+.radmd-physician h2 {
+  font:
+    bold 13px Arial,
+    sans-serif;
+  background: #005daa;
+  color: white;
+  margin: 8px 0 6px;
+  padding: 6px 5px;
+  max-width: 550px;
+}
+.radmd-physician .search-hint {
+  font-size: 11px;
+  margin-bottom: 10px;
+}
+.physician-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 6px;
+  max-width: 550px;
+}
+.physician-fields > div {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: flex-end;
+}
+.physician-fields label {
+  font:
+    bold 13px Arial,
+    sans-serif;
+  white-space: nowrap;
+  margin: 0;
+}
+.physician-fields input {
+  width: 189px;
+  height: 22px;
+  padding: 1px 3px;
+  border: 1px solid #8f91a8;
+  border-radius: 2px;
+  font:
+    13px Arial,
+    sans-serif;
+}
+.physician-search-action {
+  text-align: right;
+  width: 274px;
+  margin: 8px 0 25px;
+}
+.physician-results {
+  font-size: 12px;
+  margin-bottom: 20px;
+}
+.physician-results a {
+  color: #005daa;
+}
+@media (max-width: 760px) {
+  .radmd-exam {
+    grid-template-columns: 160px minmax(0, 1fr);
+  }
+  .radmd-user-menu {
+    grid-template-columns: 1fr;
+  }
+  .radmd-search-menu {
+    margin-top: 30px;
+  }
+  .physician-fields {
+    grid-template-columns: 1fr;
+  }
+  .patient-names {
+    flex-wrap: wrap;
+  }
+  #PageHeader {
+    height: auto;
+    flex-wrap: wrap;
+  }
+  .radmd-sidebar {
+    font-size: 11px;
+  }
+  .radmd-sidebar dl {
+    display: block;
+  }
+}
+/* Captured RadMD Step 3: compact legacy form, 700px panel and native listboxes. */
+.radmd-procedure{font:13px Arial,sans-serif;width:700px;max-width:100%;color:#000}
+.radmd-procedure h1{font:bold 18px Arial,sans-serif;color:#0055a5;margin:0 0 20px}
+.radmd-procedure p{margin:20px 0 10px;line-height:16px}
+.procedure-filter{display:flex;align-items:center;margin-top:12px}
+.procedure-filter label{display:inline;margin:0;font-weight:normal}
+.procedure-filter input{width:189px;height:22px;padding:1px 3px;border:1px solid #8f91a8;border-radius:0}
+.procedure-filter button{background:none;border:0;padding:0 5px}
+.procedure-lists{display:grid;grid-template-columns:340px 72px 1fr;gap:1px;margin-top:8px}
+.procedure-lists label{font:bold italic 11px Arial,sans-serif;margin:0 0 7px;padding-left:5px}
+.procedure-lists select{width:100%;max-width:none;height:225px;border:1px solid #8f91a8;border-radius:0;padding:2px;font:13px Arial,sans-serif}
+.procedure-lists #CurrentExamsListBox{height:167px;margin-top:29px}
+.procedure-lists option{padding:3px 0}
+.procedure-buttons{display:flex;flex-direction:column;gap:17px;justify-content:center;padding-bottom:18px}
+.procedure-buttons .b{font-size:11px}
+.radmd-procedure a{color:#005daa;text-decoration:none}
+.radmd-procedure a.b{color:#fff}
+.radmd-procedure #ResultsTable{margin-top:25px}
+/* Availity authenticated shell and catalog, matched to the captured layout. */
+.av-shell{font:14px Arial,sans-serif;color:#fff}
+.av-top,.av-nav{display:flex;align-items:center;gap:28px;padding:0 18px;height:49px;background:#26282f}
+.av-shell a{color:#fff;text-decoration:none;white-space:nowrap}
+.av-logo{display:flex;align-items:center;gap:4px;margin-right:6px}
+.av-logo img{width:98px;filter:brightness(0) invert(1)}
+.av-logo span{font-size:12px}
+.av-spacer{flex:1}
+.av-top b{display:inline-block;border-radius:20px;background:#385817;padding:2px 7px;font-size:12px;margin-left:5px}
+.av-nav{background:#383a45;gap:34px}
+.av-nav input{width:193px;border-radius:22px;background:#eeeef0;border:0;font-size:12px;padding:9px 15px}
+.av-catalog{max-width:1092px;margin:0 auto;padding:28px 0 50px;font:16px Arial,sans-serif;color:#25282b}
+.av-breadcrumb{margin:14px 4px 38px}.av-catalog a{color:#175cba;text-decoration:none}
+.av-catalog h1{font-size:40px;font-weight:600;display:flex;align-items:center;gap:12px;border-bottom:1px solid #e3e5e6;padding:0 4px 18px;margin:0 24px 20px 4px}
+.av-app-icon{display:inline-flex;align-items:center;justify-content:center;min-width:40px;height:40px;border-radius:4px;background:red;color:white;font-size:16px;font-weight:bold}
+.av-catalog-panel{border:1px solid #e3e5e6;border-radius:4px;background:#fff;margin:0 0 24px;overflow:hidden}
+.av-catalog-panel h2{font-size:20px;font-weight:normal;padding:14px 20px;margin:0;background:#e8ebea}
+.av-app-grid{padding:20px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.av-app-tile{display:flex;align-items:center;gap:16px;min-height:94px;border:1px solid #e3e5e6;border-radius:4px;padding:18px 20px;font-size:14px}
+.av-app-tile a{font-weight:bold;line-height:23px}.av-app-tile small{display:block;color:#454b59;font-size:14px;margin-top:3px}
+.av-favorite{font-size:27px;color:#646a7c;margin-left:auto}.av-vendor-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 32px;padding:18px 20px}
+.av-vendor-grid a{border-bottom:1px solid #e3e5e6;padding:14px 8px}
+@media(max-width:1100px){.av-top,.av-nav{gap:14px;overflow-x:auto}.av-catalog{padding:25px 20px}.av-app-grid{grid-template-columns:repeat(2,1fr)}}
+/* Preserve the reference's pale page background and orange brand symbol. */
+body:has(.av-shell){background:#f7f7f7}
+.av-logo{position:relative}
+.av-logo::before{content:"";position:absolute;left:0;top:0;bottom:0;width:32px;background:url('/mock/assets/availity.png') left center / 98px auto no-repeat;z-index:1}
+.av-question{display:inline-block;width:14px;height:14px;border-radius:50%;font:bold 10px Arial,sans-serif;color:#fff;background:#454b59;text-align:center;line-height:14px;margin-right:4px}
+
+/* Login reference geometry, adjusted only for the persistent MOCKED strip. */
+body:has(.radmd-login){color:#000;background:repeating-linear-gradient(135deg,#ddd 0 1px,#aaa 1px 2px)}
+.sheet:has(.radmd-login)>.masthead:first-child{height:84px;padding:0 10px;display:flex;align-items:center}
+.sheet:has(.radmd-login) .masthead img{width:270px;max-width:none;margin-left:-27px}
+.sheet:has(.radmd-login)>.masthead:last-child{height:80px;padding:28px 10px;font:13px Arial,sans-serif!important;color:#000}
+.radmd-login h1{font-size:20px;margin:8px 0 14px}
+.radmd-login .login-columns{margin:40px 0 34px}
+.radmd-login input:not([type=submit]){border:1px solid #888}
+.radmd-login .login td:first-child{padding-right:4px}
+.radmd-login .login p{margin:6px 0 13px}
+.radmd-login .tracking{padding-top:14px}
+.radmd-login .tracking p{margin:13px 0}

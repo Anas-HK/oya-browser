@@ -1,0 +1,9 @@
+On amazon.com, find a pair of Nike Air Jordan trainers for men and add one pair to the basket.
+
+Use Amazon's own search: search for "Nike Air Jordan men's shoes", then open the first result that is genuinely an Air Jordan shoe (not a lace pack, a keyring, a poster or a phone case).
+
+On the product page, pick a size that is available (any size), add the pair to the basket, and then confirm from the page that it is there: the basket count in the header, or the "Added to Basket" panel Amazon shows.
+
+Do not go to checkout and do not place an order.
+
+Finish with a DONE: report giving the exact product title as Amazon writes it, its price, the size you chose, and what the page showed that proves it is in the basket.

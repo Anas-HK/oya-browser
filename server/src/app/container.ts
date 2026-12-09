@@ -7,6 +7,7 @@
  * transpiler, and the server runs its TypeScript as-is. The types check the
  * wiring instead.
  */
+import { randomUUID } from 'node:crypto';
 import { metrics } from '../platform/metrics.ts';
 import { setUnexpectedReporter, type Asked } from '../platform/errors.ts';
 import { captureUnexpected } from '../platform/sentry.ts';
@@ -27,6 +28,7 @@ import {
   type PersonaRepository,
 } from '../modules/personas/index.ts';
 import { createBilling } from '../modules/billing/index.ts';
+import { DemoService, type RunView } from '../modules/demos/index.ts';
 import {
   OWNER_CACHE_TTL_MS,
   claimUrl,
@@ -138,7 +140,53 @@ export function createContainer() {
   personas.startAutosave();
   setUnexpectedReporter(reportUnexpected);
   usage.setOwnerResolver(ownerOfDigest, OWNER_CACHE_TTL_MS);
-  return { personas, groups: groupService(groupTable, personas), ...accountServices(personas) };
+  const groups = groupService(groupTable, personas);
+  return { personas, groups, demos: demoService(personas), ...accountServices(personas) };
+}
+
+/** Demo runs in an admin's desktop browser, over the registry, their keys, run starts and profile logins. */
+function demoService(personas: PersonaService) {
+  return new DemoService({
+    browsers: () => registry.list().map((row) => [row.id, registry.get(row.id)]),
+    keyDigestsOf: async (userId) => new Set((await keysOf(userId)).map((row) => row.key_hash)),
+    digest: keyDigest,
+    ...demoLogins(personas),
+    startRun: startPromptRun,
+    getRun: async (key, runId) => (await playbooks()).getRun(ownerOf(key), runId),
+  });
+}
+
+/** Where a demo saves its mock login: the browser's profile, or the key's default one. */
+function demoLogins(personas: PersonaService) {
+  return {
+    defaultPersona: (apiKey: string) => personas.defaultFor(apiKey).id,
+    saveLogin: (personaId, host, login) => credentials.set(personaId, host, login),
+    saveFactor: (personaId, host, factor) => mfa.set(personaId, factor, host),
+  };
+}
+
+/**
+ * The playbooks module, loaded when a demo first needs it: its checkpoint reads this container as it loads,
+ * so importing it here up front would read the container before it exists.
+ */
+const playbooks = () => import('../modules/playbooks/index.ts');
+
+/**
+ * A demo run's lane. A desktop opens a new foreground tab for an `sdk-` lane instead of taking the shown one,
+ * and the run never ends the lane, so that tab stays open on the result; it turns back into the person's tab
+ * once the lane has been idle a while.
+ */
+const DEMO_LANE_PREFIX = 'sdk-demo-';
+
+/** Starts a prompt as a background run on the path POST /browsers/:id/runs takes, in a new tab of the desktop. */
+async function startPromptRun(key: string, browserId: string, prompt: string, data: Record<string, unknown>) {
+  const [{ startRun, runJob }, { inLane }] = await Promise.all([
+    playbooks(),
+    import('../modules/browsers/connection/lane.ts'),
+  ]);
+  const job = { key, browserId, pb: null, prompt, data, secrets: {}, autoHeal: true };
+  const run = () => startRun(key, browserId, ({ requestHuman, onStep }) => runJob({ ...job, onStep }, requestHuman));
+  return inLane(`${DEMO_LANE_PREFIX}${randomUUID()}`, run) as RunView;
 }
 
 /** Account services share composition without sharing provider-owned subscription state. */

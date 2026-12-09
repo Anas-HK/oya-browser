@@ -1,0 +1,53 @@
+{
+  "name": "portal",
+  "version": "0.4.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "start": "node src/app/server.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "node --test \"tests/unit/**/*.test.ts\" \"tests/integration/*.test.ts\"",
+    "test:browser": "node --test tests/browser/*.test.ts",
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm test",
+    "package": "node scripts/package.ts",
+    "oya": "node --env-file-if-exists=.env src/cli/index.ts"
+  },
+  "dependencies": {
+    "@oya-ai/browser": "1.0.127",
+    "nodemailer": "10.0.10"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "26.6.3",
+    "@types/nodemailer": "8.0.2",
+    "eslint": "10.11.0",
+    "playwright": "1.63.0",
+    "prettier": "3.9.9",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.70.1"
+  },
+  "files": [
+    "src/",
+    "public/",
+    "automation/",
+    "tests/",
+    "scripts/",
+    "docs/",
+    "ARCHITECTURE.md",
+    "Dockerfile",
+    "compose.yaml",
+    "tsconfig.json",
+    "eslint.config.js",
+    ".prettierrc.json",
+    ".prettierignore",
+    ".dockerignore",
+    ".env.example",
+    "npm-shrinkwrap.json"
+  ]
+}

@@ -1,0 +1,11 @@
+import { launchApp } from './lib.mjs';
+import { mkdtemp } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { startServer, stopServer, PORT, KEY } from './stack.mjs';
+const server = await startServer(await mkdtemp(join(tmpdir(), 'oya-e2e-data-')));
+const { app, shell } = await launchApp({ env: { OYA_SERVER_URL: `ws://127.0.0.1:${PORT}/ws`, OYA_API_KEY: KEY, OYA_AUTO_CONNECT: 'true' } });
+await shell.evaluate(() => { window.__seen = []; oyaBrowser.onWsStatus((s) => window.__seen.push(['late-listener', s.connected])); const orig = LoginImport.onStatus; LoginImport.onStatus = (s) => { window.__seen.push(['LoginImport.onStatus', s.connected]); return orig(s); }; });
+await new Promise((r) => setTimeout(r, 7000));
+console.log(JSON.stringify(await shell.evaluate(() => ({ log: window.__log, connected: LoginImport.connected })), null, 0));
+await app.close(); await stopServer(server);

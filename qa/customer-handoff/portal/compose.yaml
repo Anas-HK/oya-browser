@@ -1,0 +1,28 @@
+# Local mock portals and a browser-accessible email inbox.
+name: portal
+services:
+  portals:
+    image: portal:0.4.0
+    build: .
+    env_file:
+      - path: .env
+        required: false
+    ports:
+      - '127.0.0.1:${MOCK_PORT:-4400}:${MOCK_PORT:-4400}'
+    environment:
+      MOCK_PORT: ${MOCK_PORT:-4400}
+      MOCK_MAIL_URL: http://mail:8025
+    volumes:
+      - test-results:/app/test-results
+    depends_on:
+      mail:
+        condition: service_started
+    restart: unless-stopped
+  mail:
+    image: axllent/mailpit@sha256:74d609a42ec279aa63c6b4622a6fa9b5408d1ad5b1d76a1c4be40a265ce0863d
+    ports:
+      - '127.0.0.1:${MOCK_INBOX_PORT:-8025}:8025'
+    restart: unless-stopped
+
+volumes:
+  test-results:

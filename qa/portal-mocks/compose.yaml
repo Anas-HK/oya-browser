@@ -1,0 +1,32 @@
+# The mock portals and a local email inbox. Start with `npm start` (or `docker compose up -d --build --wait`).
+name: portal
+services:
+  portals:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    env_file:
+      - path: server/.env
+        required: false
+    ports:
+      - '127.0.0.1:${MOCK_PORT:-4400}:${MOCK_PORT:-4400}'
+    environment:
+      MOCK_PORT: ${MOCK_PORT:-4400}
+      MOCK_MAIL_URL: http://mail:8025
+    depends_on:
+      - mail
+    restart: unless-stopped
+  mail:
+    image: axllent/mailpit@sha256:74d609a42ec279aa63c6b4622a6fa9b5408d1ad5b1d76a1c4be40a265ce0863d
+    ports:
+      - '127.0.0.1:${MOCK_INBOX_PORT:-8025}:8025'
+    restart: unless-stopped
+  # A public https address for one portal, so a cloud browser can reach it; each run opens and closes it
+  # (client/tunnel.ts). A Cloudflare quick tunnel, with no account; the Host rewrite picks the portal.
+  tunnel:
+    image: cloudflare/cloudflared@sha256:4604b477520dc8322af5427da68b44f0bf814938e9d2e4814f2249ee4b03ffdf
+    command: tunnel --no-autoupdate --url http://portals:4400 --http-host-header ${TUNNEL_HOST:-availity.mock.localhost}
+    depends_on:
+      - portals
+    profiles:
+      - cloud

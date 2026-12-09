@@ -1,0 +1,20 @@
+{{header}}
+<div class="wrap">
+  <label for="org">Organization</label
+  ><select id="org" onchange="mock.post('/api/org', { org: this.value })">
+    {{orgs}}
+  </select>
+  <h1>Welcome, {{firstName}}</h1>
+  <div class="tiles">
+    <a href="/public/apps/eligibility/"
+      >Patient Registration<br /><span class="muted">Eligibility and Benefits Inquiry</span></a
+    >
+    <a href="/public/apps/authorizations/"
+      >Authorizations &amp; Referrals<br /><span class="muted">Requests, inquiries and the auth dashboard</span></a
+    >
+    <a href="/public/apps/claims/"
+      >Claims &amp; Payments<br /><span class="muted">Claim status, remittance viewer</span></a
+    >
+  </div>
+</div>
+{{notice}}

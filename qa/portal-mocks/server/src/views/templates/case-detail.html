@@ -1,0 +1,55 @@
+<h1>Request {{ref}}</h1>
+<p><strong>Status:</strong> <span id="status">{{status}}</span>{{relatedRef}}</p>
+<div class="card">
+  <table>
+    <tr>
+      <th>Patient</th>
+      <td>{{patientName}} (Member ID {{memberId}})</td>
+    </tr>
+    <tr>
+      <th>Health plan</th>
+      <td>{{payer}}</td>
+    </tr>
+    <tr>
+      <th>Procedure</th>
+      <td>{{cpt}} {{cptText}}</td>
+    </tr>
+    <tr>
+      <th>Diagnosis</th>
+      <td>{{icd}} {{icdText}}</td>
+    </tr>
+    <tr>
+      <th>Ordering provider</th>
+      <td>{{providerName}} (NPI {{providerNpi}})</td>
+    </tr>
+    <tr>
+      <th>Servicing facility</th>
+      <td>{{facilityName}} (NPI {{facilityNpi}})</td>
+    </tr>
+    <tr>
+      <th>Dates of service</th>
+      <td>{{from}} to {{to}}</td>
+    </tr>
+    <tr>
+      <th>Attached document</th>
+      <td id="attachment">{{attachment}}</td>
+    </tr>
+  </table>
+</div>
+<h2>Status history</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Date</th>
+      <th>Event</th>
+      <th>Detail</th>
+    </tr>
+  </thead>
+  <tbody>
+    {{history}}
+  </tbody>
+</table>
+<h2>Clinical notes</h2>
+<div class="card" id="clinical-notes">{{notes}}</div>
+<h2>Determination letter</h2>
+<div class="card" id="letter">{{letter}}</div>

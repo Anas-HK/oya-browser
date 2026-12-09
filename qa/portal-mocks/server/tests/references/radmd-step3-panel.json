@@ -1,0 +1,624 @@
+{
+  "source": "https://www.radmd.com/RadMD/AuthRequest/AuthRequestStep3.aspx",
+  "title": "Exam Request - Procedure - RadMD.com",
+  "markup": "<div class=\"floatLeft marginBottom10px marginRight10px width700px\">\n    <span class=\"bold size14pt color0055A5\">Request an Exam Step 3: Identify the Procedure(s)</span>\n\n    <div class=\"marginTop10px marginBottom10px\">\n      \n    </div>\n\n    <div class=\"marginTop20px marginBottom10px\">\n      Use the filter to search for a procedure using primary CPT codes or descriptions. Pin multiple filters to narrow down the search results to the desired procedure. Select the desired procedure and click \"Add.\" Repeat these steps to search and add additional procedures.\n    </div>\n\n    <div class=\"marginTop10px marginBottom10px\">\n      <table class=\"size10pt borderSpacing0px\">\n        <tbody><tr colspan=\"2\">\n          <td>Filter: <input type=\"text\" id=\"FilterTextBox\"><img style=\"cursor: pointer; margin-left: 5px; height:15px; width:15px;\" src=\"../Images/pushpin icon.png\">\n          </td>\n        </tr>\n        <tr colspan=\"3\">\n          <td colspan=\"3\"><div class=\"BasicFlex\" id=\"PinnedFilters\"><div style=\"padding-top:8px; display:none;\" id=\"PinnedFilterTitleDiv\">Pinned Filters:</div></div></td>\n        </tr>\n        <tr id=\"AuthNoProcessMessageRow\" style=\"display:none\">\n          <td colspan=\"2\" style=\"font-weight:bold; color:red;\">\n            <span id=\"AuthNoProcessMessageSpan\">\n              This procedure is not part of the Evolent preauthorization program for this plan. Please contact the health plan to verify authorization requirements.\n              </span>\n          </td>\n        </tr>\n        <tr id=\"OverFilteredMessageRow\" style=\"display:none\">\n          <td colspan=\"2\" style=\"font-weight:bold; color:red;\">There are no procedures that match your filter(s). If you are trying to request multiple procedures, search for each procedure separately, select it from the list, click \"add,\" and then repeat.</td>\n        </tr>\n        <tr>\n          <td id=\"AllAvailableProcsCell\" class=\"bold padding5px size8pt italic\">All Available Procedures:</td>\n\n          <td>&nbsp;</td>\n          <td id=\"ChosenProcsCell\" class=\"bold padding5px size8pt italic\">Currently Chosen Procedures:</td>\n\n        </tr>\n        <tr>\n          <td><select size=\"8\" name=\"AvailableExamsListBox\" multiple=\"multiple\" id=\"AvailableExamsListBox\" style=\"width:340px; height:225px;\">\n\t<option value=\"88\" title=\"Abdomen and Pelvis CT\nBillable: 0722T, 74176, 74177, 74178\">Abdomen and Pelvis CT</option>\n\t<option value=\"559\" title=\"Abdomen and Pelvis CT Angiography\nBillable: 74174\">Abdomen and Pelvis CT Angiography</option>\n\t<option value=\"1\" title=\"Abdomen CT\nBillable: 0722T, 74150, 74160, 74170\">Abdomen CT</option>\n\t<option value=\"94\" title=\"Abdomen CT Angiography\nBillable: 74175\">Abdomen CT Angiography</option>\n\t<option value=\"3\" title=\"Abdomen MRA\nBillable: 74185\">Abdomen MRA</option>\n\t<option value=\"2\" title=\"Abdomen MRI (with or without MRCP)\nBillable: 0698T, 0724T, 74181, 74182, 74183, S8037\">Abdomen MRI (with or without MRCP)</option>\n\t<option value=\"95\" title=\"Abdominal Aorta CT Angiography with Lower Extremity Runoff\nBillable: 75635\">Abdominal Aorta CT Angiography with Lower Extremity Runoff</option>\n\t<option value=\"217\" title=\"Ankle CT (left)\nBillable: 73700, 73701, 73702\">Ankle CT (left)</option>\n\t<option value=\"216\" title=\"Ankle CT (right)\nBillable: 73700, 73701, 73702\">Ankle CT (right)</option>\n\t<option value=\"201\" title=\"Ankle MRA (left)\nBillable: 73725\">Ankle MRA (left)</option>\n\t<option value=\"200\" title=\"Ankle MRA (right)\nBillable: 73725\">Ankle MRA (right)</option>\n\t<option value=\"205\" title=\"Ankle MRI (left)\nBillable: 73718, 73719, 73720, 73721, 73722, 73723\">Ankle MRI (left)</option>\n\t<option value=\"204\" title=\"Ankle MRI (right)\nBillable: 73718, 73719, 73720, 73721, 73722, 73723\">Ankle MRI (right)</option>\n\t<option value=\"251\" title=\"Arm CT (left)\nBillable: 73200, 73201, 73202\">Arm CT (left)</option>\n\t<option value=\"250\" title=\"Arm CT (right)\nBillable: 73200, 73201, 73202\">Arm CT (right)</option>\n\t<option value=\"229\" title=\"Arm MRA (left)\nBillable: 73225\">Arm MRA (left)</option>\n\t<option value=\"228\" title=\"Arm MRA (right)\nBillable: 73225\">Arm MRA (right)</option>\n\t<option value=\"243\" title=\"Arm MRI (left)\nBillable: 73218, 73219, 73220\">Arm MRI (left)</option>\n\t<option value=\"242\" title=\"Arm MRI (right)\nBillable: 73218, 73219, 73220\">Arm MRI (right)</option>\n\t<option value=\"1588\" title=\"Brain and Neck CT Angiography\nBillable: 70471, 70472\">Brain and Neck CT Angiography</option>\n\t<option value=\"12\" title=\"Brain CT\nBillable: 0722T, 70450, 70460, 70470, 70472\">Brain CT</option>\n\t<option value=\"89\" title=\"Brain CT Angiography\nBillable: 70472, 70496\">Brain CT Angiography</option>\n\t<option value=\"14\" title=\"Brain MRA\nBillable: 70544, 70545, 70546\">Brain MRA</option>\n\t<option value=\"13\" title=\"Brain MRI (with or without Internal Auditory Canal views)\nBillable: 0698T, 70551, 70552, 70553\">Brain MRI (with or without Internal Auditory Canal views)</option>\n\t<option value=\"15\" title=\"Brain PET Scan\nBillable: 78608, 78609\">Brain PET Scan</option>\n\t<option value=\"16\" title=\"Breast MRI\nBillable: 0698T, 77046, 77047, 77048, 77049\">Breast MRI</option>\n\t<option value=\"17\" title=\"Carpal Joint CT\nBillable: 0722T, 73200, 73201, 73202\">Carpal Joint CT</option>\n\t<option value=\"22\" title=\"Carpal Joint MRI\nBillable: 0698T, 73221, 73222, 73223\">Carpal Joint MRI</option>\n\t<option value=\"401\" title=\"Cerebral Perfusion CT\nBillable: 70473\">Cerebral Perfusion CT</option>\n\t<option value=\"18\" title=\"Cervical Spine CT\nBillable: 0722T, 72125, 72126, 72127\">Cervical Spine CT</option>\n\t<option value=\"458\" title=\"Cervical Spine MRI\nBillable: 0698T, 72141, 72142, 72156\">Cervical Spine MRI</option>\n\t<option value=\"20\" title=\"Chest CT\nBillable: 0722T, 71250, 71260, 71270\">Chest CT</option>\n\t<option value=\"91\" title=\"Chest CT Angiography\nBillable: 71275\">Chest CT Angiography</option>\n\t<option value=\"23\" title=\"Chest MRA\nBillable: 71555\">Chest MRA</option>\n\t<option value=\"21\" title=\"Chest MRI\nBillable: 0698T, 71550, 71551, 71552\">Chest MRI</option>\n\t<option value=\"432\" title=\"Coronary Artery Calcium Scoring by Electron Beam Computed Tomography (EBCT)\nBillable: 0722T, 75571\">Coronary Artery Calcium Scoring by Electron Beam Computed Tomography (EBCT)</option>\n\t<option value=\"123\" title=\"CT (Virtual) Colonoscopy for Diagnostic\nBillable: 0722T, 74261, 74262\">CT (Virtual) Colonoscopy for Diagnostic</option>\n\t<option value=\"133\" title=\"CT (Virtual) Colonoscopy for Screening\nBillable: 0722T, 74263\">CT (Virtual) Colonoscopy for Screening</option>\n\t<option value=\"51\" title=\"CT Needle Guidance\nBillable: 77011, 77012, 77013\">CT Needle Guidance</option>\n\t<option value=\"405\" title=\"CTA Coronary Arteries\nBillable: 75574\">CTA Coronary Arteries</option>\n\t<option value=\"452\" title=\"Elbow MRI (left)\nBillable: 73221, 73222, 73223\">Elbow MRI (left)</option>\n\t<option value=\"451\" title=\"Elbow MRI (right)\nBillable: 73221, 73222, 73223\">Elbow MRI (right)</option>\n\t<option value=\"25\" title=\"Face MRI\nBillable: 0698T, 70540, 70542, 70543\">Face MRI</option>\n\t<option value=\"436\" title=\"Follow-up, Limited, or Localized CT\nBillable: 76380\">Follow-up, Limited, or Localized CT</option>\n\t<option value=\"219\" title=\"Foot CT (left)\nBillable: 73700, 73701, 73702\">Foot CT (left)</option>\n\t<option value=\"218\" title=\"Foot CT (right)\nBillable: 73700, 73701, 73702\">Foot CT (right)</option>\n\t<option value=\"211\" title=\"Foot MRI (left)\nBillable: 73718, 73719, 73720, 73721, 73722, 73723\">Foot MRI (left)</option>\n\t<option value=\"210\" title=\"Foot MRI (right)\nBillable: 73718, 73719, 73720, 73721, 73722, 73723\">Foot MRI (right)</option>\n\t<option value=\"411\" title=\"Functional MRI Brain\nBillable: 70554, 70555\">Functional MRI Brain</option>\n\t<option value=\"301\" title=\"Hand CT (Left)\nBillable: 73200, 73201, 73202\">Hand CT (Left)</option>\n\t<option value=\"302\" title=\"Hand CT (Right)\nBillable: 73200, 73201, 73202\">Hand CT (Right)</option>\n\t<option value=\"233\" title=\"Hand MRI (left)\nBillable: 73218, 73219, 73220\">Hand MRI (left)</option>\n\t<option value=\"232\" title=\"Hand MRI (right)\nBillable: 73218, 73219, 73220\">Hand MRI (right)</option>\n\t<option value=\"403\" title=\"Heart CT\nBillable: 0722T, 75572\">Heart CT</option>\n\t<option value=\"404\" title=\"Heart CT Congenital Studies\nBillable: 0722T, 75573\">Heart CT Congenital Studies</option>\n\t<option value=\"31\" title=\"Heart MRI\nBillable: 0698T, 75557, 75559, 75561, 75563, 75565\">Heart MRI</option>\n\t<option value=\"30\" title=\"Heart PET Scan\nBillable: 78434, 78459, 78491, 78492\">Heart PET Scan</option>\n\t<option value=\"1040\" title=\"Heart PET Scan with CT for Attenuation\nBillable: 78429, 78430, 78431, 78432, 78433, 78434, 78459, 78491, 78492\">Heart PET Scan with CT for Attenuation</option>\n\t<option value=\"221\" title=\"Hip CT (left)\nBillable: 73700, 73701, 73702\">Hip CT (left)</option>\n\t<option value=\"220\" title=\"Hip CT (right)\nBillable: 73700, 73701, 73702\">Hip CT (right)</option>\n\t<option value=\"207\" title=\"Hip MRI (left)\nBillable: 72195, 72196, 72197, 73721, 73722, 73723\">Hip MRI (left)</option>\n\t<option value=\"206\" title=\"Hip MRI (right)\nBillable: 72195, 72196, 72197, 73721, 73722, 73723\">Hip MRI (right)</option>\n\t<option value=\"245\" title=\"Humerus MRI (left)\nBillable: 73218, 73219, 73220, 73221, 73222, 73223\">Humerus MRI (left)</option>\n\t<option value=\"244\" title=\"Humerus MRI (right)\nBillable: 73218, 73219, 73220, 73221, 73222, 73223\">Humerus MRI (right)</option>\n\t<option value=\"35\" title=\"Internal Auditory Canal CT\nBillable: 0722T, 70480, 70481, 70482\">Internal Auditory Canal CT</option>\n\t<option value=\"1193\" title=\"Internal Auditory Canal MRI\nBillable: 0698T, 70540, 70542, 70543\">Internal Auditory Canal MRI</option>\n\t<option value=\"223\" title=\"Knee CT (left)\nBillable: 73700, 73701, 73702\">Knee CT (left)</option>\n\t<option value=\"222\" title=\"Knee CT (right)\nBillable: 73700, 73701, 73702\">Knee CT (right)</option>\n\t<option value=\"209\" title=\"Knee MRI (left)\nBillable: 73718, 73719, 73720, 73721, 73722, 73723\">Knee MRI (left)</option>\n\t<option value=\"208\" title=\"Knee MRI (right)\nBillable: 73718, 73719, 73720, 73721, 73722, 73723\">Knee MRI (right)</option>\n\t<option value=\"225\" title=\"Leg CT (left)\nBillable: 73700, 73701, 73702\">Leg CT (left)</option>\n\t<option value=\"224\" title=\"Leg CT (right)\nBillable: 73700, 73701, 73702\">Leg CT (right)</option>\n\t<option value=\"790\" title=\"Low Dose CT for Lung Cancer Screening\nBillable: 0722T, 71271\">Low Dose CT for Lung Cancer Screening</option>\n\t<option value=\"227\" title=\"Lower Extremity CT (left)\nBillable: 73700, 73701, 73702\">Lower Extremity CT (left)</option>\n\t<option value=\"226\" title=\"Lower Extremity CT (right)\nBillable: 73700, 73701, 73702\">Lower Extremity CT (right)</option>\n\t<option value=\"93\" title=\"Lower Extremity CT Angiography\nBillable: 73706\">Lower Extremity CT Angiography</option>\n\t<option value=\"40\" title=\"Lower Extremity MRA\nBillable: 73725\">Lower Extremity MRA</option>\n\t<option value=\"213\" title=\"Lower Extremity MRI (left)\nBillable: 73718, 73719, 73720, 73721, 73722, 73723\">Lower Extremity MRI (left)</option>\n\t<option value=\"212\" title=\"Lower Extremity MRI (right)\nBillable: 73718, 73719, 73720, 73721, 73722, 73723\">Lower Extremity MRI (right)</option>\n\t<option value=\"44\" title=\"Lumbar Spine CT\nBillable: 0722T, 72131, 72132, 72133\">Lumbar Spine CT</option>\n\t<option value=\"455\" title=\"Lumbar Spine MRI\nBillable: 0698T, 72148, 72149, 72158\">Lumbar Spine MRI</option>\n\t<option value=\"1198\" title=\"Magnetic Resonance Elastography (MRE)\nBillable: 76391\">Magnetic Resonance Elastography (MRE)</option>\n\t<option value=\"118\" title=\"Magnetic Source Imaging\nBillable: S8035\">Magnetic Source Imaging</option>\n\t<option value=\"46\" title=\"Mastoid CT\nBillable: 0722T, 70480, 70481, 70482\">Mastoid CT</option>\n\t<option value=\"85\" title=\"MRA Spinal Canal and Contents\nBillable: 72159\">MRA Spinal Canal and Contents</option>\n\t<option value=\"117\" title=\"MRI Bone Marrow\nBillable: 77084\">MRI Bone Marrow</option>\n\t<option value=\"96\" title=\"MRI Needle Guidance\nBillable: 77021, 77022\">MRI Needle Guidance</option>\n\t<option value=\"47\" title=\"MRS\nBillable: 0698T, 76390\">MRS</option>\n\t<option value=\"87\" title=\"MUGA Scan\nBillable: 78472, 78473, 78494\">MUGA Scan</option>\n\t<option value=\"52\" title=\"Myocardial Perfusion Imaging\nBillable: 0742T, 78451, 78452, 78453, 78454, 78466, 78468, 78469, 78481, 78483, 78499\">Myocardial Perfusion Imaging</option>\n\t<option value=\"48\" title=\"Neck CT\nBillable: 0722T, 70490, 70491, 70492\">Neck CT</option>\n\t<option value=\"90\" title=\"Neck CT Angiography\nBillable: 70498\">Neck CT Angiography</option>\n\t<option value=\"49\" title=\"Neck MRA\nBillable: 70547, 70548, 70549\">Neck MRA</option>\n\t<option value=\"50\" title=\"Neck MRI\nBillable: 0698T, 70540, 70542, 70543\">Neck MRI</option>\n\t<option value=\"54\" title=\"Orbits CT\nBillable: 0722T, 70480, 70481, 70482\">Orbits CT</option>\n\t<option value=\"55\" title=\"Orbits MRI\nBillable: 0698T, 70540, 70542, 70543\">Orbits MRI</option>\n\t<option value=\"56\" title=\"Pelvis CT\nBillable: 0722T, 72192, 72193, 72194\">Pelvis CT</option>\n\t<option value=\"97\" title=\"Pelvis CT Angiography\nBillable: 72191\">Pelvis CT Angiography</option>\n\t<option value=\"58\" title=\"Pelvis MRA\nBillable: 72198\">Pelvis MRA</option>\n\t<option value=\"57\" title=\"Pelvis MRI\nBillable: 0698T, 72195, 72196, 72197\">Pelvis MRI</option>\n\t<option value=\"429\" title=\"PET Scan\nBillable: 78811, 78812, 78813, 78814, 78815, 78816\">PET Scan</option>\n\t<option value=\"438\" title=\"PET Scan with CT for Attenuation\nBillable: 78811, 78812, 78813, 78814, 78815, 78816\">PET Scan with CT for Attenuation</option>\n\t<option value=\"253\" title=\"Scapula CT (left)\nBillable: 73200, 73201, 73202\">Scapula CT (left)</option>\n\t<option value=\"252\" title=\"Scapula CT (right)\nBillable: 73200, 73201, 73202\">Scapula CT (right)</option>\n\t<option value=\"235\" title=\"Scapula MRI (left)\nBillable: 73221, 73222, 73223\">Scapula MRI (left)</option>\n\t<option value=\"234\" title=\"Scapula MRI (right)\nBillable: 73221, 73222, 73223\">Scapula MRI (right)</option>\n\t<option value=\"62\" title=\"Sella CT\nBillable: 0722T, 70480, 70481, 70482\">Sella CT</option>\n\t<option value=\"255\" title=\"Shoulder CT (left)\nBillable: 73200, 73201, 73202\">Shoulder CT (left)</option>\n\t<option value=\"254\" title=\"Shoulder CT (right)\nBillable: 73200, 73201, 73202\">Shoulder CT (right)</option>\n\t<option value=\"237\" title=\"Shoulder MRI (left)\nBillable: 73221, 73222, 73223\">Shoulder MRI (left)</option>\n\t<option value=\"236\" title=\"Shoulder MRI (right)\nBillable: 73221, 73222, 73223\">Shoulder MRI (right)</option>\n\t<option value=\"431\" title=\"Sinus (Maxillofacial) CT\nBillable: 0722T, 70486, 70487, 70488\">Sinus (Maxillofacial) CT</option>\n\t<option value=\"66\" title=\"Sinus MRI\nBillable: 0698T, 70540, 70542, 70543\">Sinus MRI</option>\n\t<option value=\"68\" title=\"Temporal Bone CT\nBillable: 0722T, 70480, 70481, 70482\">Temporal Bone CT</option>\n\t<option value=\"73\" title=\"Temporomandibular Joints MRI\nBillable: 70336\">Temporomandibular Joints MRI</option>\n\t<option value=\"69\" title=\"Thoracic Spine CT\nBillable: 0722T, 72128, 72129, 72130\">Thoracic Spine CT</option>\n\t<option value=\"459\" title=\"Thoracic Spine MRI\nBillable: 0698T, 72146, 72147, 72157\">Thoracic Spine MRI</option>\n\t<option value=\"134\" title=\"Tumor Imaging PET Scan for Breast Cancer (Initial Diagnosis)\nBillable: G0252\">Tumor Imaging PET Scan for Breast Cancer (Initial Diagnosis)</option>\n\t<option value=\"409\" title=\"Tumor Imaging PET scan whole-body for melanoma non-covered indication\nBillable: G0219\">Tumor Imaging PET scan whole-body for melanoma non-covered indication</option>\n\t<option value=\"422\" title=\"Unlisted MRI\nBillable: 0698T, 76498\">Unlisted MRI</option>\n\t<option value=\"132\" title=\"Unlisted PET\nBillable: G0235\">Unlisted PET</option>\n\t<option value=\"257\" title=\"Upper Extremity CT (left)\nBillable: 73200, 73201, 73202\">Upper Extremity CT (left)</option>\n\t<option value=\"256\" title=\"Upper Extremity CT (right)\nBillable: 73200, 73201, 73202\">Upper Extremity CT (right)</option>\n\t<option value=\"249\" title=\"Upper Extremity CT Angiography (left)\nBillable: 73206\">Upper Extremity CT Angiography (left)</option>\n\t<option value=\"248\" title=\"Upper Extremity CT Angiography (right)\nBillable: 73206\">Upper Extremity CT Angiography (right)</option>\n\t<option value=\"239\" title=\"Upper Extremity Joint MRI (left)\nBillable: 73221, 73222, 73223\">Upper Extremity Joint MRI (left)</option>\n\t<option value=\"238\" title=\"Upper Extremity Joint MRI (right)\nBillable: 73221, 73222, 73223\">Upper Extremity Joint MRI (right)</option>\n\t<option value=\"231\" title=\"Upper Extremity MRA (left)\nBillable: 73225\">Upper Extremity MRA (left)</option>\n\t<option value=\"230\" title=\"Upper Extremity MRA (right)\nBillable: 73225\">Upper Extremity MRA (right)</option>\n\t<option value=\"247\" title=\"Upper Extremity Non Joint MRI (left)\nBillable: 73218, 73219, 73220\">Upper Extremity Non Joint MRI (left)</option>\n\t<option value=\"246\" title=\"Upper Extremity Non Joint MRI (right)\nBillable: 73218, 73219, 73220\">Upper Extremity Non Joint MRI (right)</option>\n\t<option value=\"259\" title=\"Wrist CT (left)\nBillable: 73200, 73201, 73202\">Wrist CT (left)</option>\n\t<option value=\"258\" title=\"Wrist CT (right)\nBillable: 73200, 73201, 73202\">Wrist CT (right)</option>\n\t<option value=\"241\" title=\"Wrist MRI (left)\nBillable: 73221, 73222, 73223\">Wrist MRI (left)</option>\n\t<option value=\"240\" title=\"Wrist MRI (right)\nBillable: 73221, 73222, 73223\">Wrist MRI (right)</option>\n\n</select></td>\n          <td>\n            <input type=\"submit\" name=\"AddExamButton\" value=\"Add &gt;&gt;\" id=\"AddExamButton\" class=\"button size8pt\" style=\"width:68px\">\n            <br><br>\n            <input type=\"submit\" name=\"RemoveExamButton\" value=\"&lt;&lt; Remove\" id=\"RemoveExamButton\" class=\"button size8pt\" style=\"width:68px\">\n          </td>\n          <td><select size=\"8\" name=\"CurrentExamsListBox\" multiple=\"multiple\" id=\"CurrentExamsListBox\" style=\"width:340px; min-width:300px;\"></select></td>\n        </tr>\n        <tr id=\"CptLookupRow\">\n\t<td colspan=\"3\"><a href=\"AuthRequestCpt4Lookup.aspx\">CPT / Keyword Lookup</a></td>\n</tr>\n\n      </tbody></table>\n    </div>\n\n    \n      <div class=\"marginTop20px marginBottom10px\" style=\"font-weight:bold\">\n          Can't find what you are looking for?\n      </div>\n      <div>\n          <a id=\"SwitchToCardioLink\" class=\"button\" href=\"javascript:__doPostBack('SwitchToCardioLink','')\">Switch to Cardiology Services</a>\n      </div>\n    <div id=\"CptMatrixDiv\" class=\"marginTop20px marginBottom10px\" style=\"font-weight:bold\">\n        Please click <a href=\"https://www1.radmd.com/all-health-plans\" target=\"_blank\">Provider Resources</a> to locate Evolent resource documents and CPT utilization matrix grids for each health plan.\n    </div>\n\n    <div class=\"marginTop20px marginBottom10px\">\n      <a href=\"Physician.aspx\" id=\"PhysicianLink\" class=\"button\" title=\"Back to Step 2\">Back (Step 2)</a>\n      <a id=\"ContinueToStep4Button\" title=\"Continue to Next Step\" class=\"button\" href=\"javascript:__doPostBack('ContinueToStep4Button','')\">Save and Continue</a>\n    </div>\n\n    \n    \n    <div class=\"marginTop20px marginBottom10px\">\n      <span id=\"ClientLinkLabel\"></span>\n    </div>\n\n  </div>",
+  "fields": [
+    {
+      "tag": "INPUT",
+      "id": "FilterTextBox",
+      "name": "",
+      "type": "text",
+      "placeholder": null,
+      "maxLength": -1,
+      "label": null,
+      "options": null
+    },
+    {
+      "tag": "SELECT",
+      "id": "AvailableExamsListBox",
+      "name": "AvailableExamsListBox",
+      "type": "select-multiple",
+      "placeholder": null,
+      "label": null,
+      "options": [
+        {
+          "text": "Abdomen and Pelvis CT",
+          "value": "88"
+        },
+        {
+          "text": "Abdomen and Pelvis CT Angiography",
+          "value": "559"
+        },
+        {
+          "text": "Abdomen CT",
+          "value": "1"
+        },
+        {
+          "text": "Abdomen CT Angiography",
+          "value": "94"
+        },
+        {
+          "text": "Abdomen MRA",
+          "value": "3"
+        },
+        {
+          "text": "Abdomen MRI (with or without MRCP)",
+          "value": "2"
+        },
+        {
+          "text": "Abdominal Aorta CT Angiography with Lower Extremity Runoff",
+          "value": "95"
+        },
+        {
+          "text": "Ankle CT (left)",
+          "value": "217"
+        },
+        {
+          "text": "Ankle CT (right)",
+          "value": "216"
+        },
+        {
+          "text": "Ankle MRA (left)",
+          "value": "201"
+        },
+        {
+          "text": "Ankle MRA (right)",
+          "value": "200"
+        },
+        {
+          "text": "Ankle MRI (left)",
+          "value": "205"
+        },
+        {
+          "text": "Ankle MRI (right)",
+          "value": "204"
+        },
+        {
+          "text": "Arm CT (left)",
+          "value": "251"
+        },
+        {
+          "text": "Arm CT (right)",
+          "value": "250"
+        },
+        {
+          "text": "Arm MRA (left)",
+          "value": "229"
+        },
+        {
+          "text": "Arm MRA (right)",
+          "value": "228"
+        },
+        {
+          "text": "Arm MRI (left)",
+          "value": "243"
+        },
+        {
+          "text": "Arm MRI (right)",
+          "value": "242"
+        },
+        {
+          "text": "Brain and Neck CT Angiography",
+          "value": "1588"
+        },
+        {
+          "text": "Brain CT",
+          "value": "12"
+        },
+        {
+          "text": "Brain CT Angiography",
+          "value": "89"
+        },
+        {
+          "text": "Brain MRA",
+          "value": "14"
+        },
+        {
+          "text": "Brain MRI (with or without Internal Auditory Canal views)",
+          "value": "13"
+        },
+        {
+          "text": "Brain PET Scan",
+          "value": "15"
+        },
+        {
+          "text": "Breast MRI",
+          "value": "16"
+        },
+        {
+          "text": "Carpal Joint CT",
+          "value": "17"
+        },
+        {
+          "text": "Carpal Joint MRI",
+          "value": "22"
+        },
+        {
+          "text": "Cerebral Perfusion CT",
+          "value": "401"
+        },
+        {
+          "text": "Cervical Spine CT",
+          "value": "18"
+        },
+        {
+          "text": "Cervical Spine MRI",
+          "value": "458"
+        },
+        {
+          "text": "Chest CT",
+          "value": "20"
+        },
+        {
+          "text": "Chest CT Angiography",
+          "value": "91"
+        },
+        {
+          "text": "Chest MRA",
+          "value": "23"
+        },
+        {
+          "text": "Chest MRI",
+          "value": "21"
+        },
+        {
+          "text": "Coronary Artery Calcium Scoring by Electron Beam Computed Tomography (EBCT)",
+          "value": "432"
+        },
+        {
+          "text": "CT (Virtual) Colonoscopy for Diagnostic",
+          "value": "123"
+        },
+        {
+          "text": "CT (Virtual) Colonoscopy for Screening",
+          "value": "133"
+        },
+        {
+          "text": "CT Needle Guidance",
+          "value": "51"
+        },
+        {
+          "text": "CTA Coronary Arteries",
+          "value": "405"
+        },
+        {
+          "text": "Elbow MRI (left)",
+          "value": "452"
+        },
+        {
+          "text": "Elbow MRI (right)",
+          "value": "451"
+        },
+        {
+          "text": "Face MRI",
+          "value": "25"
+        },
+        {
+          "text": "Follow-up, Limited, or Localized CT",
+          "value": "436"
+        },
+        {
+          "text": "Foot CT (left)",
+          "value": "219"
+        },
+        {
+          "text": "Foot CT (right)",
+          "value": "218"
+        },
+        {
+          "text": "Foot MRI (left)",
+          "value": "211"
+        },
+        {
+          "text": "Foot MRI (right)",
+          "value": "210"
+        },
+        {
+          "text": "Functional MRI Brain",
+          "value": "411"
+        },
+        {
+          "text": "Hand CT (Left)",
+          "value": "301"
+        },
+        {
+          "text": "Hand CT (Right)",
+          "value": "302"
+        },
+        {
+          "text": "Hand MRI (left)",
+          "value": "233"
+        },
+        {
+          "text": "Hand MRI (right)",
+          "value": "232"
+        },
+        {
+          "text": "Heart CT",
+          "value": "403"
+        },
+        {
+          "text": "Heart CT Congenital Studies",
+          "value": "404"
+        },
+        {
+          "text": "Heart MRI",
+          "value": "31"
+        },
+        {
+          "text": "Heart PET Scan",
+          "value": "30"
+        },
+        {
+          "text": "Heart PET Scan with CT for Attenuation",
+          "value": "1040"
+        },
+        {
+          "text": "Hip CT (left)",
+          "value": "221"
+        },
+        {
+          "text": "Hip CT (right)",
+          "value": "220"
+        },
+        {
+          "text": "Hip MRI (left)",
+          "value": "207"
+        },
+        {
+          "text": "Hip MRI (right)",
+          "value": "206"
+        },
+        {
+          "text": "Humerus MRI (left)",
+          "value": "245"
+        },
+        {
+          "text": "Humerus MRI (right)",
+          "value": "244"
+        },
+        {
+          "text": "Internal Auditory Canal CT",
+          "value": "35"
+        },
+        {
+          "text": "Internal Auditory Canal MRI",
+          "value": "1193"
+        },
+        {
+          "text": "Knee CT (left)",
+          "value": "223"
+        },
+        {
+          "text": "Knee CT (right)",
+          "value": "222"
+        },
+        {
+          "text": "Knee MRI (left)",
+          "value": "209"
+        },
+        {
+          "text": "Knee MRI (right)",
+          "value": "208"
+        },
+        {
+          "text": "Leg CT (left)",
+          "value": "225"
+        },
+        {
+          "text": "Leg CT (right)",
+          "value": "224"
+        },
+        {
+          "text": "Low Dose CT for Lung Cancer Screening",
+          "value": "790"
+        },
+        {
+          "text": "Lower Extremity CT (left)",
+          "value": "227"
+        },
+        {
+          "text": "Lower Extremity CT (right)",
+          "value": "226"
+        },
+        {
+          "text": "Lower Extremity CT Angiography",
+          "value": "93"
+        },
+        {
+          "text": "Lower Extremity MRA",
+          "value": "40"
+        },
+        {
+          "text": "Lower Extremity MRI (left)",
+          "value": "213"
+        },
+        {
+          "text": "Lower Extremity MRI (right)",
+          "value": "212"
+        },
+        {
+          "text": "Lumbar Spine CT",
+          "value": "44"
+        },
+        {
+          "text": "Lumbar Spine MRI",
+          "value": "455"
+        },
+        {
+          "text": "Magnetic Resonance Elastography (MRE)",
+          "value": "1198"
+        },
+        {
+          "text": "Magnetic Source Imaging",
+          "value": "118"
+        },
+        {
+          "text": "Mastoid CT",
+          "value": "46"
+        },
+        {
+          "text": "MRA Spinal Canal and Contents",
+          "value": "85"
+        },
+        {
+          "text": "MRI Bone Marrow",
+          "value": "117"
+        },
+        {
+          "text": "MRI Needle Guidance",
+          "value": "96"
+        },
+        {
+          "text": "MRS",
+          "value": "47"
+        },
+        {
+          "text": "MUGA Scan",
+          "value": "87"
+        },
+        {
+          "text": "Myocardial Perfusion Imaging",
+          "value": "52"
+        },
+        {
+          "text": "Neck CT",
+          "value": "48"
+        },
+        {
+          "text": "Neck CT Angiography",
+          "value": "90"
+        },
+        {
+          "text": "Neck MRA",
+          "value": "49"
+        },
+        {
+          "text": "Neck MRI",
+          "value": "50"
+        },
+        {
+          "text": "Orbits CT",
+          "value": "54"
+        },
+        {
+          "text": "Orbits MRI",
+          "value": "55"
+        },
+        {
+          "text": "Pelvis CT",
+          "value": "56"
+        },
+        {
+          "text": "Pelvis CT Angiography",
+          "value": "97"
+        },
+        {
+          "text": "Pelvis MRA",
+          "value": "58"
+        },
+        {
+          "text": "Pelvis MRI",
+          "value": "57"
+        },
+        {
+          "text": "PET Scan",
+          "value": "429"
+        },
+        {
+          "text": "PET Scan with CT for Attenuation",
+          "value": "438"
+        },
+        {
+          "text": "Scapula CT (left)",
+          "value": "253"
+        },
+        {
+          "text": "Scapula CT (right)",
+          "value": "252"
+        },
+        {
+          "text": "Scapula MRI (left)",
+          "value": "235"
+        },
+        {
+          "text": "Scapula MRI (right)",
+          "value": "234"
+        },
+        {
+          "text": "Sella CT",
+          "value": "62"
+        },
+        {
+          "text": "Shoulder CT (left)",
+          "value": "255"
+        },
+        {
+          "text": "Shoulder CT (right)",
+          "value": "254"
+        },
+        {
+          "text": "Shoulder MRI (left)",
+          "value": "237"
+        },
+        {
+          "text": "Shoulder MRI (right)",
+          "value": "236"
+        },
+        {
+          "text": "Sinus (Maxillofacial) CT",
+          "value": "431"
+        },
+        {
+          "text": "Sinus MRI",
+          "value": "66"
+        },
+        {
+          "text": "Temporal Bone CT",
+          "value": "68"
+        },
+        {
+          "text": "Temporomandibular Joints MRI",
+          "value": "73"
+        },
+        {
+          "text": "Thoracic Spine CT",
+          "value": "69"
+        },
+        {
+          "text": "Thoracic Spine MRI",
+          "value": "459"
+        },
+        {
+          "text": "Tumor Imaging PET Scan for Breast Cancer (Initial Diagnosis)",
+          "value": "134"
+        },
+        {
+          "text": "Tumor Imaging PET scan whole-body for melanoma non-covered indication",
+          "value": "409"
+        },
+        {
+          "text": "Unlisted MRI",
+          "value": "422"
+        },
+        {
+          "text": "Unlisted PET",
+          "value": "132"
+        },
+        {
+          "text": "Upper Extremity CT (left)",
+          "value": "257"
+        },
+        {
+          "text": "Upper Extremity CT (right)",
+          "value": "256"
+        },
+        {
+          "text": "Upper Extremity CT Angiography (left)",
+          "value": "249"
+        },
+        {
+          "text": "Upper Extremity CT Angiography (right)",
+          "value": "248"
+        },
+        {
+          "text": "Upper Extremity Joint MRI (left)",
+          "value": "239"
+        },
+        {
+          "text": "Upper Extremity Joint MRI (right)",
+          "value": "238"
+        },
+        {
+          "text": "Upper Extremity MRA (left)",
+          "value": "231"
+        },
+        {
+          "text": "Upper Extremity MRA (right)",
+          "value": "230"
+        },
+        {
+          "text": "Upper Extremity Non Joint MRI (left)",
+          "value": "247"
+        },
+        {
+          "text": "Upper Extremity Non Joint MRI (right)",
+          "value": "246"
+        },
+        {
+          "text": "Wrist CT (left)",
+          "value": "259"
+        },
+        {
+          "text": "Wrist CT (right)",
+          "value": "258"
+        },
+        {
+          "text": "Wrist MRI (left)",
+          "value": "241"
+        },
+        {
+          "text": "Wrist MRI (right)",
+          "value": "240"
+        }
+      ]
+    },
+    {
+      "tag": "INPUT",
+      "id": "AddExamButton",
+      "name": "AddExamButton",
+      "type": "submit",
+      "placeholder": null,
+      "maxLength": -1,
+      "label": null,
+      "options": null
+    },
+    {
+      "tag": "INPUT",
+      "id": "RemoveExamButton",
+      "name": "RemoveExamButton",
+      "type": "submit",
+      "placeholder": null,
+      "maxLength": -1,
+      "label": null,
+      "options": null
+    },
+    {
+      "tag": "SELECT",
+      "id": "CurrentExamsListBox",
+      "name": "CurrentExamsListBox",
+      "type": "select-multiple",
+      "placeholder": null,
+      "label": null,
+      "options": []
+    }
+  ],
+  "links": [
+    {
+      "id": "",
+      "text": "CPT / Keyword Lookup",
+      "href": "AuthRequestCpt4Lookup.aspx"
+    },
+    {
+      "id": "SwitchToCardioLink",
+      "text": "Switch to Cardiology Services",
+      "href": "javascript:__doPostBack('SwitchToCardioLink','')"
+    },
+    {
+      "id": "",
+      "text": "Provider Resources",
+      "href": "https://www1.radmd.com/all-health-plans"
+    },
+    {
+      "id": "PhysicianLink",
+      "text": "Back (Step 2)",
+      "href": "Physician.aspx"
+    },
+    {
+      "id": "ContinueToStep4Button",
+      "text": "Save and Continue",
+      "href": "javascript:__doPostBack('ContinueToStep4Button','')"
+    }
+  ],
+  "captureNotes": "Main procedure panel only. Input values, hidden state, event handlers and current request exam selections removed. Available procedure labels and values retained."
+}

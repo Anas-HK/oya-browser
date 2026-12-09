@@ -1,0 +1,97 @@
+{
+  "source": "https://www.radmd.com/RadMD/AuthRequest/Physician.aspx",
+  "title": "Exam Request - Physician - RadMD.com",
+  "fields": [
+    {
+      "tag": "INPUT",
+      "id": "PhysicianLastNameTextBox",
+      "name": "PhysicianLastNameTextBox",
+      "type": "text",
+      "text": null,
+      "placeholder": "Requires two letters",
+      "options": null,
+      "visible": true
+    },
+    {
+      "tag": "INPUT",
+      "id": "AddressNameTextBox",
+      "name": "AddressNameTextBox",
+      "type": "text",
+      "text": null,
+      "placeholder": "Requires three characters",
+      "options": null,
+      "visible": true
+    },
+    {
+      "tag": "INPUT",
+      "id": "PhysicianFirstNameTextBox",
+      "name": "PhysicianFirstNameTextBox",
+      "type": "text",
+      "text": null,
+      "placeholder": "Requires two letters",
+      "options": null,
+      "visible": true
+    },
+    {
+      "tag": "INPUT",
+      "id": "PhysicianZipTextBox",
+      "name": "PhysicianZipTextBox",
+      "type": "text",
+      "text": null,
+      "placeholder": "Must be five digits",
+      "options": null,
+      "visible": true
+    },
+    {
+      "tag": "INPUT",
+      "id": "PhoneTextBox",
+      "name": "PhoneTextBox",
+      "type": "text",
+      "text": null,
+      "placeholder": null,
+      "options": null,
+      "visible": true
+    },
+    {
+      "tag": "INPUT",
+      "id": "PhysicianIdTextBox",
+      "name": "PhysicianIdTextBox",
+      "type": "text",
+      "text": null,
+      "placeholder": null,
+      "options": null,
+      "visible": true
+    },
+    {
+      "tag": "INPUT",
+      "id": "PhysicianNpiTextBox",
+      "name": "PhysicianNpiTextBox",
+      "type": "text",
+      "text": null,
+      "placeholder": "Must be ten digits",
+      "options": null,
+      "visible": true
+    },
+    {
+      "tag": "INPUT",
+      "id": "TaxIdTextBox",
+      "name": "TaxIdTextBox",
+      "type": "text",
+      "text": null,
+      "placeholder": "Requires nine digits",
+      "options": null,
+      "visible": true
+    },
+    {
+      "tag": "INPUT",
+      "id": "SearchButton",
+      "name": "SearchButton",
+      "type": "submit",
+      "text": "Search",
+      "placeholder": null,
+      "options": null,
+      "visible": true
+    }
+  ],
+  "resultNavigation": "Physician.aspx?setphys=<record-id>"
+}

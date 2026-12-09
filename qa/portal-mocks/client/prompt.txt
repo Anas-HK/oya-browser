@@ -1,0 +1,13 @@
+Complete one authorization request in {{portal}} at {{start}}.
+Use browser interactions only. Stay on the configured portal origin.
+You are already signed in. If a sign-in appears anyway, use the stored credentials and configured MFA factor of the active profile.
+Create one authorization for {{payer}}. Find and select {{patient_first}} {{patient_last}}, DOB {{patient_dob}}, member {{member_id}}.
+If asked, act for organization {{organization}} with request type {{request_type}}.
+Ordering provider {{provider_name}} (NPI {{provider_npi}}); facility {{facility_name}} (NPI {{facility_npi}}).
+Procedure CPT {{cpt}} ({{cpt_text}}), service category {{service_category}} if asked; diagnosis {{icd}} ({{icd_text}}); quantity {{quantity}}; date of service {{service_date}}; place of service {{pos}} if asked.
+Contact: {{contact_name}}, {{contact_phone}}, {{contact_fax}}, {{contact_email}}.
+Clinical answers supplied for this request: performed {{performed}}, duration {{duration}}, conservative care {{conservative}}, surgical planning {{surgical}}, complication {{complication}}, prior imaging {{prior}}.
+Select matching lookup results. Read the page after every navigation and validation.
+Where the portal offers an upload for clinical documentation, attach {{clinical_notes}}. Skip any other optional attachment.
+Review all supplied data. Submit only when {{submit_authorized}} is yes. If a possible duplicate appears, follow {{duplicate_decision}}; stop for review unless that value explicitly authorizes proceeding. Do not submit twice after receiving confirmation.
+Begin your final answer with plain DONE only after a visible confirmation with reference and status; otherwise report FAILED with the blocker. Act through the page: never call the portal's APIs or change the page with a script. Reading the page with a script is fine.

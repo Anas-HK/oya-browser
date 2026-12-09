@@ -10,6 +10,7 @@ import { OverviewTab } from '@/components/admin/overview-tab';
 import { FleetTab, SelfHostedTab } from '@/components/admin/overview-sections';
 import { CustomersTab } from '@/components/admin/lookup';
 import { KeelView } from '@/components/admin/keel-tab';
+import { DemosTab } from '@/components/admin/demos-tab';
 import { FeedNotice, SnapshotHeading } from '@/components/admin/feed-state';
 import type { TabId } from '@/components/admin/constants';
 
@@ -33,7 +34,7 @@ const SCOPES = {
 };
 
 /** Dispatches only known tabs, preserving independent sources and selected customers. */
-const BODIES: Record<Exclude<TabId, 'keel'>, (props: TabProps) => React.ReactNode> = {
+const BODIES: Record<Exclude<TabId, 'keel' | 'demos'>, (props: TabProps) => React.ReactNode> = {
   overview: ({ s }) => <OverviewTab o={s.data.overview} s={s} />,
   customers: ({ s, l }) => <CustomersTab s={s} l={l} o={s.data.overview} />,
   'self-hosted': ({ s }) => <SelfHostedTab s={s} o={s.data.overview} />,
@@ -43,6 +44,7 @@ const BODIES: Record<Exclude<TabId, 'keel'>, (props: TabProps) => React.ReactNod
 /** Keel and financial data stay independently useful when another request fails. */
 function TabContent({ s, tab, l }: TabProps & { /** Selected section. */ tab: TabId }) {
   if (tab === 'keel') return <KeelView state={{ ...s.keelFeed, snapshot: s.keelFeed.value }} />;
+  if (tab === 'demos') return <DemosTab />;
   const title = { overview: 'Overview', customers: 'Customers', 'self-hosted': 'Self-hosted', fleet: 'Fleet' }[tab];
   return (
     <div className="flex flex-col gap-6">

@@ -1,0 +1,12 @@
+Check what bot detectors say about this browser, and report their verdicts.
+
+Visit each of these in turn. On each one, wait for the page to finish its checks, then read the verdict it prints about the visitor:
+
+1. https://deviceandbrowserinfo.com/are_you_a_bot - it prints either "You are human!" or "You are a bot!"
+2. https://iphey.com/ - it rates the visitor Trustworthy, Suspicious or Unreliable
+3. https://pixelscan.net/fingerprint-check - it says whether the fingerprint is consistent and whether masking was detected
+4. https://bot.sannysoft.com/ - a table of checks, each passed or failed; report how many failed
+
+Do not try to change any result, just read what each site says.
+
+Finish with a DONE: report that lists, one line per site: the site name, the exact verdict it printed, and whether that verdict means the visitor passed as a real person.

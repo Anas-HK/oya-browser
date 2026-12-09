@@ -1,0 +1,52 @@
+[
+  {
+    "id": "availity",
+    "data": {
+      "start": "https://essentials.availity.com/",
+      "task": "Open Authorizations & Referrals, start an Authorization Request, and choose the payer {{payer}}. Fill the request for the member {{member_id}} ({{patient_last}}), requesting provider NPI {{provider_npi}}, facility NPI {{facility_npi}}, diagnosis {{icd}}, procedure {{cpt}} for {{quantity}} unit(s), service date {{service_date}}, contact {{contact_name}} on {{contact_phone}} (fax {{contact_fax}}). Take it to the review screen and stop.",
+      "payer": "FILL_ME",
+      "member_id": "FILL_ME",
+      "patient_last": "FILL_ME",
+      "service_date": "FILL_ME",
+      "provider_npi": "FILL_ME",
+      "facility_npi": "FILL_ME",
+      "icd": "FILL_ME",
+      "cpt": "FILL_ME",
+      "quantity": "FILL_ME",
+      "contact_name": "FILL_ME",
+      "contact_phone": "FILL_ME",
+      "contact_fax": "FILL_ME"
+    }
+  },
+  {
+    "id": "carelon-sso",
+    "data": {
+      "start": "https://essentials.availity.com/",
+      "task": "Open Authorizations & Referrals and start an Authorization Request for the payer {{payer}} with the procedure {{cpt}}, which this payer routes to its specialty vendor. When the portal hands the request over, a new tab opens on the vendor's site: carry on there. Answer the vendor's clinical questions from the values in DATA for member {{member_id}} ({{patient_last}}), provider NPI {{provider_npi}}, diagnosis {{icd}}, service date {{service_date}}. Take it to the vendor's review screen and stop. If the handover itself fails, read_network with failed_only true and quote the request the vendor refused.",
+      "payer": "FILL_ME",
+      "member_id": "FILL_ME",
+      "patient_last": "FILL_ME",
+      "service_date": "FILL_ME",
+      "provider_npi": "FILL_ME",
+      "icd": "FILL_ME",
+      "cpt": "FILL_ME"
+    }
+  },
+  {
+    "id": "radmd",
+    "data": {
+      "start": "https://www1.radmd.com/",
+      "task": "Sign in, start a new imaging authorization request, and fill it for the member {{member_id}} ({{patient_last}}) with the health plan {{payer}}: ordering provider NPI {{provider_npi}}, rendering facility NPI {{facility_npi}}, diagnosis {{icd}}, requested exam {{cpt}}, service date {{service_date}}, contact {{contact_name}} on {{contact_phone}}. Answer the clinical questions from the values given. Take it to the review screen and stop.",
+      "payer": "FILL_ME",
+      "member_id": "FILL_ME",
+      "patient_last": "FILL_ME",
+      "service_date": "FILL_ME",
+      "provider_npi": "FILL_ME",
+      "facility_npi": "FILL_ME",
+      "icd": "FILL_ME",
+      "cpt": "FILL_ME",
+      "contact_name": "FILL_ME",
+      "contact_phone": "FILL_ME"
+    }
+  }
+]

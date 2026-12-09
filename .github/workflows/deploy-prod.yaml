@@ -24,6 +24,7 @@ env:
   REGISTRY: ghcr.io
   IMAGE_SERVER: ghcr.io/oyadotai/oya-browser-server
   IMAGE_BROWSER: ghcr.io/oyadotai/oya-browser
+  IMAGE_PORTAL_MOCKS: ghcr.io/oyadotai/oya-portal-mocks
   NAMESPACE: oya-browser
 
 jobs:
@@ -472,6 +473,32 @@ jobs:
           type=gha,scope=browser-dev
         cache-to: type=gha,mode=max,scope=browser-prod
 
+  build-portal-mocks:
+    # The hosted mock payer portals the admin Demos tab runs against (k8s/overlays/prod/portal-mocks.yaml).
+    name: Build & push mock portals image
+    needs: ci
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+    - uses: actions/checkout@v7
+    - uses: docker/login-action@v4
+      with:
+        registry: ${{ env.REGISTRY }}
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+    - uses: docker/setup-buildx-action@v4
+    - uses: docker/build-push-action@v7
+      with:
+        context: qa/portal-mocks
+        file: qa/portal-mocks/server/Dockerfile
+        push: true
+        tags: |
+          ${{ env.IMAGE_PORTAL_MOCKS }}:${{ github.ref_name }}
+          ${{ env.IMAGE_PORTAL_MOCKS }}:latest
+        platforms: linux/amd64
+
   register-snapshot:
     name: Register Daytona snapshot
     needs: build-browser
@@ -510,10 +537,10 @@ jobs:
       group: deploy-oya-browser
       cancel-in-progress: false
     name: Deploy to GKE (prod)
-    needs: [build-image, build-browser, register-snapshot]
+    needs: [build-image, build-browser, build-portal-mocks, register-snapshot]
     # Desktop failures are ancestors of build-image. Override GitHub's implicit
     # success() check while still requiring both validated production images.
-    if: ${{ !cancelled() && needs['build-image'].result == 'success' && needs['build-browser'].result == 'success' }}
+    if: ${{ !cancelled() && needs['build-image'].result == 'success' && needs['build-browser'].result == 'success' && needs['build-portal-mocks'].result == 'success' }}
     runs-on: ubuntu-24.04
     # A GitHub environment, so a release can wait for a named approver before it
     # touches prod. The approvers are set in the repo's Settings > Environments.
@@ -608,6 +635,10 @@ jobs:
         # This deployment's own license, and the key admins issue licenses with.
         OYA_LICENSE_KEY: ${{ secrets.OYA_LICENSE_KEY }}
         OYA_LICENSE_SIGNING_KEY: ${{ secrets.OYA_LICENSE_SIGNING_KEY }}
+        # The hosted mock portals' own login: the server saves it for a demo run, the mocks check it.
+        DEMO_MOCK_PASSWORD: ${{ secrets.DEMO_MOCK_PASSWORD }}
+        DEMO_AVAILITY_TOTP: ${{ secrets.DEMO_AVAILITY_TOTP }}
+        DEMO_CARELON_TOTP: ${{ secrets.DEMO_CARELON_TOTP }}
       run: |
         # Without it this deployment runs as a self-hosted one: 5 cloud browsers at once, for everyone.
         : "${OYA_LICENSE_KEY:?Missing OYA_LICENSE_KEY deployment secret (the hosted-deployment license)}"
@@ -661,6 +692,18 @@ jobs:
           --from-literal=STRIPE_PRICE_LICENSE_YEAR="${STRIPE_PRICE_LICENSE_YEAR}" \
           --from-literal=OYA_LICENSE_KEY="${OYA_LICENSE_KEY}" \
           --from-literal=OYA_LICENSE_SIGNING_KEY="${OYA_LICENSE_SIGNING_KEY}" \
+          --from-literal=DEMO_MOCK_PASSWORD="${DEMO_MOCK_PASSWORD}" \
+          --from-literal=DEMO_AVAILITY_TOTP="${DEMO_AVAILITY_TOTP}" \
+          --from-literal=DEMO_CARELON_TOTP="${DEMO_CARELON_TOTP}" \
+          -n ${{ env.NAMESPACE }} --dry-run=client -o yaml | kubectl apply -f -
+        # Unset, the hosted mocks would accept the published password and seeds, so the deploy refuses.
+        : "${DEMO_MOCK_PASSWORD:?Set the DEMO_MOCK_PASSWORD secret}"
+        : "${DEMO_AVAILITY_TOTP:?Set the DEMO_AVAILITY_TOTP secret}"
+        : "${DEMO_CARELON_TOTP:?Set the DEMO_CARELON_TOTP secret}"
+        kubectl create secret generic portal-mocks-secrets \
+          --from-literal=MOCK_PASSWORD="${DEMO_MOCK_PASSWORD}" \
+          --from-literal=MOCK_AVAILITY_TOTP="${DEMO_AVAILITY_TOTP}" \
+          --from-literal=MOCK_CARELON_TOTP="${DEMO_CARELON_TOTP}" \
           -n ${{ env.NAMESPACE }} --dry-run=client -o yaml | kubectl apply -f -
 
     - name: Create GHCR pull secret
@@ -703,6 +746,8 @@ jobs:
           -p "{\"spec\":{\"template\":{\"metadata\":{\"annotations\":{\"rollout\":\"$(date +%s)\"}}}}}" || true
         kubectl patch deployment browser -n ${{ env.NAMESPACE }} \
           -p "{\"spec\":{\"template\":{\"metadata\":{\"annotations\":{\"rollout\":\"$(date +%s)\"}}}}}" || true
+        kubectl patch deployment portal-mocks -n ${{ env.NAMESPACE }} \
+          -p "{\"spec\":{\"template\":{\"metadata\":{\"annotations\":{\"rollout\":\"$(date +%s)\"}}}}}" || true
 
     - name: Wait for rollout
       # No `|| true`, a stuck rollout (ImagePullBackOff, unschedulable) must
@@ -710,6 +755,7 @@ jobs:
       run: |
         kubectl rollout status deployment/server -n ${{ env.NAMESPACE }} --timeout=180s
         kubectl rollout status deployment/browser -n ${{ env.NAMESPACE }} --timeout=180s
+        kubectl rollout status deployment/portal-mocks -n ${{ env.NAMESPACE }} --timeout=180s
 
     - name: Diagnose failed rollout
       if: failure()

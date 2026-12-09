@@ -1,0 +1,79 @@
+<h1>Request Authorization</h1>
+<section class="card" data-s="0">
+  <h2>1. Health plan</h2>
+  <label for="HealthPlan">Health plan</label
+  ><select id="HealthPlan">
+    <option value="">-- Select --</option>
+    {{plans}}
+  </select>
+  <p><button class="b" data-go="0">Continue</button></p>
+</section>
+<section class="card hidden" data-s="1">
+  <h2>2. Member</h2>
+  <div class="row">
+    <div><label for="MemberId">Member ID</label><input id="MemberId" /></div>
+    <div><label for="MemberDob">Date of Birth</label><input id="MemberDob" placeholder="MM/DD/YYYY" /></div>
+    <div><label for="MemberLast">Last Name</label><input id="MemberLast" /></div>
+  </div>
+  <p><button class="l" id="FindMember">Search</button></p>
+  <div id="MemberResults"></div>
+  <p><button class="b" data-go="1">Continue</button></p>
+</section>
+<section class="card hidden" data-s="2">
+  <h2>3. Ordering physician</h2>
+  <label for="PhysicianNpi">Physician NPI</label><input id="PhysicianNpi" />
+  <p><button class="l" id="FindPhysician">Search</button></p>
+  <div id="PhysicianResults"></div>
+  <p><button class="b" data-go="2">Continue</button></p>
+</section>
+<section class="card hidden" data-s="3">
+  <h2>4. Exam</h2>
+  <label for="ExamCategory">Exam category</label
+  ><select id="ExamCategory">
+    <option value="">-- Select --</option>
+    {{cats}}
+  </select>
+  <label for="Exam">Exam requested</label
+  ><select id="Exam">
+    <option value="">-- Select a category first --</option>
+    {{exams}}
+  </select>
+  <label for="Icd">Primary diagnosis (ICD-10)</label>
+  <div style="display: flex; gap: 6px; max-width: 420px">
+    <input id="Icd" /><button class="l" id="IcdLookup" type="button">Lookup</button>
+  </div>
+  <div id="IcdText"></div>
+  <p><button class="b" data-go="3">Continue</button></p>
+</section>
+<section class="card hidden" data-s="4">
+  <h2>5. Facility and date</h2>
+  <label for="FacilityNpi">Rendering facility NPI</label><input id="FacilityNpi" /><label for="Dos"
+    >Date of service</label
+  ><input id="Dos" placeholder="MM/DD/YYYY" />
+  <div class="row">
+    <div><label for="ContactName">Contact name</label><input id="ContactName" /></div>
+    <div><label for="ContactPhone">Contact phone</label><input id="ContactPhone" /></div>
+  </div>
+  <p><button class="b" data-go="4">Continue</button></p>
+</section>
+<section class="card hidden" data-s="5">
+  <h2>6. Clinical information</h2>
+  <fieldset>
+    <legend>Has the patient had a prior imaging study of this body part in the last 12 months?</legend>
+    <label><input type="radio" name="prior" value="No" /> No</label
+    ><label><input type="radio" name="prior" value="Yes" /> Yes</label>
+  </fieldset>
+  <fieldset>
+    <legend>Have at least 6 weeks of conservative treatment been completed?</legend>
+    <label><input type="radio" name="conservative" value="Yes" /> Yes</label
+    ><label><input type="radio" name="conservative" value="No" /> No</label>
+  </fieldset>
+  <p><button class="b" data-go="5">Continue</button></p>
+</section>
+<section class="card hidden" data-s="6">
+  <h2>7. Review</h2>
+  <div id="Review"></div>
+  <p><input type="button" class="b" id="SubmitRequest" value="Submit Request" style="width: auto" /></p>
+  <div id="Done"></div>
+</section>
+<div class="err" id="Err" role="alert"></div>

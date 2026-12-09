@@ -1,0 +1,64 @@
+<h1>Request {{esc}}</h1>
+<p><strong>Status:</strong> <span id="status">{{escValue}}</span>{{content}}</p>
+<div class="card">
+  <table>
+    <tr>
+      <th>Patient</th>
+      <td>{{escValueValue}} (Member ID {{escValueValueValue}})</td>
+    </tr>
+    <tr>
+      <th>Health plan</th>
+      <td>{{escValueValueValueValue}}</td>
+    </tr>
+    <tr>
+      <th>Procedure</th>
+      <td>{{escValueValueValueValueValue}} {{escValueValueValueValueValueValue}}</td>
+    </tr>
+    <tr>
+      <th>Diagnosis</th>
+      <td>{{escValueValueValueValueValueValueValue}} {{escValueValueValueValueValueValueValueValue}}</td>
+    </tr>
+    <tr>
+      <th>Ordering provider</th>
+      <td>
+        {{escValueValueValueValueValueValueValueValueValue}} (NPI
+        {{escValueValueValueValueValueValueValueValueValueValue}})
+      </td>
+    </tr>
+    <tr>
+      <th>Servicing facility</th>
+      <td>
+        {{escValueValueValueValueValueValueValueValueValueValueValue}} (NPI
+        {{escValueValueValueValueValueValueValueValueValueValueValueValue}})
+      </td>
+    </tr>
+    <tr>
+      <th>Dates of service</th>
+      <td>
+        {{escValueValueValueValueValueValueValueValueValueValueValueValueValue}} to
+        {{escValueValueValueValueValueValueValueValueValueValueValueValueValueValue}}
+      </td>
+    </tr>
+  </table>
+</div>
+<h2>Status history</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Date</th>
+      <th>Event</th>
+      <th>Detail</th>
+    </tr>
+  </thead>
+  <tbody>
+    {{history}}
+  </tbody>
+</table>
+<h2>Clinical notes</h2>
+<div class="card" id="clinical-notes">
+  {{escValueValueValueValueValueValueValueValueValueValueValueValueValueValueValue}}
+</div>
+<h2>Determination letter</h2>
+<div class="card" id="letter">
+  {{escValueValueValueValueValueValueValueValueValueValueValueValueValueValueValueValue}}
+</div>

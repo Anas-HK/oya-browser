@@ -1,0 +1,26 @@
+<h1>Request an Order</h1>
+<form method="post" action="/Order/New" class="card">
+  <label for="plan">Health plan</label
+  ><select id="plan" name="payer">
+    <option value="">Select</option>
+    {{plans}}
+  </select>
+  <div class="row">
+    <div><label for="member">Member ID</label><input id="member" name="memberId" /></div>
+    <div><label for="dob">Date of birth</label><input id="dob" name="dob" placeholder="MM/DD/YYYY" /></div>
+  </div>
+  <div class="row">
+    <div><label for="npi">Ordering provider NPI</label><input id="npi" name="provider" /></div>
+    <div><label for="fnpi">Servicing facility NPI</label><input id="fnpi" name="facility" /></div>
+  </div>
+  <label for="exam">Procedure</label
+  ><select id="exam" name="cpt">
+    <option value="">Select</option>
+    {{cpts}}
+  </select>
+  <label for="icd">Diagnosis code (ICD-10)</label>
+  <div class="ta"><input id="icd" name="icd" placeholder="e.g. J32.0" /></div>
+  <label for="sdate">Anticipated date of service</label><input id="sdate" name="serviceDate" placeholder="MM/DD/YYYY" />
+  <div class="err" role="alert">{{error}}</div>
+  <p><input type="submit" class="go" value="Continue" style="width: auto" /></p>
+</form>

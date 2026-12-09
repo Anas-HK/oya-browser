@@ -33,6 +33,7 @@ export const TABS = [
   { id: 'self-hosted', label: 'Self-hosted' },
   { id: 'keel', label: 'Keel' },
   { id: 'fleet', label: 'Fleet' },
+  { id: 'demos', label: 'Demos' },
 ] as const;
 /** One tab's id. */
 export type TabId = (typeof TABS)[number]['id'];
@@ -80,3 +81,14 @@ export const TAB_STEP = 1;
 
 /** Decimal positional radix for explicit source money units. */
 export const DECIMAL_RADIX = 10;
+
+/** How often a running demo is checked, in milliseconds. */
+export const DEMO_POLL_MS = 2000;
+/** How often the running demo's elapsed time ticks, in milliseconds. */
+export const DEMO_TICK_MS = 1000;
+/** Milliseconds in a second. */
+export const MS_PER_SECOND = 1000;
+/** Seconds in a minute. */
+export const SECONDS_PER_MINUTE = 60;
+/** Digits in the seconds of an elapsed time: 1:05. */
+export const CLOCK_DIGITS = 2;

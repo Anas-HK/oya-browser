@@ -1,0 +1,37 @@
+[
+  {
+    "id": "stackoverflow",
+    "data": {
+      "start": "https://stackoverflow.com/questions/tagged/playwright?sort=Newest",
+      "task": "Open the first question in the list, note its title and score, then click its first tag to see that tag's page."
+    }
+  },
+  {
+    "id": "amazon",
+    "data": {
+      "start": "https://www.amazon.com/s?k=mechanical+keyboard",
+      "task": "Use the pagination control at the bottom to go to page 2, then page 3, noting the first product title on each page."
+    }
+  },
+  {
+    "id": "ebay",
+    "data": {
+      "start": "https://www.ebay.com/sch/i.html?_nkw=mechanical+keyboard",
+      "task": "Use the pagination control at the bottom to go to page 2, then page 3, noting the first listing title on each page."
+    }
+  },
+  {
+    "id": "airbnb",
+    "data": {
+      "start": "https://www.airbnb.com/s/Lincoln--Nebraska/homes",
+      "task": "Note the first listing's title, then use the pagination control at the bottom to go to the next page and note the first listing there."
+    }
+  },
+  {
+    "id": "reddit",
+    "data": {
+      "start": "https://www.reddit.com/r/programming/comments/1wlnfhn/",
+      "task": "On this post's page, note its title and score, then open the subreddit r/programming from the link at the top of the post, and note the subreddit's description."
+    }
+  }
+]

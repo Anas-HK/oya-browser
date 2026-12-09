@@ -1,0 +1,72 @@
+[
+  {
+    "id": "wikipedia",
+    "data": {
+      "start": "https://en.wikipedia.org/wiki/Prior_authorization",
+      "task": "Follow the article link to Utilization management, then from there follow the link to Managed care. Note each article's title."
+    }
+  },
+  {
+    "id": "hackernews",
+    "data": {
+      "start": "https://news.ycombinator.com/newest",
+      "task": "Open the comments page of the first story, note its title and comment count, then use the 'Hacker News' logo link to return to the front page."
+    }
+  },
+  {
+    "id": "github",
+    "data": {
+      "start": "https://github.com/nodejs/node",
+      "task": "Open the Issues tab, then open the Pull requests tab, noting how many are open on each."
+    }
+  },
+  {
+    "id": "stackoverflow",
+    "data": {
+      "start": "https://stackoverflow.com/questions/tagged/playwright?sort=Newest",
+      "task": "Open the first question in the list, note its title and score, then click its first tag to see that tag's page."
+    }
+  },
+  {
+    "id": "mdn",
+    "data": {
+      "start": "https://developer.mozilla.org/en-US/docs/Web/API/Element",
+      "task": "Follow the link to the Node interface, then from there follow the link to EventTarget. Note each page's heading."
+    }
+  },
+  {
+    "id": "linkedin",
+    "data": {
+      "start": "https://www.linkedin.com/search/results/people/?keywords=data%20engineer",
+      "task": "Scroll to the bottom and click Next to go through 3 more result pages, noting how many result cards each page shows."
+    }
+  },
+  {
+    "id": "amazon",
+    "data": {
+      "start": "https://www.amazon.com/s?k=mechanical+keyboard",
+      "task": "Use the pagination control at the bottom to go to page 2, then page 3, noting the first product title on each page."
+    }
+  },
+  {
+    "id": "ebay",
+    "data": {
+      "start": "https://www.ebay.com/sch/i.html?_nkw=mechanical+keyboard",
+      "task": "Use the pagination control at the bottom to go to page 2, then page 3, noting the first listing title on each page."
+    }
+  },
+  {
+    "id": "airbnb",
+    "data": {
+      "start": "https://www.airbnb.com/s/Lincoln--Nebraska/homes",
+      "task": "Note the first listing's title, then use the pagination control at the bottom to go to the next page and note the first listing there."
+    }
+  },
+  {
+    "id": "reddit",
+    "data": {
+      "start": "https://www.reddit.com/r/programming/comments/1wlnfhn/",
+      "task": "On this post's page, note its title and score, then open the subreddit r/programming from the link at the top of the post, and note the subreddit's description."
+    }
+  }
+]

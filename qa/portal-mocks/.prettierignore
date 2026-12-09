@@ -1,0 +1,7 @@
+node_modules
+dist
+test-results
+package-lock.json
+server/public/assets
+server/tests/references
+.demo-logs

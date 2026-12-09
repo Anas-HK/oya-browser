@@ -1,0 +1,11 @@
+node_modules/
+.env
+.env.*
+!.env.example
+dist/
+coverage/
+test-results/
+*.log
+.demo-logs/
+client/.run.lock
+.oya-cp-demo-version

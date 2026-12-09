@@ -1,0 +1,34 @@
+# What a harness writes when it runs stays on disk and out of git: screenshots,
+# traces, logs and result dumps are large, reproducible, and can hold page
+# content from the sites under test. The harnesses themselves are tracked.
+
+# Installs
+node_modules/
+.venv*/
+__pycache__/
+*.pyc
+
+# Run output
+runs/
+results*/
+out/
+*.log
+*.jpg
+*.png
+*.webm
+*.har
+*.trace
+
+# Bundles and images
+*.zip
+*.tar
+*.tgz
+
+# Local config and secrets
+.env
+.env.*
+!.env.example
+results*.json
+
+# A case names a patient; the real one stays on this machine. See cases.example.json.
+availity-preauth/cases.json

@@ -184,6 +184,22 @@ export const adminRevenue = (token: string) =>
 export const adminKeel = (token: string) =>
   account('/admin/keel', 'Could not load Keel usage', { headers: authHeaders(token) });
 
+/** The demos and the admin's own connected desktop browsers. Admins only. */
+export const adminDemos = (token: string) =>
+  account('/admin/demos', 'Could not load demos', { headers: authHeaders(token) });
+
+/** Starts a demo in a new tab of the admin's desktop browser; the server builds the prompt. Admins only. */
+export const adminStartDemo = (token: string, demo: string, browserId: string) =>
+  account(`/admin/demos/${encodeURIComponent(demo)}/runs`, 'Could not start the demo', {
+    method: 'POST',
+    headers: authHeaders(token),
+    body: JSON.stringify({ browserId }),
+  });
+
+/** A demo run this admin started. Admins only. */
+export const adminDemoRun = (token: string, runId: string) =>
+  account(`/admin/demos/runs/${encodeURIComponent(runId)}`, 'Could not read the run', { headers: authHeaders(token) });
+
 /** Every self-hosted license issued. Admins only. */
 export const adminLicenses = (token: string) =>
   account('/admin/licenses', 'Could not load licenses', { headers: authHeaders(token) });

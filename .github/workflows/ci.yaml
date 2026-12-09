@@ -197,6 +197,20 @@ jobs:
           # Codecov refuses tokenless uploads from pushes and tags; those log in by OIDC.
           use_oidc: ${{ github.event_name != 'pull_request' }}
 
+  portal-mocks:
+    # The mock payer portals are hosted for the admin Demos tab, so their checks gate a release like any other part.
+    name: Mock portals checks
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: qa/portal-mocks/package-lock.json
+      - run: npm ci --prefix qa/portal-mocks
+      - run: npm run check --prefix qa/portal-mocks
+
   typecheck:
     name: Typecheck server, SDK and CLI
     runs-on: ubuntu-24.04

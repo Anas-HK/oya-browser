@@ -1,0 +1,144 @@
+# The hosted mock payer portals the admin page's Demos tab runs against (qa/portal-mocks/server).
+# MOCK_HOSTED=1 turns off their test endpoints (all but RadMD's outbox, where its emailed code is read) and the
+# launcher, and marks every page noindex.
+# One replica, no autoscaling: sessions and submitted requests live in memory.
+# Rollback: delete these objects and the three DNS records. Nothing stored changes.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: portal-mocks
+  namespace: oya-browser
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: portal-mocks
+  template:
+    metadata:
+      labels:
+        app: portal-mocks
+    spec:
+      imagePullSecrets:
+      - name: ghcr-oyadotai
+      securityContext:
+        runAsNonRoot: true
+        # The image's USER is the name `node`; the kubelet needs its number to prove it is not root.
+        runAsUser: 1000
+      containers:
+      - name: portal-mocks
+        image: ghcr.io/oyadotai/oya-portal-mocks:latest
+        ports:
+        - containerPort: 4400
+        env:
+        - name: MOCK_HOSTED
+          value: "1"
+        - name: AVAILITY_MOCK_URL
+          value: https://availity-mock.oyabrowser.com
+        - name: CARELON_MOCK_URL
+          value: https://carelon-mock.oyabrowser.com
+        - name: RADMD_MOCK_URL
+          value: https://radmd-mock.oyabrowser.com
+        - name: MOCK_EMAIL_PROVIDER
+          value: local
+        - name: MOCK_SMS_PROVIDER
+          value: local
+        envFrom:
+        - secretRef:
+            name: portal-mocks-secrets
+        readinessProbe:
+          httpGet:
+            path: /mock/health
+            port: 4400
+          periodSeconds: 10
+        livenessProbe:
+          httpGet:
+            path: /mock/health
+            port: 4400
+          periodSeconds: 30
+        resources:
+          requests:
+            cpu: 50m
+            memory: 96Mi
+          limits:
+            memory: 256Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: ["ALL"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: portal-mocks
+  namespace: oya-browser
+spec:
+  selector:
+    app: portal-mocks
+  ports:
+  - port: 4400
+    targetPort: 4400
+---
+# Its own ingress: none of the API's CORS or sticky-session settings apply to these pages.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: portal-mocks
+  namespace: oya-browser
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/proxy-body-size: "10m"
+spec:
+  ingressClassName: nginx
+  tls:
+  - hosts:
+    - availity-mock.oyabrowser.com
+    - carelon-mock.oyabrowser.com
+    - radmd-mock.oyabrowser.com
+    secretName: portal-mocks-cert
+  rules:
+  - host: availity-mock.oyabrowser.com
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: portal-mocks
+            port:
+              number: 4400
+  - host: carelon-mock.oyabrowser.com
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: portal-mocks
+            port:
+              number: 4400
+  - host: radmd-mock.oyabrowser.com
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: portal-mocks
+            port:
+              number: 4400
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: portal-mocks-cert
+  namespace: oya-browser
+spec:
+  secretName: portal-mocks-cert
+  issuerRef:
+    name: letsencrypt-prod
+    kind: ClusterIssuer
+  dnsNames:
+  - availity-mock.oyabrowser.com
+  - carelon-mock.oyabrowser.com
+  - radmd-mock.oyabrowser.com

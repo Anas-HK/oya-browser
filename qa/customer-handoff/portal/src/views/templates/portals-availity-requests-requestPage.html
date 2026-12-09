@@ -1,0 +1,111 @@
+{{header}}
+<div class="wrap">
+  <h1>Authorization Request</h1>
+  <div class="steps">{{content}}</div>
+  <section class="card" data-panel="0">
+    <h2>Select a payer</h2>
+    <label for="organization">Organization</label
+    ><select id="organization">
+      <option value="">Select an organization</option>
+      {{orgs}}
+    </select>
+    <label for="payer">Payer</label
+    ><select id="payer">
+      <option value="">Select a payer</option>
+      {{payers}}
+    </select>
+    <label for="requestType">Request type</label
+    ><select id="requestType">
+      <option value="">Select</option>
+      <option>Outpatient Authorization</option>
+      <option>Inpatient Authorization</option>
+      <option>Referral</option>
+    </select>
+    <div class="err" id="e0"></div>
+    <p><button class="pri" data-next>Next</button></p>
+  </section>
+  <section class="card hidden" data-panel="1">
+    <h2>Patient</h2>
+    <div class="row">
+      <div><label for="memberId">Member ID</label><input id="memberId" /></div>
+      <div><label for="dob">Date of Birth</label><input id="dob" placeholder="MM/DD/YYYY" /></div>
+    </div>
+    <div class="row">
+      <div><label for="firstName">First Name</label><input id="firstName" /></div>
+      <div><label for="lastName">Last Name</label><input id="lastName" /></div>
+    </div>
+    <p>
+      <button class="sec" id="search">Search</button>
+      <span id="searching" class="spin hidden">Searching eligibility...</span>
+    </p>
+    <div id="draft" class="card hidden" role="alert">
+      <strong>An in-progress request was found for this patient.</strong>
+      <p>
+        <button class="sec" id="resume">Resume request</button>
+        <button class="pri" id="fresh">Start a new request</button>
+      </p>
+    </div>
+    <div id="results"></div>
+    <div class="err" id="e1"></div>
+    <p><button class="pri" data-next>Next</button></p>
+  </section>
+  <section class="card hidden" data-panel="2">
+    <h2>Provider &amp; service</h2>
+    <label for="provider">Ordering provider</label>
+    <div class="ta"><input id="provider" placeholder="Search by NPI or name" /></div>
+    <div id="providerNet"></div>
+    <label for="facility">Health system / facility</label>
+    <div class="ta"><input id="facility" placeholder="Search by NPI or name" /></div>
+    <div id="facilityNet"></div>
+    <label for="facilityNpi">Site of service NPI</label><input id="facilityNpi" maxlength="10" />
+    <div id="npiCheck"></div>
+    <label for="pos">Place of service</label
+    ><select id="pos">
+      <option value="">Select</option>
+      <option value="22">22 - Outpatient hospital</option>
+      <option value="11">11 - Office</option>
+      <option value="49">49 - Independent clinic / imaging center</option>
+    </select>
+    <label for="serviceDate">Service date</label><input id="serviceDate" placeholder="MM/DD/YYYY" />
+    <div class="err" id="e2"></div>
+    <p><button class="pri" data-next>Next</button></p>
+  </section>
+  <section class="card hidden" data-panel="3">
+    <h2>Codes</h2>
+    <label for="cpt">Procedure code</label>
+    <div class="ta"><input id="cpt" placeholder="Search CPT code or description" /></div>
+    <div id="category" class="hidden" role="group" aria-label="Service category">
+      <p>Select the service category for this procedure:</p>
+      <button class="sec" data-cat="Diagnostic Imaging">Diagnostic Imaging</button>
+      <button class="sec" data-cat="Radiation Therapy">Radiation Therapy</button>
+      <button class="sec" data-cat="Other">Other</button>
+      <p id="catChosen" class="ok"></p>
+    </div>
+    <label for="quantity">Quantity (units)</label><input id="quantity" value="1" style="max-width: 120px" />
+    <label for="icd">Diagnosis (ICD-10)</label>
+    <div class="ta"><input id="icd" placeholder="Search ICD-10 code or description" /></div>
+    <div class="err" id="e3"></div>
+    <p><button class="pri" data-next>Next</button></p>
+  </section>
+  <section class="card hidden" data-panel="4">
+    <h2>Contact information</h2>
+    <div class="row">
+      <div><label for="contactName">Contact name</label><input id="contactName" /></div>
+      <div><label for="contactPhone">Phone</label><input id="contactPhone" placeholder="555-555-5555" /></div>
+    </div>
+    <div class="row">
+      <div><label for="contactFax">Fax</label><input id="contactFax" /></div>
+      <div><label for="contactEmail">Email</label><input id="contactEmail" type="email" /></div>
+    </div>
+    <div class="err" id="e4"></div>
+    <p><button class="pri" data-next>Review</button></p>
+  </section>
+  <section class="card hidden" data-panel="5">
+    <h2>Review request</h2>
+    <div id="review"></div>
+    <div id="dup" class="card hidden" role="alert"></div>
+    <div id="routing"></div>
+    <div class="err" id="e5"></div>
+    <p><button class="sec" id="back">Back</button> <button class="pri" id="submit">Submit</button></p>
+  </section>
+</div>

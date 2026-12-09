@@ -7,6 +7,7 @@ resources:
 - ../../base
 - ingress.yaml
 - cert.yaml
+- portal-mocks.yaml
 
 replicas:
 - name: browser
@@ -16,6 +17,8 @@ images:
 - name: ghcr.io/oyadotai/oya-browser-server
   newTag: latest
 - name: ghcr.io/oyadotai/oya-browser
+  newTag: latest
+- name: ghcr.io/oyadotai/oya-portal-mocks
   newTag: latest
 
 labels:
@@ -39,3 +42,10 @@ patches:
             env:
             - name: OYA_PUBLIC_WS_URL
               value: wss://oyabrowser.com/ws
+            # Where the admin page's Demos run (portal-mocks.yaml).
+            - name: AVAILITY_MOCK_URL
+              value: https://availity-mock.oyabrowser.com
+            - name: CARELON_MOCK_URL
+              value: https://carelon-mock.oyabrowser.com
+            - name: RADMD_MOCK_URL
+              value: https://radmd-mock.oyabrowser.com

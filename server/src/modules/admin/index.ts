@@ -6,4 +6,4 @@ export { router, transferRoutes as adminTransferRoutes } from './routes.ts';
 export { countDownload, drainDownloads } from './download-counter.ts';
 export { recordPing, type Ping } from './repository.ts';
 export { isRevoked } from './service.ts';
-export { isAdmin } from './access.ts';
+export { isAdmin, adminOnly } from './access.ts';

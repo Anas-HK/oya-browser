@@ -1,0 +1,89 @@
+[
+  {
+    "id": "dropdown",
+    "data": {
+      "start": "https://the-internet.herokuapp.com/dropdown",
+      "task": "Using the dropdown, choose Option 2, then choose Option 1, saying which option is selected after each choice."
+    }
+  },
+  {
+    "id": "checkboxes",
+    "data": {
+      "start": "https://the-internet.herokuapp.com/checkboxes",
+      "task": "Tick the first checkbox and untick the second one, then say which of the two is ticked. Neither box has a label, an id or a name."
+    }
+  },
+  {
+    "id": "add-remove",
+    "data": {
+      "start": "https://the-internet.herokuapp.com/add_remove_elements/",
+      "task": "Click Add Element three times, then delete the middle one of the three Delete buttons, and say how many Delete buttons are left."
+    }
+  },
+  {
+    "id": "dynamic-loading",
+    "data": {
+      "start": "https://the-internet.herokuapp.com/dynamic_loading/2",
+      "task": "Click Start and wait for the text that appears afterwards, then say what it says."
+    }
+  },
+  {
+    "id": "key-presses",
+    "data": {
+      "start": "https://the-internet.herokuapp.com/key_presses",
+      "task": "Click the input, press the Left arrow key, then press Enter, saying which key the page reports after each press."
+    }
+  },
+  {
+    "id": "sortable-table",
+    "data": {
+      "start": "https://the-internet.herokuapp.com/tables",
+      "task": "In the first table, sort by the Last Name column and then by the Due column, saying the top row's last name after each sort."
+    }
+  },
+  {
+    "id": "iframe-editor",
+    "data": {
+      "start": "https://the-internet.herokuapp.com/iframe",
+      "task": "Type the words {{note}} into the editor, which lives inside an iframe, then say what the editor now shows.",
+      "note": "prior authorization"
+    }
+  },
+  {
+    "id": "shadow-dom",
+    "data": {
+      "start": "https://the-internet.herokuapp.com/shadowdom",
+      "task": "Read the list items inside the shadow root and say what they say."
+    }
+  },
+  {
+    "id": "login-form",
+    "data": {
+      "start": "https://the-internet.herokuapp.com/login",
+      "task": "Sign in with the username {{username}} and the password {{password}}, then say what the page says once you are in.",
+      "username": "tomsmith"
+    },
+    "secrets": {
+      "password": "SuperSecretPassword!"
+    }
+  },
+  {
+    "id": "saucedemo-cart",
+    "data": {
+      "start": "https://www.saucedemo.com/",
+      "task": "Sign in with the username {{username}} and the password {{password}}, sort the products by Price (low to high) with the sort dropdown, add the first product to the cart, then open the cart and say what is in it.",
+      "username": "standard_user"
+    },
+    "secrets": {
+      "password": "secret_sauce"
+    }
+  },
+  {
+    "id": "js-dialogs",
+    "data": {
+      "start": "https://the-internet.herokuapp.com/javascript_alerts",
+      "task": "Click 'Click for JS Confirm' and accept it, then click 'Click for JS Prompt' and answer it with {{note}}, saying what the result text says after each.",
+      "note": "prior auth"
+    }
+  }
+]

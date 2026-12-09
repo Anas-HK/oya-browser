@@ -15,7 +15,6 @@ server/downloads/*
 !server/downloads/.gitkeep
 .test-e2e-tmp/*
 server/ui-static/
-qa/
 # CLI link state: project ref and pooler URL, not for a public repo.
 # Unanchored so it catches server/supabase/.temp/ too — the root-anchored
 # pattern is how those got committed in the first place.

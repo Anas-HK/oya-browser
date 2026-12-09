@@ -1,0 +1,9 @@
+**/node_modules
+**/.env
+**/.env.*
+dist
+**/test-results
+.git
+.vscode
+server/tests
+*.log

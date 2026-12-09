@@ -1,0 +1,8 @@
+node_modules
+coverage
+test-results
+public/assets
+tests/references
+package-lock.json
+npm-shrinkwrap.json
+dist

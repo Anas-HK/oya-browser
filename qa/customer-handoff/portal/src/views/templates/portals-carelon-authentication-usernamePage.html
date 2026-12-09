@@ -1,0 +1,51 @@
+<div class="banner">
+  The Provider Portal application will be unavailable on Saturday for special maintenance activities. During system
+  maintenance, if you have an urgent request, please call the number of the health plan on the back of the member ID
+  card.
+</div>
+<div class="wordmark"><img src="/mock/assets/carelon.png" alt="carelon" /></div>
+<form class="panel card" method="post" action="/">
+  <h1>User Confirmation</h1>
+  <label class="cap" for="asPrimary_ctl00_txtLoginId">USERNAME</label
+  ><input
+    id="asPrimary_ctl00_txtLoginId"
+    name="asPrimary$ctl00$txtLoginId"
+    placeholder="Username"
+    autocomplete="username"
+  />
+  <p class="remember">
+    <label style="display: inline; font-weight: 400"
+      ><input
+        type="checkbox"
+        name="asPrimary$ctl00$chkRememberMe"
+        id="asPrimary_ctl00_chkRememberMe"
+        style="width: auto"
+      />
+      Remember Me</label
+    >
+  </p>
+  <div class="err" role="alert">{{esc}}</div>
+  <div class="row2">
+    <input
+      type="submit"
+      class="go app-button-green"
+      id="asPrimary_ctl00_btnLookup"
+      name="asPrimary$ctl00$btnLookup"
+      value="Next"
+    /><span
+      >Don't have an account?
+      <input
+        type="button"
+        class="plain app-button-gray"
+        id="asPrimary_ctl00_cmdRegister"
+        name="asPrimary$ctl00$cmdRegister"
+        value="Register"
+    /></span>
+  </div>
+  <p><a id="asPrimary_ctl00_cmdForgotPassword" href="/mock/help">Can't access your account?</a></p>
+</form>
+<div class="verline"><span>{{VERSION}}</span><span>System Requirements</span></div>
+<div class="support">
+  <p>Scheduled maintenance information — MOCKED environment.</p>
+  <p>For assistance with this local fixture, see qa/portal-mocks/README.md.</p>
+</div>

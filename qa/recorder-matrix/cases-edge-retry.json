@@ -1,0 +1,23 @@
+[
+  {
+    "id": "dynamic-loading",
+    "data": {
+      "start": "https://the-internet.herokuapp.com/dynamic_loading/2",
+      "task": "Click Start and wait for the text that appears afterwards, then say what it says."
+    }
+  },
+  {
+    "id": "key-presses",
+    "data": {
+      "start": "https://the-internet.herokuapp.com/key_presses",
+      "task": "Click the input, press the Left arrow key, then press Enter, saying which key the page reports after each press."
+    }
+  },
+  {
+    "id": "sortable-table",
+    "data": {
+      "start": "https://the-internet.herokuapp.com/tables",
+      "task": "In the first table, sort by the Last Name column and then by the Due column, saying the top row's last name after each sort."
+    }
+  }
+]

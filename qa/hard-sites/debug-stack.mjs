@@ -1,0 +1,13 @@
+import { mkdtemp } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { launchApp } from './lib.mjs';
+import { startServer, stopServer, rest, PORT, KEY } from './stack.mjs';
+const server = await startServer(await mkdtemp(join(tmpdir(), 'oya-e2e-data-')));
+const { app, shell } = await launchApp({ env: { OYA_SERVER_URL: `ws://127.0.0.1:${PORT}/ws`, OYA_API_KEY: KEY, OYA_AUTO_CONNECT: 'true' } });
+await new Promise((r) => setTimeout(r, 6000));
+console.log('browsers:', JSON.stringify(await rest('/browsers')).slice(0, 400));
+console.log('conn label:', await shell.evaluate(() => document.getElementById('conn-label')?.textContent));
+console.log(server.log.join('').split('\n').filter((l) => /ws|auth|error|browser/i.test(l)).slice(-12).join('\n'));
+await shell.screenshot({ path: 'results-probe/stack.png' });
+await app.close(); await stopServer(server);

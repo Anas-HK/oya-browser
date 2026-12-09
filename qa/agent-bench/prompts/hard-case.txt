@@ -1,0 +1,5 @@
+On zillow.com, find the three cheapest condos for sale in Austin, Texas with at least 2 bedrooms and a price under $400,000.
+
+Use Zillow's own search and filters rather than reading page after page: search Austin TX, set the listing type to for sale, set the price ceiling, set bedrooms to 2 or more, and sort by price from lowest.
+
+Finish with a DONE: report listing the three, cheapest first, each with its price exactly as Zillow writes it, its street address, its bedroom and bathroom count, and its square footage.

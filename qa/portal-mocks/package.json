@@ -1,0 +1,74 @@
+{
+  "name": "oya-cp-demo",
+  "version": "0.6.0",
+  "description": "Mock prior-authorization portals (Availity, Carelon, RadMD) driven by the Oya Browser SDK. Run: npx oya-cp-demo",
+  "type": "module",
+  "bin": {
+    "oya-cp-demo": "bin/oya-cp-demo.js"
+  },
+  "files": [
+    "bin/",
+    "scripts/",
+    "client/*.ts",
+    "client/prompt.txt",
+    "client/package.json",
+    "client/tsconfig.json",
+    "client/.env.example",
+    "client/files/",
+    "server/src/",
+    "server/public/",
+    "server/tests/",
+    "server/Dockerfile",
+    "server/package.json",
+    "server/tsconfig.json",
+    "server/.env.example",
+    "server/ARCHITECTURE.md",
+    "compose.yaml",
+    "tsconfig.base.json",
+    "eslint.config.js",
+    ".nvmrc",
+    ".editorconfig",
+    ".prettierrc.json",
+    ".prettierignore",
+    ".dockerignore"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "workspaces": [
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "start": "docker compose up -d --build --wait",
+    "stop": "docker compose down",
+    "dev": "npm run dev -w server",
+    "versions": "npm run versions -w client",
+    "setup": "npm run setup -w client",
+    "prompt": "npm run prompt -w client --",
+    "replay": "npm run replay -w client --",
+    "desktop": "OYA_DESKTOP=1 npm run prompt -w client --",
+    "clean": "npm run clean -w client",
+    "demo": "bash scripts/demo.sh",
+    "demo:availity": "bash scripts/demo-availity.sh",
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm test",
+    "typecheck": "tsc -p server && tsc -p client",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "npm test -w server",
+    "test:browser": "npm run test:browser -w server",
+    "package": "sh scripts/package.sh"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "26.6.3",
+    "eslint": "10.11.0",
+    "prettier": "3.9.9",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.70.1"
+  },
+  "dependencies": {
+    "@oya-ai/browser": "^1.0.210"
+  }
+}

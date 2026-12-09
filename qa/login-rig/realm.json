@@ -1,0 +1,79 @@
+{
+  "realm": "oya-test",
+  "enabled": true,
+  "loginWithEmailAllowed": true,
+  "bruteForceProtected": true,
+  "permanentLockout": true,
+  "failureFactor": 2,
+  "smtpServer": {
+    "host": "mailpit",
+    "port": "1025",
+    "from": "portal@oya-test.local",
+    "fromDisplayName": "Oya Test Portal",
+    "auth": "false",
+    "ssl": "false",
+    "starttls": "false"
+  },
+  "otpPolicyType": "totp",
+  "otpPolicyAlgorithm": "HmacSHA1",
+  "otpPolicyDigits": 6,
+  "otpPolicyPeriod": 30,
+  "otpPolicyLookAheadWindow": 1,
+  "users": [
+    {
+      "username": "alice",
+      "email": "alice@oya-test.local",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Alice",
+      "lastName": "Tester",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "hunter2-secret",
+          "temporary": false
+        },
+        {
+          "type": "otp",
+          "userLabel": "oya-test-seed",
+          "secretData": "{\"value\":\"12345678901234567890\"}",
+          "credentialData": "{\"subType\":\"totp\",\"digits\":6,\"counter\":0,\"period\":30,\"algorithm\":\"HmacSHA1\"}"
+        }
+      ]
+    },
+    {
+      "username": "bob",
+      "email": "bob@oya-test.local",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Bob",
+      "lastName": "Lockout",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "hunter2-secret",
+          "temporary": false
+        }
+      ]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "portal",
+      "name": "Oya test portal",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "http://127.0.0.1:8080/realms/oya-test/*"
+      ],
+      "webOrigins": [
+        "+"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": ""
+      }
+    }
+  ]
+}

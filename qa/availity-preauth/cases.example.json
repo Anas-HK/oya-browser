@@ -1,0 +1,25 @@
+[
+  {
+    "id": "PA-001",
+    "data": {
+      "payer": "FILL_ME",
+      "patient_first": "FILL_ME",
+      "patient_last": "FILL_ME",
+      "patient_dob": "FILL_ME",
+      "member_id": "FILL_ME",
+      "provider_npi": "FILL_ME",
+      "provider_name": "FILL_ME",
+      "facility": "FILL_ME",
+      "facility_npi": "FILL_ME",
+      "service_date": "FILL_ME",
+      "cpt": "FILL_ME",
+      "icd": "FILL_ME",
+      "contact_name": "FILL_ME",
+      "contact_phone": "FILL_ME",
+      "contact_fax": "FILL_ME",
+      "contact_email": "FILL_ME",
+      "clinicals": "https://mag.wcoomd.org/uploads/2018/05/blank.pdf",
+      "submission_instruction": "When you get to the end, make sure you fully review, then STOP at the final review screen and report what the submit button says. Do not click Submit."
+    }
+  }
+]
