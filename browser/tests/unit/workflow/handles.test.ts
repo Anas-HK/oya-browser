@@ -78,6 +78,12 @@ describe('withoutLiveCount', () => {
     assert.equal(withoutLiveCount('Page 2'), 'Page 2');
     assert.equal(withoutLiveCount('Top 10 lists'), 'Top 10 lists');
   });
+
+  it('returns a name longer than any real label as written, without cleaning it', () => {
+    // A hostile page's aria-label: the regexes are quadratic on whitespace, so this is never fed to them.
+    const huge = `Home, 1 new notification${' '.repeat(100_000)}x`;
+    assert.equal(withoutLiveCount(huge), huge);
+  });
 });
 
 describe('a link target across two visits', () => {

@@ -241,7 +241,7 @@ function clearSecrets(deps: PersonaDeps, id: string) {
   // clearAll, not clear: a persona may hold a factor and a credential per
   // portal, and leaving those behind would outlive the identity they belong to.
   const cleared = [deps.mfa.clearAll(id), deps.credentials.clearAll(id)];
-  Promise.all(cleared).catch((e) => console.error(`[personas] clearing ${id}'s secrets failed:`, e.message));
+  Promise.all(cleared).catch((e) => console.error('[personas]', `clearing ${id}'s secrets failed:`, e.message));
 }
 
 /** Owns every persona in memory, enforces per-persona concurrency, and saves changes on a timer. */

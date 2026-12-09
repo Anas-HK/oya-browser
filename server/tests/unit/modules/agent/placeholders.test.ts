@@ -61,6 +61,15 @@ describe('fill', () => {
     );
   });
 
+  it('fills brace-heavy text in linear time, so step text or model output cannot stall the server', () => {
+    // 240 KB of this took 8.5 s when a filter argument could run over `{{`.
+    const text = `{{{{0|${'0:{{{{0|'.repeat(30_000)}`;
+    const started = performance.now();
+    assert.equal(fill(text, { 0: 'x' }), text);
+    assert.ok(performance.now() - started < 1000, 'filled in under a second');
+    assert.equal(fill('{{d|date:MM/DD}} {{n|first}}', { d: '2026-12-09', n: 'Ada Lovelace' }), '12/09 Ada');
+  });
+
   it('leaves unknown keys and unknown filters as typed', () => {
     assert.equal(fill('{{missing}} {{x|nope}}', { x: 'v' }), '{{missing}} v');
   });

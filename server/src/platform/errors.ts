@@ -108,7 +108,7 @@ function answerForUnexpected(err: unknown, req: Asked): Answer {
   const ref = randomUUID().replace(/-/g, '').slice(0, REF_CHARS);
   const stack = err instanceof Error ? err.stack || err.message : String(err);
   // The path only: a query string can carry a key or a ticket, and a log is not where those belong.
-  console.error(`[api] 500 ref=${ref} ${req.method} ${String(req.originalUrl).split('?')[0]}`, stack);
+  console.error('[api]', `500 ref=${ref} ${req.method} ${String(req.originalUrl).split('?')[0]}`, stack);
   report(ref, req, err);
   return { status: Status.INTERNAL, body: { error: unexpected(ref), code: 'internal_error', ref } };
 }

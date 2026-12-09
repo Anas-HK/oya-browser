@@ -15,6 +15,8 @@ export default tseslint.config(
   {
     ignores: [
       '**/node_modules',
+      // A Python virtualenv (packages/python's gate makes one) holds third-party JavaScript.
+      '**/.venv',
       '**/dist',
       '**/coverage',
       '.claude/skills/**',

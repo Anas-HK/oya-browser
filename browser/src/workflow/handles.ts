@@ -12,6 +12,7 @@
  * Playwright locator, or as a predicate over the analyzer's elements.
  */
 import type { ElementFacts } from './types.ts';
+import { MAX_LIVE_COUNT_NAME_CHARS } from './constants.ts';
 
 /**
  * Ids a framework makes up per render, which look like handles and are not:
@@ -36,14 +37,20 @@ export function stableId(domId: unknown): boolean {
  */
 export const LIVE_COUNT = /,?\s*\d+\+?\s+(new|unread)\b[^,]*|\s*\(\d+\+?\)\s*$/gi;
 
-/** The name without its live count, or the name itself when that leaves nothing. */
+/**
+ * The name without its live count, or the name itself when that leaves nothing. A name
+ * longer than any real label is returned as written: a hostile page could otherwise stall
+ * the recorder with a huge aria-label, since the regexes below are quadratic on whitespace.
+ */
 export function withoutLiveCount(name: unknown): string {
-  const cleaned = String(name ?? '')
+  const raw = String(name ?? '');
+  if (raw.length > MAX_LIVE_COUNT_NAME_CHARS) return raw;
+  const cleaned = raw
     .replace(LIVE_COUNT, '')
     .replace(/\s+/g, ' ')
     .replace(/[,\s]+$/, '')
     .trim();
-  return cleaned || String(name ?? '');
+  return cleaned || raw;
 }
 
 /**

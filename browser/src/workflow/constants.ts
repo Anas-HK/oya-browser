@@ -32,3 +32,10 @@ export const STEP = {
   // The pause between keys typed into a search box with suggestions, as a person types.
   TYPE_DELAY_MS: 40,
 } as const;
+
+/**
+ * The longest accessible name the live-count cleanup reads. Real labels are short; a page
+ * can set a huge aria-label, and the cleanup's regexes take quadratic time on long runs of
+ * whitespace, so a longer name is kept exactly as written rather than cleaned.
+ */
+export const MAX_LIVE_COUNT_NAME_CHARS = 512;

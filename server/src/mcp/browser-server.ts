@@ -48,7 +48,7 @@ async function serveBrowser(browserId, share, req, res) {
   try {
     await serve(createMcpServer(browserId, share), req, res);
   } catch (err) {
-    console.error(`[mcp] Request error for browser ${browserId}:`, err.message);
+    console.error('[mcp]', `Request error for browser ${browserId}:`, err.message);
     answerFailure(res, err);
   }
 }

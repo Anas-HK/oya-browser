@@ -224,13 +224,20 @@ function savedKeyFor(saved: SavedConfig, address: string): string | undefined {
   return undefined;
 }
 
+/** The text without trailing slashes, in linear time: `/\/+$/` is quadratic on a long run of slashes. */
+function withoutTrailingSlashes(text: string): string {
+  let end = text.length;
+  while (end > 0 && text[end - 1] === '/') end--;
+  return text.slice(0, end);
+}
+
 /** A deployment's address in one spelling: scheme and host lowercased, default port and trailing slashes dropped. */
 function deploymentOf(url: string): string {
   try {
     const { origin, pathname } = new URL(String(url).trim());
-    return `${origin}${pathname.replace(/\/+$/, '')}`;
+    return `${origin}${withoutTrailingSlashes(pathname)}`;
   } catch {
-    return String(url).trim().replace(/\/+$/, '');
+    return withoutTrailingSlashes(String(url).trim());
   }
 }
 
@@ -276,7 +283,7 @@ const LOCAL_HOST = /^(localhost|127\.)/i;
 
 /** The address without a trailing slash, refused before any call when it has no http(s) scheme. */
 function webAddress({ value, from }: Sourced): string {
-  const url = value!.trim().replace(/\/+$/, '');
+  const url = withoutTrailingSlashes(value!.trim());
   if (/^https?:\/\//i.test(url)) return url;
   const name = from.startsWith('the ') ? 'baseUrl' : from === 'OYA_BASE_URL' ? from : `baseUrl in ${from}`;
   const suggestion = suggestionFor(url);

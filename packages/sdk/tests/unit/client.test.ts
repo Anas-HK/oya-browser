@@ -132,6 +132,17 @@ describe('Oya construction', () => {
     assert.deepEqual(seen, ['https://env.test/api/browsers Bearer k-env']);
   });
 
+  it('trims a base URL ending in a long run of slashes in linear time', async () => {
+    process.env.OYA_API_KEY = 'k-env';
+    process.env.OYA_BASE_URL = `https://env.test${'/'.repeat(100_000)}`;
+    const seen: string[] = [];
+    const fetch = (async (url: string) => (seen.push(url), new Response('[]'))) as typeof globalThis.fetch;
+    const started = performance.now();
+    await new Oya({ fetch }).browser.list();
+    assert.ok(performance.now() - started < 1000, 'trimmed in under a second');
+    assert.deepEqual(seen, ['https://env.test/api/browsers']);
+  });
+
   it('prefers options over the environment', async () => {
     process.env.OYA_API_KEY = 'k-env';
     const { oya, calls } = client({ 'GET /api/browsers': { body: [] } });

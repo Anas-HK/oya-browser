@@ -72,8 +72,12 @@ export const FILTERS = {
   /* eslint-enable max-lines-per-function, no-magic-numbers */
 };
 
-/** `{{key}}` or `{{key|filter|filter:arg}}`. */
-export const PLACEHOLDER = /\{\{(\w+)((?:\|\w+(?::[^|}]*)?)*)\}\}/g;
+/**
+ * `{{key}}` or `{{key|filter|filter:arg}}`. A filter argument stops at `{` as well as `|`
+ * and `}`: letting it run over `{{` made the scan quadratic, so a long run of brace-heavy
+ * step text (or model output) could block the event loop for seconds.
+ */
+export const PLACEHOLDER = /\{\{(\w+)((?:\|\w+(?::[^|{}]*)?)*)\}\}/g;
 
 /** "|first|date:MM/DD" -> [['first'], ['date', 'MM/DD']] */
 export const pipesOf = (raw = '') =>
