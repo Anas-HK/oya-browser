@@ -34,7 +34,7 @@ const SPEC = { openapi: '3.0.3', paths: {} };
 /** A fake Scalar on window, recording what it was asked to render. */
 function fakeScalar() {
   const instance = { updateConfiguration: vi.fn(), destroy: vi.fn() };
-  const createApiReference = vi.fn((_el: HTMLElement, _config: object) => instance);
+  const createApiReference = vi.fn<(el: HTMLElement, config: object) => typeof instance>(() => instance);
   window.Scalar = { createApiReference };
   return { createApiReference, instance };
 }

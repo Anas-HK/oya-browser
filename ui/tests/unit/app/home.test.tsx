@@ -47,11 +47,16 @@ class InView extends NoIntersections {
   }
 }
 
-/** Whether the person asked for reduced motion; framer reads the OS setting once per process, so tests set it here. */
-const motion = vi.hoisted(() => ({ reduced: false }));
+/**
+ * Whether the person asked for reduced motion, and whether the replay is on screen. Framer reads
+ * the OS setting once per process, and since v15 pools one IntersectionObserver for the whole
+ * process, so a per-test observer stub never reaches useInView: tests set both here.
+ */
+const motion = vi.hoisted(() => ({ reduced: false, visible: false }));
 vi.mock('framer-motion', async (original) => ({
   ...(await original<typeof import('framer-motion')>()),
   useReducedMotion: () => motion.reduced,
+  useInView: () => motion.visible,
 }));
 vi.mock('next/headers', () => ({ headers: async () => new Headers() }));
 vi.mock('next/font/google', () => ({
@@ -71,7 +76,10 @@ const page = async () => render(await Home());
 const replay = () => screen.getByRole('figure', { name: /Example replay:/ });
 
 describe('landing page', () => {
-  afterEach(() => cleanup());
+  afterEach(() => {
+    cleanup();
+    motion.visible = false;
+  });
 
   it('introduces a first case and saved steps to healthtech teams and preserves the existing actions', async () => {
     await page();
@@ -332,6 +340,7 @@ describe('landing page', () => {
   it('pauses a replay, resets it on task selection and releases its timer on unmount', async () => {
     vi.useFakeTimers();
     vi.stubGlobal('IntersectionObserver', InView);
+    motion.visible = true;
     try {
       const view = await page();
       act(() => vi.advanceTimersByTime(SHOWCASE_TICK_MS * 2));
@@ -502,6 +511,7 @@ describe('landing page', () => {
   it('keeps the agent paused during human control and after release until explicit resume', async () => {
     vi.useFakeTimers();
     vi.stubGlobal('IntersectionObserver', InView);
+    motion.visible = true;
     try {
       await page();
       act(() => vi.advanceTimersByTime(SHOWCASE_TICK_MS * 2));
