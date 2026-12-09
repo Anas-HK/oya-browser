@@ -5,7 +5,7 @@ Thanks for looking. Bug reports, fixes and new backends are all welcome.
 ## Before you start
 
 - **Security problems** go through GitHub's private advisory form
-  ([Report a vulnerability](https://github.com/OyadotAI/oya-browser/security/advisories/new)), never a public issue.
+  ([Report a vulnerability](https://github.com/oya-browser/oya-browser/security/advisories/new)), never a public issue.
 - **Large changes** (a new provider, a new storage backend, a change to the
   persona model): open an issue first so we can agree on the shape.
 - **Licensing.** The SDK (`packages/sdk`) and CLI (`packages/cli`) are MIT.
@@ -19,7 +19,7 @@ Node 22.18+ and npm 10+. The server runs its TypeScript directly, which older 22
 releases cannot do. `.nvmrc` pins 24, the version CI and the images run.
 
 ```bash
-git clone https://github.com/OyadotAI/oya-browser.git
+git clone https://github.com/oya-browser/oya-browser.git
 cd oya-browser
 npm run setup          # root, server, ui and browser dependencies
 npm test               # server suite + CLI suite, no credentials needed
@@ -124,7 +124,7 @@ Do not invent publisher metadata. The Windows build explicitly loads
 Give the dedicated user-assigned managed identity only the **Artifact Signing Certificate
 Profile Signer** role at the exact profile resource. Its federated credential accepts issuer
 `https://token.actions.githubusercontent.com`, audience `api://AzureADTokenExchange` and the exact
-subject `repo:OyadotAI/oya-browser:environment:windows-signing`. CI needs no subscription-wide
+subject `repo:oya-browser/oya-browser:environment:windows-signing`. CI needs no subscription-wide
 Contributor role or certificate password. The environment permits only `main` for preflight
 and `v*` tags for releases and disables admin bypass. It has no required reviewer, so a release
 signs without waiting for an approval: since 2026-11-08 the branch and tag policy is the gate,

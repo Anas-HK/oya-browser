@@ -19,7 +19,12 @@ function Claimed() {
   return (
     <>
       Your agent’s key is now on your account, and it can start Oya Cloud browsers. If Oya helps,{' '}
-      <a href="https://github.com/OyadotAI/oya-browser" target="_blank" rel="noopener noreferrer" className={linkClass}>
+      <a
+        href="https://github.com/oya-browser/oya-browser"
+        target="_blank"
+        rel="noopener noreferrer"
+        className={linkClass}
+      >
         a star on GitHub
       </a>{' '}
       goes a long way.

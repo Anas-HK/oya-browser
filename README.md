@@ -3,14 +3,14 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/OyadotAI/oya-browser/releases/latest"><img src="https://badgen.net/github/tag/OyadotAI/oya-browser?label=release&color=39ed35" alt="Latest release"></a>
+  <a href="https://github.com/oya-browser/oya-browser/releases/latest"><img src="https://badgen.net/github/tag/oya-browser/oya-browser?label=release&color=39ed35" alt="Latest release"></a>
   <a href="https://www.npmjs.com/package/@oya-ai/browser"><img src="https://badgen.net/npm/v/@oya-ai/browser?label=npm%20@oya-ai/browser&color=39ed35" alt="npm: @oya-ai/browser"></a>
   <a href="https://pypi.org/project/oya-browser/"><img src="https://badgen.net/pypi/v/oya-browser?label=pypi%20oya-browser&color=39ed35" alt="PyPI: oya-browser"></a>
-  <a href="https://codecov.io/gh/OyadotAI/oya-browser"><img src="https://badgen.net/codecov/c/github/OyadotAI/oya-browser?label=coverage" alt="Coverage"></a>
+  <a href="https://codecov.io/gh/oya-browser/oya-browser"><img src="https://badgen.net/codecov/c/github/oya-browser/oya-browser?label=coverage" alt="Coverage"></a>
   <a href="LICENSE.md"><img src="https://img.shields.io/badge/license-Sustainable_Use_%2B_MIT_SDK-157a13" alt="License"></a>
   <a href="https://discord.gg/wqSeXJPygn"><img src="https://img.shields.io/badge/Discord-join-5865F2?logo=discord&logoColor=white" alt="Discord"></a>
   <a href="https://mcptry.com/servers/io.github.OyadotAI/oya-browser"><img src="https://mcptry.com/badge/io.github.OyadotAI/oya-browser" alt="mcptry: live status and score"></a>
-  <a href="https://glama.ai/mcp/servers/OyadotAI/oya-browser"><img src="https://glama.ai/mcp/servers/OyadotAI/oya-browser/badges/score.svg" alt="OyadotAI/oya-browser MCP server"></a>
+  <a href="https://glama.ai/mcp/servers/OyadotAI/oya-browser"><img src="https://glama.ai/mcp/servers/OyadotAI/oya-browser/badges/score.svg" alt="oya-browser/oya-browser MCP server"></a>
 </p>
 
 <p align="center">
@@ -90,7 +90,7 @@ The installer opens Oya and requests the connection. Finish the welcome screen i
 Install the Oya Cloud plugin from your terminal:
 
 ```bash
-claude plugin marketplace add OyadotAI/oya-browser
+claude plugin marketplace add oya-browser/oya-browser
 claude plugin install oya-browser@oya
 ```
 
@@ -126,7 +126,7 @@ Export a model API key, then run the installer:
 
 ```bash
 export ANTHROPIC_API_KEY=sk-ant-...   # or OPENAI_API_KEY, or GEMINI_API_KEY
-curl -fsSL https://raw.githubusercontent.com/OyadotAI/oya-browser/main/install.sh | sh -s -- --yes
+curl -fsSL https://raw.githubusercontent.com/oya-browser/oya-browser/main/install.sh | sh -s -- --yes
 ```
 
 The installer clones this repository to `~/oya-browser`, starts the services and prints the
@@ -282,7 +282,7 @@ The quickstart above uses `--yes` for SQLite and one Docker browser. For a guide
 run the installer without `--yes`:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/OyadotAI/oya-browser/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/oya-browser/oya-browser/main/install.sh | sh
 ```
 
 Choose **Docker**, **Kubernetes**, **Amazon ECS** or **Google Cloud / GKE**. The wizard uses the
@@ -332,7 +332,7 @@ An enterprise edition, including a HIPAA-ready offering, is maintained separatel
 ## Support
 
 - Questions and discussion: [Discord](https://discord.gg/wqSeXJPygn)
-- Bug reports and feature requests: [GitHub Issues](https://github.com/OyadotAI/oya-browser/issues)
+- Bug reports and feature requests: [GitHub Issues](https://github.com/oya-browser/oya-browser/issues)
 - Self-hosted license (more than 5 cloud browsers): [oyabrowser.com/dashboard/billing](https://oyabrowser.com/dashboard/billing#self-hosted)
 - Enterprise: [book a time with the founders](https://calendly.com/d/dvrm-r65-kkx/oya-founder-call)
 
@@ -341,7 +341,7 @@ An enterprise edition, including a HIPAA-ready offering, is maintained separatel
 Contributions are welcome. To set up a development environment:
 
 ```bash
-git clone https://github.com/OyadotAI/oya-browser.git && cd oya-browser
+git clone https://github.com/oya-browser/oya-browser.git && cd oya-browser
 npm run setup
 ```
 

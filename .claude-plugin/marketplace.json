@@ -11,7 +11,7 @@
       "source": "./plugins/oya-browser",
       "description": "Real Chrome browsers for agents. Oya Cloud MCP tools sign in with your Oya account; the free desktop app connects with no account or key.",
       "homepage": "https://oyabrowser.com",
-      "repository": "https://github.com/OyadotAI/oya-browser",
+      "repository": "https://github.com/oya-browser/oya-browser",
       "keywords": [
         "browser",
         "automation",

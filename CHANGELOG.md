@@ -6,114 +6,114 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Unreleased
 
-## [1.0.335](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.335) · 2026-12-09
+## [1.0.335](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.335) · 2026-12-09
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.334](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.334) · 2026-12-09
+## [1.0.334](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.334) · 2026-12-09
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.333](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.333) · 2026-12-07
+## [1.0.333](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.333) · 2026-12-07
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.332](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.332) · 2026-12-07
+## [1.0.332](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.332) · 2026-12-07
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.331](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.331) · 2026-12-07
+## [1.0.331](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.331) · 2026-12-07
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.330](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.330) · 2026-12-07
+## [1.0.330](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.330) · 2026-12-07
 
 - Added the SaaSCity directory badge to the Oya Browser homepage footer.
 
-## [1.0.329](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.329) · 2026-12-06
+## [1.0.329](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.329) · 2026-12-06
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.328](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.328) · 2026-12-06
+## [1.0.328](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.328) · 2026-12-06
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.327](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.327) · 2026-12-06
+## [1.0.327](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.327) · 2026-12-06
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.326](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.326) · 2026-12-06
+## [1.0.326](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.326) · 2026-12-06
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.325](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.325) · 2026-12-06
+## [1.0.325](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.325) · 2026-12-06
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.324](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.324) · 2026-12-05
+## [1.0.324](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.324) · 2026-12-05
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.323](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.323) · 2026-12-05
+## [1.0.323](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.323) · 2026-12-05
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.322](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.322) · 2026-12-04
+## [1.0.322](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.322) · 2026-12-04
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.321](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.321) · 2026-12-04
+## [1.0.321](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.321) · 2026-12-04
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.320](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.320) · 2026-12-04
+## [1.0.320](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.320) · 2026-12-04
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.319](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.319) · 2026-12-04
+## [1.0.319](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.319) · 2026-12-04
 
 ### Fixed
 
 - Assistant replies no longer end with a list of every page the assistant read; a reply is sent as the assistant wrote it.
 - A reaction the assistant wrote as a bracketed emoji, such as [🔥], is sent as a reaction instead of reaching the contact as text.
 
-## [1.0.318](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.318) · 2026-12-03
+## [1.0.318](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.318) · 2026-12-03
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.317](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.317) · 2026-12-02
+## [1.0.317](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.317) · 2026-12-02
 
 ### Fixed
 
@@ -123,7 +123,7 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 - Raised `glob` to 14.0.6 in the server.
 
-## [1.0.316](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.316) · 2026-12-02
+## [1.0.316](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.316) · 2026-12-02
 
 ### Fixed
 
@@ -134,7 +134,7 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 - Dependency updates for the server, desktop app and root tooling.
 
-## [1.0.315](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.315) · 2026-12-02
+## [1.0.315](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.315) · 2026-12-02
 
 ### Fixed
 
@@ -145,7 +145,7 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 - Raised `tar` to 8.0.5, `minimatch` to 11.0.10 and `ws` to 8.23.1 to clear high-severity advisories in the server and in the desktop, console and root tooling.
 - An assistant refuses an oversized batch of tool calls, and a repeated read of the same page returns a short note rather than the page again.
 
-## [1.0.314](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.314) · 2026-12-02
+## [1.0.314](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.314) · 2026-12-02
 
 ### Changed
 
@@ -155,13 +155,13 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 - An assistant waits longer for a web page's timetable or booking widget to arrive, and reads more of a long page, so class times further down are no longer cut off.
 
-## [1.0.313](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.313) · 2026-12-01
+## [1.0.313](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.313) · 2026-12-01
 
 ### Fixed
 
 - Release 1.0.312 was tagged but never deployed: a desktop test still pinned the old release pipeline conditions. This release ships its changes.
 
-## [1.0.312](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.312) · 2026-12-01
+## [1.0.312](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.312) · 2026-12-01
 
 ### Changed
 
@@ -173,7 +173,7 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 - An assistant waits for a web page to finish filling in before reading it, so timetables and booking widgets that load late are no longer missed.
 - An assistant follows a link from a page in the same browser instead of starting a second one, which shortens replies that read websites.
 
-## [1.0.311](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.311) · 2026-12-01
+## [1.0.311](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.311) · 2026-12-01
 
 ### Changed
 
@@ -185,7 +185,7 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 - An assistant function's time limit no longer counts loading its attached data, which made functions with large data time out.
 - When an assistant function fails, the assistant is told and still replies, instead of the contact getting no answer.
 
-## [1.0.310](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.310) · 2026-12-01
+## [1.0.310](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.310) · 2026-12-01
 
 ### Changed
 
@@ -193,37 +193,37 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 - An assistant can use tools up to three times in one reply, so it can search its data and then read several sites in parallel.
 - Live web reads are limited to 60 an hour per contact and 400 an hour per project, so one contact cannot use up a project's browsers.
 
-## [1.0.309](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.309) · 2026-12-01
+## [1.0.309](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.309) · 2026-12-01
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.308](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.308) · 2026-12-01
+## [1.0.308](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.308) · 2026-12-01
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.307](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.307) · 2026-12-01
+## [1.0.307](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.307) · 2026-12-01
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.306](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.306) · 2026-12-01
+## [1.0.306](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.306) · 2026-12-01
 
 - The desktop apps are signed for Widevine, so Netflix plays in them; 1.0.303 to 1.0.305 shipped without that signature. A release now fails rather than ship a desktop app without it.
 
-## [1.0.305](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.305) · 2026-12-01
+## [1.0.305](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.305) · 2026-12-01
 
 - The macOS app ships again with everything in 1.0.303 and 1.0.304: the universal build failed while merging the Intel and Apple Silicon apps, and 1.0.304 shipped for Windows only.
 
-## [1.0.304](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.304) · 2026-12-01
+## [1.0.304](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.304) · 2026-12-01
 
 - Ships what 1.0.303 listed, whose build stopped at a version check that misread the Widevine Electron's version. The desktop also keeps Chromium's background network traffic off; only the Widevine module's own download stays on.
 
-## [1.0.303](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.303) · 2026-12-01
+## [1.0.303](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.303) · 2026-12-01
 
 - Netflix, Disney+ and other protected video play in the desktop app. It now ships with Widevine, and release builds are signed for it. Netflix streams up to 720p outside Chrome, Edge and Safari.
 - A video's full-screen button fills the whole window on desktop, without the tab strip and toolbar.
@@ -232,26 +232,26 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 - New app icon.
 - Desktop errors and crashes reach Oya's error reporting, with keys, emails and URLs removed first. Builds without a reporting key, and governed browsers, send nothing. A library import that fails now says which part could not be read.
 
-## [1.0.302](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.302) · 2026-11-29
+## [1.0.302](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.302) · 2026-11-29
 
 - Choose who a linked WhatsApp number can reply to. New links start on Nobody. Administrators can allow all direct contacts or save a list of international phone numbers.
 
-## [1.0.301](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.301) · 2026-11-29
+## [1.0.301](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.301) · 2026-11-29
 
 - Newly linked WhatsApp numbers start with automatic replies paused. Existing registered numbers retain their current behavior while sender permissions roll out.
 
-## [1.0.300](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.300) · 2026-11-29
+## [1.0.300](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.300) · 2026-11-29
 
 - `browser_eval` returns `null` for an `undefined` value instead of failing the whole result, so `{error: window.lastError}` works when nothing has failed. A function, symbol or bigint is still refused, and the error now names the key and the type.
 
-## [1.0.299](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.299) · 2026-11-29
+## [1.0.299](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.299) · 2026-11-29
 
 ### Added
 
 - Edit assistant event handlers and JavaScript tools with syntax highlighting, line numbers, bracket matching and undo in the dashboard.
 - Attach JSON reference data to assistant functions through the API or SDK. Functions can search their attached data and return selected results to the conversation.
 
-## [1.0.298](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.298) · 2026-11-29
+## [1.0.298](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.298) · 2026-11-29
 
 ### Added
 
@@ -259,19 +259,19 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 - Choose a default browser profile for an assistant and manage shared skills from its editor. Deleting a skill shows which assistants use it.
 - Enable named Composio actions for WhatsApp contacts, including Google Drive filename search, Jira issue lookup, ClickUp task lookup, and LinkedIn and Facebook profile reads. Each contact authorizes their own account.
 
-## [1.0.297](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.297) · 2026-11-29
+## [1.0.297](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.297) · 2026-11-29
 
 ### Fixed
 
 - Fixed the SDK lint and formatting checks that blocked the managed assistants rollout.
 
-## [1.0.296](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.296) · 2026-11-29
+## [1.0.296](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.296) · 2026-11-29
 
 ### Added
 
 - Added managed text assistants with per-contact memory, a model picker, and public web lookups through Oya Browser. Builders can list, edit, and delete assistants, attach reusable project skills, choose plugins, and enable contact-owned Google Calendar connections through Composio. Assistants accept WhatsApp, webhook, SDK and dashboard test messages.
 
-## [1.0.295](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.295) · 2026-11-25
+## [1.0.295](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.295) · 2026-11-25
 
 ### Changed
 
@@ -288,25 +288,25 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 - Added ChatGPT setup steps. The tool counts in the docs and llms.txt are checked against the code.
 
-## [1.0.294](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.294) · 2026-11-24
+## [1.0.294](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.294) · 2026-11-24
 
 ### Fixed
 
 - Fixed the release check for native desktop clicks. It now reads the page and uses the returned button reference to verify input before, during, and after human takeover.
 
-## [1.0.293](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.293) · 2026-11-24
+## [1.0.293](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.293) · 2026-11-24
 
 ### Documentation
 
 - Added a prompt users can paste into Claude Code or Codex to install Oya Browser on macOS or Windows and connect the desktop app to their agent.
 
-## [1.0.292](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.292) · 2026-11-24
+## [1.0.292](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.292) · 2026-11-24
 
 ### Documentation
 
 - Added desktop and cloud installation steps for Claude Code and Codex, including a prompt to verify the connection.
 
-## [1.0.291](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.291) · 2026-11-24
+## [1.0.291](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.291) · 2026-11-24
 
 ### Added
 
@@ -314,19 +314,19 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 - Browsing turns can show a fresh live card with a temporary watch-only link. Requested screenshots appear as fixed images in compatible chat hosts.
 - Oya Browser is being submitted to the ChatGPT plugin directory: the package lives in plugins/oya-browser-chatgpt, and oyabrowser.com answers OpenAI's domain check at /.well-known/openai-apps-challenge.
 
-## [1.0.290](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.290) · 2026-11-24
+## [1.0.290](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.290) · 2026-11-24
 
 ### Added
 
 - In Claude, and other chat apps that show MCP Apps, starting a browser now shows a card in the conversation: the browser's page, refreshed every two seconds while you can see it, with its name and address, and a Take over button that opens the live page. The card gets its pictures through the chat app's own connection, so no sign-in token ever reaches it. Every chat app also gets a "Watch or take over" link in the start reply.
 
-## [1.0.289](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.289) · 2026-11-24
+## [1.0.289](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.289) · 2026-11-24
 
 ### Fixed
 
 - The Claude Code plugin's author is now "OyadotAI", the GitHub organization's name: the Claude directory refused "Oya" and "Oya AI" as too close to other listings' names. Its author link is oyabrowser.com, not getoya.ai.
 
-## [1.0.288](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.288) · 2026-11-24
+## [1.0.288](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.288) · 2026-11-24
 
 ### Fixed
 
@@ -334,13 +334,13 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 - The Claude Code plugin's manifest names itself "Oya Browser" to match its directory listing, and its description no longer carries compliance wording, which the directory could not accept automatically.
 - Keel's page reads now show the scan animation and the outlines on the page, and its clicks and typing are narrated on the shield, as other agents' actions are.
 
-## [1.0.287](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.287) · 2026-11-24
+## [1.0.287](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.287) · 2026-11-24
 
 ### Fixed
 
 - The agent's page scan and its on-page outlines now agree on common form patterns. A field under its own floating label is no longer reported as covered and gets its outline; a hidden "I agree" checkbox is seen and outlined through its label; controls inside a fully transparent banner are no longer reported as visible.
 
-## [1.0.286](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.286) · 2026-11-24
+## [1.0.286](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.286) · 2026-11-24
 
 ### Fixed
 
@@ -350,13 +350,13 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 - Added owned-frame page evaluation, native hit testing, actionable cross-origin frame reads and verified browser/profile/DPR identity for Keel diagnostics. Native click paths report their actual input method; shielded macOS input returns an explicit capability error before scrolling or focus, preserving the browser control fence. Native clicking beneath that shield remains unavailable.
 
-## [1.0.285](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.285) · 2026-11-24
+## [1.0.285](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.285) · 2026-11-24
 
 ### Fixed
 
 - The desktop app no longer stops taking agent commands after a page closes its own tab (for example Gmail's pop-out compose). Every command failed with "Cannot read properties of undefined (reading 'isFocused')" until Oya was restarted.
 
-## [1.0.284](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.284) · 2026-11-23
+## [1.0.284](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.284) · 2026-11-23
 
 ### Added
 
@@ -365,19 +365,19 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 - The BAA page answers whether you can self-host to keep PHI in your own VPC, and whether the free community edition is covered.
 - llms.txt opens with a healthcare and HIPAA summary, and the self-hosting docs link to the BAA page and trust center.
 
-## [1.0.283](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.283) · 2026-11-23
+## [1.0.283](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.283) · 2026-11-23
 
 ### Fixed
 
 - Added session-scoped viewport sizing to local MCP and preserved screenshot metadata; wrapped links now use reachable client-rect points for both coverage analysis and native clicks.
 
-## [1.0.282](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.282) · 2026-11-23
+## [1.0.282](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.282) · 2026-11-23
 
 ### Fixed
 
 - A self-hosted license whose payment is refunded in full or disputed is revoked, and its subscription issues no new keys; a revoked key stops working at the server's next daily check-in. Previously the key kept working until it expired, up to a year and 14 days later.
 
-## [1.0.281](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.281) · 2026-11-23
+## [1.0.281](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.281) · 2026-11-23
 
 ### Added
 
@@ -387,13 +387,13 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 - A self-hosted server past its cap now answers with a link to buy a license (`upgrade_url`) instead of an email address. For more than self-serve sells, refusals, the billing page and the docs link a call with the founders instead of sales@getoya.ai.
 
-## [1.0.280](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.280) · 2026-11-21
+## [1.0.280](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.280) · 2026-11-21
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.279](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.279) · 2026-11-21
+## [1.0.279](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.279) · 2026-11-21
 
 ### Changed
 
@@ -404,13 +404,13 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 - Console and docs: the green-black dark theme becomes charcoal, light-theme buttons are lime with dark text, form outlines are easier to see, code highlighting uses the five colours, and info notes are neutral. Docs and sign-in links are underlined.
 - A test in each part fails if a colour outside the five is added, if lime is used as text on a light background, or if text drops below 4.5:1 contrast.
 
-## [1.0.278](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.278) · 2026-11-21
+## [1.0.278](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.278) · 2026-11-21
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.277](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.277) · 2026-11-21
+## [1.0.277](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.277) · 2026-11-21
 
 ### Fixed
 
@@ -422,50 +422,50 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 - Desktop: every colour in the shell's stylesheets now comes from the design tokens, with new tokens for success, warning, information, the dialog scrim and the profile avatar tones. Status badges, avatars and Studio error text are easier to read in the light theme. A check in the test suite fails on any colour written outside the tokens.
 
-## [1.0.276](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.276) · 2026-11-21
+## [1.0.276](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.276) · 2026-11-21
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.275](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.275) · 2026-11-21
+## [1.0.275](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.275) · 2026-11-21
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.274](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.274) · 2026-11-21
+## [1.0.274](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.274) · 2026-11-21
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.273](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.273) · 2026-11-21
+## [1.0.273](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.273) · 2026-11-21
 
 ### Added
 
 - Added the official dark-theme Product Hunt launch embed badge to the landing hero on `/` and allowed `https://api.producthunt.com` in `Content-Security-Policy` `img-src`.
 
-## [1.0.272](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.272) · 2026-11-20
+## [1.0.272](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.272) · 2026-11-20
 
 ### Added
 
 - Emitted full semantic HTML inside `<content:encoded>` (`xmlns:content`) on `/feed.xml` for `/research/*` posts so RSS readers and syndication importers receive full research tables and methodology instead of one-sentence summaries.
 - Expanded `Organization.sameAs` structured data to 15 verified profiles, adding `x.com/OyaAgents`, `dev.to/oya-browser`, `oyabrowser.hashnode.dev` and `reddit.com/user/OyaAI/`.
 
-## [1.0.271](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.271) · 2026-11-20
+## [1.0.271](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.271) · 2026-11-20
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.270](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.270) · 2026-11-20
+## [1.0.270](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.270) · 2026-11-20
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.269](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.269) · 2026-11-20
+## [1.0.269](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.269) · 2026-11-20
 
 ### Added
 
@@ -476,13 +476,13 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 - Re-audited all public vendor comparisons on `2026-11-20`, expanded root `Organization.sameAs` with verified public profiles (`oya.dev`, Glama, YouTube, X), and lengthened meta descriptions on `/release-notes`, `/privacy`, `/terms` and `/vs` to 150-160 characters.
 - Notified IndexNow automatically after successful full and server-only production deployments, with bounded requests and a visible, nonblocking warning when notification failed.
 
-## [1.0.268](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.268) · 2026-11-20
+## [1.0.268](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.268) · 2026-11-20
 
 ### Fixed
 
 - Corrected the release secret scan's false positive on public documentation/feed metadata with one exact historical exception; all other secret detection remains enabled.
 
-## [1.0.267](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.267) · 2026-11-20
+## [1.0.267](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.267) · 2026-11-20
 
 ### Added
 
@@ -497,13 +497,13 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 - Preserved RSS, agent-document and API alternate links on public pages with their own canonical metadata, including pricing, comparisons and documentation topics.
 - Added a dedicated `/pricing` page, a static `/feed.xml` RSS feed, a concise `/llms.txt` index mirrored at `/.well-known/llms.txt` with public cache headers, unified JSON-LD structured data (`Organization`, `SoftwareApplication`, `TechArticle` and `BreadcrumbList`), and broadened coding-agent discovery metadata in `server.json` and `.claude-plugin/plugin.json`.
 
-## [1.0.266](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.266) · 2026-11-20
+## [1.0.266](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.266) · 2026-11-20
 
 ### Changed
 
 - The desktop app's first-run setup shows every way to connect on one screen: continue with ChatGPT, continue with Oya, one button per AI app on this computer (Claude Code, Codex, Cursor, VS Code), your own AI key, or your own server. Every option is disabled while a sign-in runs, an app that is not installed no longer shows a test prompt, and the skip link reads "No AI for now, just browse".
 
-## [1.0.265](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.265) · 2026-11-20
+## [1.0.265](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.265) · 2026-11-20
 
 ### Added
 
@@ -515,19 +515,19 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 - Reading a page's console or requests through the browser commands returned every tab's entries, the person's own tabs among them. It now returns only the calling agent's own tab.
 
-## [1.0.264](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.264) · 2026-11-20
+## [1.0.264](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.264) · 2026-11-20
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.263](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.263) · 2026-11-20
+## [1.0.263](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.263) · 2026-11-20
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.262](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.262) · 2026-11-20
+## [1.0.262](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.262) · 2026-11-20
 
 ### Fixed
 
@@ -536,7 +536,7 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 - Fixed console and docs behavior: decoded Base64URL JWT expiry for background session renewal, preserved MFA requirements on OAuth/claim callbacks, kept `/dashboard?browser=` deep links intact, reset workspace tabs and modals across project and manual API-key switches, persisted shared `/live` tokens across same-tab reloads with accurate initial control mode, aligned `/docs` search anchors and mobile scrolling, and fixed header menu dismissal and keyboard shortcuts.
 - Hardened the CLI, TypeScript SDK, and Python SDK: wrote config, `.env`, and cookie jar files atomically owner-only without following symlinks, scrubbed secret prompts from readline history, preserved existing `.env` secrets and quoted special characters on `oya install --config`, normalized schemeless `oya login` URLs, improved global flag and TTY menu input handling, URL-encoded SDK path segments, and aligned Python SDK start options, timeouts, header checks, and element validation.
 
-## [1.0.261](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.261) · 2026-11-20
+## [1.0.261](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.261) · 2026-11-20
 
 ### Added
 
@@ -548,7 +548,7 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 - Six healthcare pages now say what they are about in their main heading, such as "payer portal automation" and "browser for healthcare".
 - The trust page shows HIPAA mode on Oya Cloud as available with a BAA on request, matching the enterprise trust center.
 
-## [1.0.260](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.260) · 2026-11-19
+## [1.0.260](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.260) · 2026-11-19
 
 ### Changed
 
@@ -561,25 +561,25 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 - Replaced the homepage's abstract hero artwork with the recorded product demo and updated the website's listed monthly prices to $500 for Developer and $2,500 for Startup.
 - Connected the homepage around a first portal case and its reusable steps, restored the recorded prior-authorization demo, and added visible pricing with a direct navigation link so visitors can evaluate the workflow and cost together.
 
-## [1.0.259](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.259) · 2026-11-19
+## [1.0.259](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.259) · 2026-11-19
 
 ### Changed
 
 - Setting up the desktop browser is simpler: the headline is "Connect the browser your way to enable AI mode", the three starting cards say what they do and what you need, and each shows the logos of the tools it works with in place of the mock-up pictures. The inner screens use plainer wording, and the getting-started docs use the same card names.
 
-## [1.0.258](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.258) · 2026-11-19
+## [1.0.258](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.258) · 2026-11-19
 
 ### Changed
 
 - The public website, the docs, sign-in and the console are back to the look and home page they had before 1.0.256. The desktop browser keeps its new look. The docs side menu still follows the page.
 
-## [1.0.257](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.257) · 2026-11-19
+## [1.0.257](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.257) · 2026-11-19
 
 ### Changed
 
 - The desktop browser has the website's look: flat charcoal in dark and warm paper in light, a lime accent, square edges and tall condensed headings. The Oya mark is drawn flat in lime, and the start page and setup screen have a plain background.
 
-## [1.0.256](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.256) · 2026-11-19
+## [1.0.256](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.256) · 2026-11-19
 
 ### Changed
 
@@ -590,7 +590,7 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 - The Security and Release notes pages load when the site is started from the repository root.
 - The home page's hero now shows the recorded prior-authorization demo in place of the artwork.
 
-## [1.0.255](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.255) · 2026-11-19
+## [1.0.255](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.255) · 2026-11-19
 
 ### Fixed
 
@@ -602,13 +602,13 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 - The download buttons in the site footer are now filled buttons with a download icon.
 - Every public page now uses the home page's header and footer, so the menu and footer links are the same everywhere.
 
-## [1.0.254](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.254) · 2026-11-19
+## [1.0.254](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.254) · 2026-11-19
 
 ### Fixed
 
 - The landing page menu on iPhone works again: tapping Product, Docs or any other item no longer closes the menu before the tap lands.
 
-## [1.0.253](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.253) · 2026-11-18
+## [1.0.253](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.253) · 2026-11-18
 
 ### Changed
 
@@ -618,7 +618,7 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 - Simplified the maintenance story to plain server and desktop outcomes, keeping the technical repair details available on demand.
 - Rewrote the landing page and all 22 answer pages as task-led narratives: start with one case, explain reusable steps and intervention, then end with the relevant next action. Search metadata, comparison evidence and dated BAA facts stay intact.
 
-## [1.0.252](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.252) · 2026-11-18
+## [1.0.252](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.252) · 2026-11-18
 
 ### Added
 
@@ -630,13 +630,13 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 - The server reads a `null` `data` or `secrets` on a chat or a background run as none, so an older client that sends `null` (the Python SDK before 0.2.1) is no longer refused.
 - On oyabrowser.com, the "change one line" cards and the comparison tables' first column showed black; the site header no longer lets the page show through behind its links; the home page's opening paragraph is shorter.
 
-## [1.0.251](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.251) · 2026-11-18
+## [1.0.251](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.251) · 2026-11-18
 
 ### Fixed
 
 - Python SDK 0.2.1: `browser.ask()` and `extract()` called without `data` or `secrets` failed, because they sent `null` for both and the server refuses that. They now leave out what was not given, as the TypeScript SDK does.
 
-## [1.0.250](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.250) · 2026-11-18
+## [1.0.250](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.250) · 2026-11-18
 
 ### Added
 
@@ -649,7 +649,7 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 - "No CAPTCHA solver configured" and "<vendor> is not configured" now say where to fix it on a hosted key: the console's Settings tab or `oya.config.set(...)`, with the server variable only for self-hosting.
 - The `@oya-ai/browser` README: the portal example saves its login on the profile, `analyze()` asks for markdown, `extract()` is typed, and the `login` attention reason is listed.
 
-## [1.0.249](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.249) · 2026-11-18
+## [1.0.249](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.249) · 2026-11-18
 
 ### Added
 
@@ -660,7 +660,7 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 - SOC 2: the site now states the issued SOC 2 Type I report; the Type II audit is in progress.
 - The comparison pages say HIPAA mode uses no outside browser vendors, proxies or CAPTCHA solvers, and that audit records are kept six years in HIPAA mode.
 
-## [1.0.248](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.248) · 2026-11-18
+## [1.0.248](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.248) · 2026-11-18
 
 ### Added
 
@@ -675,20 +675,20 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 - browser-use could not drive an Oya browser: Oya's CDP endpoint refused the `background` option browser-use sends when it opens its tab. It is now accepted; the tab opens as every automation tab does.
 
-## [1.0.247](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.247) · 2026-11-18
+## [1.0.247](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.247) · 2026-11-18
 
 ### Fixed
 
 - An agent run in the desktop app now survives a dropped connection. The run used to stop whenever the network cut the long request behind it, with "the connection to the server dropped mid-run, likely a server restart". Now the server keeps the run going for two minutes, the panel says "Reconnecting…", and the app comes back for the same run and shows its real answer. The agent stays in the tab it was working in, and Stop still stops the run at once. Needs this release on both the server and the desktop app.
 - The message shown when a run really could not be picked up again no longer blames a server restart.
 
-## [1.0.246](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.246) · 2026-11-18
+## [1.0.246](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.246) · 2026-11-18
 
 ### Fixed
 
 - Releases were blocked by a high-severity advisory in picomatch (GHSA-fc5q-39xc-vjpf) that has no fixed version yet. It reaches the server only through the Daytona SDK's image builder, which Oya never calls, so the dependency audit now allows it by id until a fix ships.
 
-## [1.0.245](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.245) · 2026-11-18
+## [1.0.245](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.245) · 2026-11-18
 
 ### Added
 
@@ -698,7 +698,7 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 - The home page title and description are shorter, and each payer portal page's title now starts with what it automates (for example, "Payer portal automation for portals with no API").
 
-## [1.0.244](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.244) · 2026-11-17
+## [1.0.244](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.244) · 2026-11-17
 
 ### Added
 
@@ -708,13 +708,13 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 - `/openapi.json` now describes the API the SDK uses, each path under its real `/api` prefix, including playbook run history and typed request bodies. Routes only the console, the desktop app or an operator call are left out, and a test keeps the spec and the server's routes in step.
 
-## [1.0.243](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.243) · 2026-11-17
+## [1.0.243](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.243) · 2026-11-17
 
 ### Fixed
 
 - A script driving your Oya desktop app through the SDK (`oya.desktop.connect()`) now works in one tab of its own: it no longer takes over the tab you are looking at, every `goto()`, `ask()`, `play()` and background run stays in that tab, and `stop()` closes it. Before, each run left a second tab open and replaced the page you had open.
 
-## [1.0.242](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.242) · 2026-11-17
+## [1.0.242](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.242) · 2026-11-17
 
 ### Added
 
@@ -726,7 +726,7 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 - Record a flow in the console no longer needs a running browser. With none running, it starts one with your project defaults and records on it once it connects.
 - The desktop app's Playbooks panel is tighter: one-line search, compact rows, and a dot for how each playbook last ran.
 
-## [1.0.241](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.241) · 2026-11-17
+## [1.0.241](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.241) · 2026-11-17
 
 ### Added
 
@@ -734,7 +734,7 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 - [Compare](https://oyabrowser.com/vs), one page listing every Oya comparison, linked from the navigation and the footers.
 - [What is an agentic browser?](https://oyabrowser.com/agentic-browser), and a Browsers group in the site menu linking it next to the [AI browser](https://oyabrowser.com/ai-browser) and [HIPAA-compliant browser](https://oyabrowser.com/hipaa-compliant-browser) pages.
 
-## [1.0.240](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.240) · 2026-11-14
+## [1.0.240](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.240) · 2026-11-14
 
 ### Added
 
@@ -748,37 +748,37 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 - The plugin manifest's contact and legal links, and the desktop app's author address, pointed at oya.ai, which no longer resolves. They now use sales@getoya.ai and oyabrowser.com/terms.
 
-## [1.0.239](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.239) · 2026-11-13
+## [1.0.239](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.239) · 2026-11-13
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.238](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.238) · 2026-11-13
+## [1.0.238](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.238) · 2026-11-13
 
 ### Fixed
 
 - Reading a page with a dialog open now covers the whole dialog, not just its body. On LinkedIn's "comment, react and repost as" picker, agents saw the choices but never the Save button, so they could select an identity and never confirm it. A dialog named by `aria-labelledby` is now reported by its heading text instead of an element id.
 
-## [1.0.237](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.237) · 2026-11-12
+## [1.0.237](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.237) · 2026-11-12
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.236](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.236) · 2026-11-12
+## [1.0.236](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.236) · 2026-11-12
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.235](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.235) · 2026-11-12
+## [1.0.235](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.235) · 2026-11-12
 
 ### Fixed
 
 - Corrected installer test formatting that blocked v1.0.234's release pipeline, allowing the guided Docker, Kubernetes, Amazon ECS and Google Cloud installer to ship to npm.
 
-## [1.0.234](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.234) · 2026-11-12
+## [1.0.234](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.234) · 2026-11-12
 
 ### Changed
 
@@ -787,20 +787,20 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 - Connected the installer to the existing Docker, Kubernetes, Amazon ECS and Google Cloud/GKE deployment examples, with destination-specific questions, preflight, saved plans and recovery commands. Kept the original `--yes` quickstart and version 1 plans compatible.
 - Made installer previews skip checkout updates and deployment writes, and made deployment verification wait for readiness and clean up temporary browsers and port-forwards on failure.
 
-## [1.0.233](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.233) · 2026-11-11
+## [1.0.233](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.233) · 2026-11-11
 
 ### Added
 
 - oyabrowser.com/vs/steel, /vs/anchor and /vs/browser-use: Oya next to each provider its API drives, each from a different side of Oya, with a visible FAQ and matching structured data, linked from both footers and in the sitemap.
 - Each docs topic has its own page (oyabrowser.com/docs/sdk, /docs/playbooks, /docs/mcp and eight more) with its own title, description and canonical address, linked from the docs sidebar and in the sitemap. The full /docs page and the Markdown docs are unchanged.
 
-## [1.0.232](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.232) · 2026-11-10
+## [1.0.232](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.232) · 2026-11-10
 
 ### Fixed
 
 - The secret scan accepts the site's IndexNow key, which is public by design, so v1.0.231's site pages deploy.
 
-## [1.0.231](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.231) · 2026-11-10
+## [1.0.231](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.231) · 2026-11-10
 
 ### Added
 
@@ -812,7 +812,7 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 - HIPAA and BAA claims on the answer pages name Oya Cloud and the enterprise edition.
 
-## [1.0.230](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.230) · 2026-11-10
+## [1.0.230](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.230) · 2026-11-10
 
 ### Added
 
@@ -823,63 +823,63 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 - One description of Oya Browser everywhere: the site, llms.txt, the README, npm and the MCP registry now say it is a HIPAA-compliant browser, an AI browser on the desktop and an agentic browser for teams.
 
-## [1.0.229](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.229) · 2026-11-10
+## [1.0.229](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.229) · 2026-11-10
 
 ### Added
 
 - Website notifications: a site asks once with a Show notifications? box, Allow or Block is remembered per site and profile (forget it under History and bookmarks), and an allowed site notifies from a background tab and from its service worker. Never for a tab an agent drives, a governed browser or incognito.
 
-## [1.0.228](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.228) · 2026-11-10
+## [1.0.228](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.228) · 2026-11-10
 
 ### Fixed
 
 - macOS: a site asking for a security key or phone passkey (Google's "Use a security key", for example) no longer hangs and blocks every later passkey prompt on the page with "Something went wrong"; it is declined the way a closed passkey dialog is, so Touch ID passkeys and other sign-in options keep working.
 
-## [1.0.227](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.227) · 2026-11-10
+## [1.0.227](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.227) · 2026-11-10
 
 ### Fixed
 
 - After signing in with Google in a popup, Gmail now reliably moves into a normal tab instead of sometimes staying in the popup window.
 - Right-clicking an image offers Save Image and Copy Image, plus Open Image in New Tab and Copy Image Address when the image has a web address (Google search results included).
 
-## [1.0.226](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.226) · 2026-11-09
+## [1.0.226](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.226) · 2026-11-09
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.225](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.225) · 2026-11-09
+## [1.0.225](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.225) · 2026-11-09
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.224](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.224) · 2026-11-09
+## [1.0.224](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.224) · 2026-11-09
 
 ### Changed
 
 - New version-free download addresses, oyabrowser.com/download/mac and /download/windows, always serve the newest installer.
 - llms.txt, the install guide and the skill tell an agent to install the desktop app itself and ask the person only for the Connect click.
 
-## [1.0.223](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.223) · 2026-11-09
+## [1.0.223](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.223) · 2026-11-09
 
 ### Changed
 
 - Every MCP tool now carries a title and read-only, destructive and open-world hints, which connector directories require and Claude's tool picker shows.
 
-## [1.0.222](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.222) · 2026-11-09
+## [1.0.222](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.222) · 2026-11-09
 
 ### Changed
 
 - The docs at oyabrowser.com/docs are brought in line with the product: the first-launch flow and footer Connect, MCP setup for Claude Code, Codex, claude.ai and the desktop app, every MCP tool in a reference table, the console's tabs and shortcuts, and the REST API intro. A test now fails when a tool exists in the code but not in the docs.
 
-## [1.0.221](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.221) · 2026-11-09
+## [1.0.221](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.221) · 2026-11-09
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.220](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.220) · 2026-11-09
+## [1.0.220](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.220) · 2026-11-09
 
 ### Changed
 
@@ -887,7 +887,7 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 - The MCP Registry listing carries an icon and points to the desktop app first.
 - llms.txt and the README tell agents to install the desktop app and connect to it directly, as their browser in place of Chrome, with Oya Cloud as the fallback.
 
-## [1.0.219](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.219) · 2026-11-09
+## [1.0.219](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.219) · 2026-11-09
 
 ### Changed
 
@@ -900,43 +900,43 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 - Rebuilt the landing page around Oya's enterprise browser control plane, with an animated architecture overview, orchestration/governance/observability details, deployment choices and an interactive healthcare workflow with human takeover. Improved typography and isolated landing styles so navigation no longer restyles sign-in and other pages.
 
-## [1.0.218](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.218) · 2026-11-08
+## [1.0.218](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.218) · 2026-11-08
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.217](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.217) · 2026-11-08
+## [1.0.217](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.217) · 2026-11-08
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.216](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.216) · 2026-11-08
+## [1.0.216](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.216) · 2026-11-08
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.215](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.215) · 2026-11-08
+## [1.0.215](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.215) · 2026-11-08
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.214](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.214) · 2026-11-08
+## [1.0.214](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.214) · 2026-11-08
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.213](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.213) · 2026-11-08
+## [1.0.213](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.213) · 2026-11-08
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.212](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.212) · 2026-11-08
+## [1.0.212](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.212) · 2026-11-08
 
 ### Changed
 
@@ -955,7 +955,7 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 - After a local install, `start()` borrows the Docker browser worker instead of asking for Oya Cloud settings.
 - The Playwright example exits when done on a borrowed browser instead of hanging.
 
-## [1.0.211](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.211) · 2026-11-05
+## [1.0.211](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.211) · 2026-11-05
 
 ### Changed
 
@@ -972,7 +972,7 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 - Added local Chrome/Edge bookmarks and history import with explicit profile selection, partial-result reporting and no external SQLite dependency. Protected Windows signed-in sessions still require signing in directly in Oya.
 - Corrected Windows local-agent executable discovery and VS Code configuration paths while keeping credentials out of shell commands.
 
-## [1.0.210](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.210) · 2026-11-03
+## [1.0.210](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.210) · 2026-11-03
 
 ### Added
 
@@ -982,7 +982,7 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 - Included the Keel activity migration in every hosted deployment path and added a regression guard against future migration omissions.
 
-## [1.0.209](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.209) · 2026-11-03
+## [1.0.209](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.209) · 2026-11-03
 
 ### Added
 
@@ -992,13 +992,13 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 - Aligned admin charts and trends to completed UTC days, corrected distinct-account comparisons and full installation totals, and separated active fixed-price MRR from currency-specific paid invoice totals. Clarified customer allowance periods, reported versus issued licenses, and the responding server’s fleet scope. Independent refreshes preserve useful snapshots and support forms while credential changes discard protected results.
 
-## [1.0.208](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.208) · 2026-11-03
+## [1.0.208](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.208) · 2026-11-03
 
 ### Fixed
 
 - Restricted business Slack lines and cards to account signups, API keys and payment outcomes. Browser sessions and CDP connections no longer produce business cards; desktop activity, downloads and self-hosted leads use the separate operational feed.
 
-## [1.0.207](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.207) · 2026-11-03
+## [1.0.207](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.207) · 2026-11-03
 
 ### Security
 
@@ -1020,25 +1020,25 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 - A browser that reconnects, or that the server drops (Disconnect, a revoked key, a control-plane stop), now gives back what its connection held at once. It stops being billed, its persona is free for another browser and can be deleted, its waiting commands fail instead of timing out, and CDP clients relayed over it are disconnected instead of left waiting. A reconnect that is accepted bills the old connection's time up to the reconnect instead of dropping it.
 - Bound delayed socket, driver and operator cleanup to the registration being released, so a reconnect kept its own billing clock and persona slot. Released those resources before disconnect observers ran, and kept deferred vendor cleanup from releasing a replacement's slot.
 
-## [1.0.206](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.206) · 2026-10-22
+## [1.0.206](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.206) · 2026-10-22
 
 ### Fixed
 
 - A new tab dragged out into its own window now opens the site you type or pick there. It used to keep loading with a blank page, and Reload did not help, until you opened another tab in that window. Site icons on a dragged-out tab now update too.
 
-## [1.0.205](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.205) · 2026-10-21
+## [1.0.205](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.205) · 2026-10-21
 
 ### Added
 
 - A persona can run with no proxy. Set `proxy: { direct: true }` on create or update, and its browsers connect straight from their own network instead of an assigned proxy or Oya residential. The persona's `exit` reads `null`, and it takes no proxy slot.
 
-## [1.0.204](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.204) · 2026-10-21
+## [1.0.204](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.204) · 2026-10-21
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.203](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.203) · 2026-10-21
+## [1.0.203](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.203) · 2026-10-21
 
 ### Fixed
 
@@ -1048,13 +1048,13 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 - The key `oya login` saved is sent only to the control plane it was saved for. Pointing the CLI or the SDK at another address with `--url`, `OYA_BASE_URL` or `baseUrl` no longer carries that key there; instead they say the saved key is for another control plane and how to log in for this one.
 
-## [1.0.202](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.202) · 2026-10-20
+## [1.0.202](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.202) · 2026-10-20
 
 ### Fixed
 
 - The Downloads button's Open and Show in Finder act only on the file that was on screen when you clicked, and only once it has been there for half a second, so a page cannot start a download that swaps its own file in under your click.
 
-## [1.0.201](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.201) · 2026-10-20
+## [1.0.201](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.201) · 2026-10-20
 
 ### Added
 
@@ -1069,7 +1069,7 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 - A flow recording whose browser went away (closed, disconnected or torn down) now ends at its 30-minute limit with the steps recorded so far. The stop used to be retried every 5 seconds for as long as the server ran.
 
-## [1.0.200](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.200) · 2026-10-19
+## [1.0.200](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.200) · 2026-10-19
 
 ### Added
 
@@ -1080,20 +1080,20 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 - The View menu's Zoom In, Zoom Out and Actual Size could zoom a tab OyaAI was driving; they now do nothing there, like the keyboard shortcuts.
 - After a short network drop, the desktop no longer overrides the latest decision on who drives: pressing AI Mode just as the connection dropped no longer lands you back in Human Mode, and an agent handed control while the connection was down keeps it. A hold the server forgot, or one that lapsed while offline, is still taken back.
 
-## [1.0.199](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.199) · 2026-10-19
+## [1.0.199](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.199) · 2026-10-19
 
 ### Fixed
 
 - Pages on the desktop could stop taking clicks, in every tab, until a restart: when your Human Mode hold ran out or its renewal was refused, the browser paused with nobody driving and kept every tab fenced, with nothing on screen saying why. It now takes control back once, as it already did after a reconnect, also when the connection drops partway through. It never takes control from an agent or another person who holds it, never while you are handing back to AI Mode, and a clock running ahead of the server's gets one retake rather than one a second.
 - A press on a page fenced for an agent is now noted in `tab-health.json` in the app's data folder: once per control state and shown tab, with who held control and what was stacked over the page (sites only, nothing for private tabs), so the next report of dead clicks can be told apart from a hung page. It stays on your machine.
 
-## [1.0.198](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.198) · 2026-10-17
+## [1.0.198](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.198) · 2026-10-17
 
 ### Fixed
 
 - A follow-up in a desktop chat on a Gemini model failed with "Your AI provider refused the request (400)" since 1.0.197: what earlier runs read was handed to the model as a tool call it had not made, which Gemini refuses without its thought signature. It now rides on the assistant's side of the conversation instead, which every provider accepts.
 
-## [1.0.197](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.197) · 2026-10-17
+## [1.0.197](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.197) · 2026-10-17
 
 ### Added
 
@@ -1109,20 +1109,20 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 - A file downloaded from a page the agent drives now appears on the Downloads page, with Show in folder, once you pick where to save it in Save As. It used to be saved wherever you chose without being listed.
 - Cap ready and desktop-pairing poll sleeps to the remaining timeout, and check once more after the deadline, so a short `readyTimeoutMs` is not overshot by a full poll interval and a browser that dials in during the last pause is not reported as a 504.
 
-## [1.0.196](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.196) · 2026-10-17
+## [1.0.196](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.196) · 2026-10-17
 
 ### Changed
 
 - The console follows your system's light or dark appearance until you pick one with the sun/moon button, and switches live when the system does. It used to open dark every time.
 - Light mode reads correctly everywhere: text selection, focus rings, the health dot, error messages and the "Saved" notes now use the theme's colours instead of ones fixed for dark.
 
-## [1.0.195](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.195) · 2026-10-16
+## [1.0.195](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.195) · 2026-10-16
 
 ### Fixed
 
 - A ChatGPT account that cannot connect is told so in plain words (Oya needs a ChatGPT Plus or Pro plan; sign in with an account that has one) instead of OpenAI's error code, and a passing OpenAI problem says to try again rather than to upgrade.
 
-## [1.0.194](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.194) · 2026-10-14
+## [1.0.194](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.194) · 2026-10-14
 
 ### Fixed
 
@@ -1132,68 +1132,68 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 - Playbook replay now re-finds a recorded control and retries when its native agent frame detaches before the action runs.
 
-## [1.0.193](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.193) · 2026-10-14
+## [1.0.193](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.193) · 2026-10-14
 
 ### Fixed
 
 - Saving a playbook from an agent run now removes unsupported tab and reload commands that could trigger avoidable replay healing.
 
-## [1.0.192](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.192) · 2026-10-14
+## [1.0.192](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.192) · 2026-10-14
 
 ### Fixed
 
 - The active tab's close button works again when many tabs are open. The tab's title covered it, so a click only selected the tab.
 - Sites that open a blank window and then load their own page into it, such as Rippling's course player, get that window. They used to see "your browser is blocking popups", and a tab was left on about:blank.
 
-## [1.0.191](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.191) · 2026-10-14
+## [1.0.191](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.191) · 2026-10-14
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.190](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.190) · 2026-10-14
+## [1.0.190](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.190) · 2026-10-14
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.189](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.189) · 2026-10-14
+## [1.0.189](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.189) · 2026-10-14
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.188](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.188) · 2026-10-14
+## [1.0.188](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.188) · 2026-10-14
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.187](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.187) · 2026-10-14
+## [1.0.187](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.187) · 2026-10-14
 
 ### Fixed
 
 - Sign in with ChatGPT keeps this install's ChatGPT registration, as OpenAI requires, so trying again after `invalid_grant` works instead of failing the same way every time. The same fix applies to signing in from a self-hosted server.
 
-## [1.0.186](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.186) · 2026-10-14
+## [1.0.186](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.186) · 2026-10-14
 
 ### Fixed
 
 - On the desktop app, a run started from the SDK or the API now gives its tab back as soon as it ends. The next run works in the tab you are watching, instead of a hidden background tab for the first two minutes.
 
-## [1.0.185](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.185) · 2026-10-13
+## [1.0.185](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.185) · 2026-10-13
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.184](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.184) · 2026-10-13
+## [1.0.184](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.184) · 2026-10-13
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.183](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.183) · 2026-10-13
+## [1.0.183](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.183) · 2026-10-13
 
 ### Fixed
 
@@ -1201,7 +1201,7 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 - Generate real screen-sharing previews for background and restored tabs, including tabs that have never been shown. Wait for the first rendered frame and display a clear fallback when a preview cannot be captured.
 - Keep desktop capture choices consistent with macOS permissions and prevent a picker shutdown crash when its requesting window closes.
 
-## [1.0.182](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.182) · 2026-10-13
+## [1.0.182](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.182) · 2026-10-13
 
 ### Fixed
 
@@ -1211,7 +1211,7 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 - Links can open installed desktop apps, including Docker, Slack and Zoom, after confirmation. Human-owned tabs work in AI Mode and separate windows; callback parameters are preserved.
 
-## [1.0.181](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.181) · 2026-10-13
+## [1.0.181](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.181) · 2026-10-13
 
 ### Added
 
@@ -1228,13 +1228,13 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 - Open tabs restore after their profile's cookies are ready, without the startup page overwriting the saved session. Importing or pairing no longer silently switches an established profile.
 - Plan limits now show a readable account notice with a billing button instead of a raw error paragraph. Oya's upcoming-invoice preview omits unused zero-quantity, zero-value meters while preserving charges, credits and included usage.
 
-## [1.0.180](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.180) · 2026-10-12
+## [1.0.180](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.180) · 2026-10-12
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.179](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.179) · 2026-10-12
+## [1.0.179](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.179) · 2026-10-12
 
 ### Added
 
@@ -1244,7 +1244,7 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 - **Playwright works with cloud browsers again.** Since 1.0.178, `chromium.connectOverCDP(browser.cdpUrl)` failed at connect (`Target.setAutoAttach`). Page sessions now pass the standard CDP methods the native layer has no answer for straight to their own tab, so `goto` returns its Response, and `fill`, `check`, `click`, `waitForLoadState('networkidle')`, `screenshot({ fullPage })`, `newPage` and `context.clearCookies()` all work. The front door still refuses persona overrides (user agent, timezone, locale), non-web addresses, addresses the egress rules block, remote file uploads and browser-wide methods, and keeps tab ownership and Human Mode. `OYA_CDP_PASSTHROUGH=0` turns the passthrough off.
 
-## [1.0.178](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.178) · 2026-10-12
+## [1.0.178](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.178) · 2026-10-12
 
 ### Added
 
@@ -1265,7 +1265,7 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 - **Connect desktop** on oyabrowser.com works from inside Oya, as it does from Chrome.
 - Sign in with ChatGPT no longer fails with `invalid_grant`: it returns to a fixed local port and registers afresh each time.
 
-## [1.0.177](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.177) · 2026-10-11
+## [1.0.177](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.177) · 2026-10-11
 
 ### Changed
 
@@ -1276,7 +1276,7 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 - While control was being handed back, the agent's next step could find the page still yours and leave it uncovered.
 
-## [1.0.176](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.176) · 2026-10-11
+## [1.0.176](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.176) · 2026-10-11
 
 ### Fixed
 
@@ -1285,20 +1285,20 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 - Links from other apps open in a new tab while agents work in their own tabs, instead of being refused.
 - A tab an agent opens without an address shows the Oya start page instead of a blank page.
 
-## [1.0.175](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.175) · 2026-10-11
+## [1.0.175](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.175) · 2026-10-11
 
 ### Fixed
 
 - The desktop app no longer crashes on sites whose service worker uploads files, such as claude.ai.
 - Websites can use your camera and microphone again after you allow them, also while agents work in other tabs, and the approval lasts until the page reloads or you leave it.
 
-## [1.0.174](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.174) · 2026-10-11
+## [1.0.174](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.174) · 2026-10-11
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.173](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.173) · 2026-10-11
+## [1.0.173](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.173) · 2026-10-11
 
 ### Added
 
@@ -1316,43 +1316,43 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 - Signing out closes the agent panel.
 - The agent knows today's date, asks at most once before it starts, and treats a budget as a ceiling.
 
-## [1.0.172](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.172) · 2026-10-11
+## [1.0.172](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.172) · 2026-10-11
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.171](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.171) · 2026-10-11
+## [1.0.171](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.171) · 2026-10-11
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.170](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.170) · 2026-10-11
+## [1.0.170](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.170) · 2026-10-11
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.169](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.169) · 2026-10-11
+## [1.0.169](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.169) · 2026-10-11
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.168](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.168) · 2026-10-11
+## [1.0.168](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.168) · 2026-10-11
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.167](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.167) · 2026-10-11
+## [1.0.167](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.167) · 2026-10-11
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.166](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.166) · 2026-10-10
+## [1.0.166](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.166) · 2026-10-10
 
 ### Added
 
@@ -1368,7 +1368,7 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 - Stop auto-cancelling desktop WebAuthn requests; add native account selection and provisioning-bound macOS Touch ID setup. Native-capability packaging now requires an explicit Apple provisioning profile instead of producing an app macOS rejects. Existing iCloud passkeys, phone/QR authentication and security-key PIN entry are not supported by the current Electron integration; real-device verification is still required.
 
-## [1.0.165](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.165) · 2026-10-08
+## [1.0.165](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.165) · 2026-10-08
 
 ### Added
 
@@ -1386,7 +1386,7 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 - Fix Windows installer compilation by correctly escaping quotes in the default-browser registration commands, preserving executable paths with spaces and URL arguments.
 
-## [1.0.164](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.164) · 2026-10-08
+## [1.0.164](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.164) · 2026-10-08
 
 ### Added
 
@@ -1404,7 +1404,7 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 - The Gmail sign-in changes have passed automated checks, but successful Google sign-in still requires verification in the installed release. They do not guarantee Google will accept the browser or add native passkey support.
 
-## [1.0.163](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.163) · 2026-10-08
+## [1.0.163](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.163) · 2026-10-08
 
 ### Added
 
@@ -1426,13 +1426,13 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 - Complimentary plan upgrades retain the Free hosted AI credit allowance; additional credits remain available through admin grants.
 - Admin plan saves verify the stored override before reporting success.
 
-## [1.0.162](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.162) · 2026-10-07
+## [1.0.162](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.162) · 2026-10-07
 
 ### Fixed
 
 - Hosted deployment passes the configured database connection explicitly to the admin billing migration, preventing psql from connecting to a local socket.
 
-## [1.0.161](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.161) · 2026-10-07
+## [1.0.161](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.161) · 2026-10-07
 
 ### Added
 
@@ -1444,37 +1444,37 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 - Customer billing shows support-granted access and offers Stripe management only when a billing customer exists.
 - Delayed admin searches and adjustment refreshes cannot replace a newer customer selection.
 
-## [1.0.160](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.160) · 2026-10-06
+## [1.0.160](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.160) · 2026-10-06
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.159](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.159) · 2026-10-06
+## [1.0.159](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.159) · 2026-10-06
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.158](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.158) · 2026-10-05
+## [1.0.158](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.158) · 2026-10-05
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.157](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.157) · 2026-10-04
+## [1.0.157](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.157) · 2026-10-04
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.156](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.156) · 2026-10-04
+## [1.0.156](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.156) · 2026-10-04
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.155](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.155) · 2026-10-04
+## [1.0.155](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.155) · 2026-10-04
 
 ### Changed
 
@@ -1497,122 +1497,122 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 - The audit trail records which credential acted, is signed, and can be checked at `GET /api/operator/audit/verify`.
 - Blocked private-network addresses written in IPv6 form.
 
-## [1.0.154](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.154) · 2026-10-03
+## [1.0.154](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.154) · 2026-10-03
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.153](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.153) · 2026-10-03
+## [1.0.153](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.153) · 2026-10-03
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.152](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.152) · 2026-10-03
+## [1.0.152](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.152) · 2026-10-03
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.151](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.151) · 2026-10-03
+## [1.0.151](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.151) · 2026-10-03
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.150](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.150) · 2026-10-02
+## [1.0.150](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.150) · 2026-10-02
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.149](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.149) · 2026-10-02
+## [1.0.149](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.149) · 2026-10-02
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.148](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.148) · 2026-10-02
+## [1.0.148](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.148) · 2026-10-02
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.147](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.147) · 2026-10-02
+## [1.0.147](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.147) · 2026-10-02
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.146](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.146) · 2026-10-02
+## [1.0.146](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.146) · 2026-10-02
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.145](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.145) · 2026-10-01
+## [1.0.145](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.145) · 2026-10-01
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.144](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.144) · 2026-09-30
+## [1.0.144](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.144) · 2026-09-30
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.143](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.143) · 2026-09-30
+## [1.0.143](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.143) · 2026-09-30
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.142](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.142) · 2026-09-29
+## [1.0.142](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.142) · 2026-09-29
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.141](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.141) · 2026-09-29
+## [1.0.141](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.141) · 2026-09-29
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.140](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.140) · 2026-09-29
+## [1.0.140](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.140) · 2026-09-29
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.139](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.139) · 2026-09-27
+## [1.0.139](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.139) · 2026-09-27
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.138](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.138) · 2026-09-27
+## [1.0.138](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.138) · 2026-09-27
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.137](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.137) · 2026-09-27
+## [1.0.137](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.137) · 2026-09-27
 
 ### Changed
 
 - Maintenance and fixes.
 
-## [1.0.136](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.136) · 2026-09-27
+## [1.0.136](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.136) · 2026-09-27
 
 ### Changed
 
 - **Coverage and status badges on the README.** CI now uploads the server's and the UI's test coverage to Codecov (an unreachable Codecov never fails the build), and the README shows build status, coverage, the latest release, npm downloads, bundled types, the supported Node version and GitHub stars.
 - A regression test now holds the prod workflow, not `make release`, to moving `DAYTONA_SNAPSHOT`, and checks that a failed snapshot registration keeps the one the cluster already runs.
 
-## [1.0.135](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.135) · 2026-09-27
+## [1.0.135](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.135) · 2026-09-27
 
 ### Fixed
 
@@ -1622,7 +1622,7 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 - **`make release` returns as soon as the release is published.** It used to wait for CI to register the cloud-browser snapshot and then update the `DAYTONA_SNAPSHOT` secret from the releaser's machine. The prod workflow now does it all: a release deploys its own snapshot, a failed registration keeps the snapshot prod already runs, dev follows prod's snapshot, and a manual redeploy keeps it by default.
 
-## [1.0.134](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.134) · 2026-09-27
+## [1.0.134](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.134) · 2026-09-27
 
 ### Fixed
 
@@ -1632,7 +1632,7 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 - **The macOS app is built in CI.** It is signed and notarized by GitHub Actions on the release tag, like Windows and Linux, so `make release` no longer builds it on the releaser's Mac. `make release-local-mac` keeps the old way as a fallback.
 
-## [1.0.133](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.133) · 2026-09-27
+## [1.0.133](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.133) · 2026-09-27
 
 ### Fixed
 
@@ -1642,14 +1642,14 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 - **Faster CI.** The server's unit tests run once, with coverage, instead of twice; the test job is split into parallel jobs for the server, the SDK and CLI, and the desktop app; installs are cached for every part; and a release commit no longer runs the whole suite a second time on its way to dev, since its tag runs it for prod. A release's images reuse the layers dev already built, rather than starting from an empty cache.
 
-## [1.0.132](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.132) · 2026-09-27
+## [1.0.132](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.132) · 2026-09-27
 
 ### Fixed
 
 - A replay no longer fails on a popup the recording closed but the next run never showed, such as a notice shown once a session or a cookie banner. Closing it is optional on replay.
 - `make release` stopped at its last step: GitHub created the tag with the release, and pushing the annotated tag carrying the notes was refused. The tag is now pushed first and the release is made on it.
 
-## [1.0.131](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.131) · 2026-09-27
+## [1.0.131](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.131) · 2026-09-27
 
 ### Added
 
@@ -1682,31 +1682,31 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 - A release notes page, a Discord link, and a "Talk to the founders" button on the landing page.
 
-## [1.0.130](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.130) · 2026-09-26
+## [1.0.130](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.130) · 2026-09-26
 
 ### Fixed
 
 - Fixes across the desktop app, the CLI, the SDK and the fleet manager.
 
-## [1.0.129](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.129) · 2026-09-26
+## [1.0.129](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.129) · 2026-09-26
 
 ### Changed
 
 - Cleanup of sign-in and MFA challenge handling, with more tests.
 
-## [1.0.128](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.128) · 2026-09-26
+## [1.0.128](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.128) · 2026-09-26
 
 ### Fixed
 
 - Agent stability fixes, and updated SDK examples.
 
-## [1.0.127](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.127) · 2026-09-25
+## [1.0.127](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.127) · 2026-09-25
 
 ### Fixed
 
 - Fixes to the desktop app, the CLI and the SDK.
 
-## [1.0.126](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.126) · 2026-09-25
+## [1.0.126](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.126) · 2026-09-25
 
 ### Added
 
@@ -1716,4 +1716,4 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Earlier releases
 
-Every earlier release is a `v1.0.x` tag in the [repository](https://github.com/OyadotAI/oya-browser/tags).
+Every earlier release is a `v1.0.x` tag in the [repository](https://github.com/oya-browser/oya-browser/tags).

@@ -78,7 +78,7 @@ describe('ClaimPage', () => {
     expect(await screen.findByText('Key claimed')).toBeTruthy();
     expect(claimAgentKey).toHaveBeenCalledWith('jwt', KEY);
     expect(screen.getByRole('link', { name: 'a star on GitHub' }).getAttribute('href')).toBe(
-      'https://github.com/OyadotAI/oya-browser',
+      'https://github.com/oya-browser/oya-browser',
     );
     expect(afterSignIn()).toBe('/dashboard');
   });

@@ -32,7 +32,7 @@ export function findRepoRoot(from = process.cwd()): string | null {
 const DEFAULT_CLONE = () => process.env.OYA_DIR || join(process.cwd(), 'oya-browser');
 
 /** Where the checkout is cloned from. */
-const REPO_URL = 'https://github.com/OyadotAI/oya-browser.git';
+const REPO_URL = 'https://github.com/oya-browser/oya-browser.git';
 
 /** A bootstrap destination is exact; a direct CLI call may discover a parent checkout. */
 function selectedRepo(): string | null {

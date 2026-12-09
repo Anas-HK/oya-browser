@@ -7,7 +7,7 @@
 import { REPAIR_FAQ } from './workflow-story-content';
 
 /** The public repository. */
-export const repository = 'https://github.com/OyadotAI/oya-browser';
+export const repository = 'https://github.com/oya-browser/oya-browser';
 
 /** The community Discord. */
 export const discord = 'https://discord.gg/wqSeXJPygn';

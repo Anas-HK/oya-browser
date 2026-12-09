@@ -11,7 +11,7 @@ allowed one gets nothing.
 
 | Who | Allowed when | Provider |
 |:---|:---|:---|
-| `deploy-dev.yaml` | repository `OyadotAI/oya-browser`, ref `refs/heads/main` | `github-dev` |
+| `deploy-dev.yaml` | repository `oya-browser/oya-browser`, ref `refs/heads/main` | `github-dev` |
 | `deploy-prod.yaml` | same repository, environment `production`, ref `refs/tags/v*` | `github-prod` |
 | `redeploy-prod.yaml` | same repository, environment `production`, this workflow file | `github-prod` |
 | `deploy-prod.yaml`, server-only dispatch | same repository, environment `production`, this workflow file run from `refs/heads/main` | `github-prod` |
@@ -28,7 +28,7 @@ The workflows read these from the `GKE_PROJECT`, `GKE_CLUSTER` and `GKE_ZONE` se
 ```bash
 PROJECT_ID=<GKE_PROJECT>                 # e.g. my-project
 DEPLOY_SA=<deploy-sa-name>@${PROJECT_ID}.iam.gserviceaccount.com   # client_email in GKE_SA_KEY
-REPO=OyadotAI/oya-browser
+REPO=oya-browser/oya-browser
 POOL=github
 PROJECT_NUMBER=$(gcloud projects describe "$PROJECT_ID" --format='value(projectNumber)')
 ```

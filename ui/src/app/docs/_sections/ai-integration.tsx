@@ -123,10 +123,10 @@ function McpSetupPart2() {
         <strong>Cloud plugin for Claude Code:</strong> signs in with your Oya account (no key to set) and includes the
         remote MCP server and a browsing skill. For desktop browsing, use Connect in Oya instead.
       </p>
-      <CodeBlock label="Terminal">{`claude plugin marketplace add OyadotAI/oya-browser
+      <CodeBlock label="Terminal">{`claude plugin marketplace add oya-browser/oya-browser
 claude plugin install oya-browser@oya`}</CodeBlock>
       <p className={PARA}>The optional skill teaches the workflow; it does not configure an MCP connection:</p>
-      <CodeBlock label="Agent skill">{'npx skills add OyadotAI/oya-browser'}</CodeBlock>
+      <CodeBlock label="Agent skill">{'npx skills add oya-browser/oya-browser'}</CodeBlock>
       <Codex />
       <ClaudeAi />
       <ChatGpt />

@@ -7,7 +7,7 @@
     "url": "https://oyabrowser.com"
   },
   "homepage": "https://oyabrowser.com",
-  "repository": "https://github.com/OyadotAI/oya-browser",
+  "repository": "https://github.com/oya-browser/oya-browser",
   "license": "Apache-2.0",
   "keywords": ["browser", "automation", "web", "research", "forms", "testing"],
   "skills": "./skills/",
@@ -26,7 +26,7 @@
       "Live view with human takeover"
     ],
     "websiteURL": "https://oyabrowser.com",
-    "supportURL": "https://github.com/OyadotAI/oya-browser/issues",
+    "supportURL": "https://github.com/oya-browser/oya-browser/issues",
     "privacyPolicyURL": "https://oyabrowser.com/privacy",
     "termsOfServiceURL": "https://oyabrowser.com/terms",
     "defaultPrompt": [

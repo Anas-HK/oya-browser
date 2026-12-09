@@ -1,2 +1,4 @@
 # Public OpenAPI/RSS MIME and path entries in SITE_ALTERNATE_TYPES; security verified no credential.
 24eeb75b9dc68162001276f317a889bf018e67c9:ui/src/lib/site.ts:generic-api-key:32
+# A reCAPTCHA site key in a qa test page: site keys are public by design, no credential.
+fce7cba222e0d5d4ae651e2b2ee64ee87cdb670a:qa/login-rig/run-shapes.mjs:generic-api-key:70

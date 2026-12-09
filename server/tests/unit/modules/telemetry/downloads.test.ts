@@ -104,7 +104,7 @@ describe('trackDownloads', () => {
         headers: { 'user-agent': BROWSER_UA, host: 'oyabrowser.com', ...headers },
       })[0][2].source;
     assert.equal(from({ cookie: 'oya_rt=x; oya_src=facebook%20%2F%20fall-launch' }), 'facebook / fall-launch');
-    assert.equal(from({ referer: 'https://www.github.com/OyadotAI/oya-browser' }), 'github.com');
+    assert.equal(from({ referer: 'https://www.github.com/oya-browser/oya-browser' }), 'github.com');
     assert.equal(from({ referer: 'https://oyabrowser.com/docs' }), 'direct');
     assert.equal(from({}), 'direct');
   });

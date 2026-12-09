@@ -5,7 +5,7 @@ multi-replica, governance, session lifecycle, roles and recovery, see
 [control-plane.md](control-plane.md).
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/OyadotAI/oya-browser/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/oya-browser/oya-browser/main/install.sh | sh
 ```
 
 The wizard starts with **Where should Oya run?** Choose Docker on this machine,
@@ -91,7 +91,7 @@ HTTP is unencrypted and intended for trials. For production use
 ## Updating
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/OyadotAI/oya-browser/main/update.sh | sh
+curl -fsSL https://raw.githubusercontent.com/oya-browser/oya-browser/main/update.sh | sh
 ```
 
 For the original SQLite/Docker quickstart (`install.sh --yes` or a version 1 configuration).
@@ -110,7 +110,7 @@ pin the browser image by digest at install, so run `install.sh` again to move th
 No questions at all, for agents, CI or anyone who wants the default:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/OyadotAI/oya-browser/main/install.sh | sh -s -- --yes
+curl -fsSL https://raw.githubusercontent.com/oya-browser/oya-browser/main/install.sh | sh -s -- --yes
 ```
 
 That is SQLite, the server and one browser worker in Docker on this machine, at

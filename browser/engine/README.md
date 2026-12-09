@@ -577,7 +577,7 @@ the complete unpacked patched distribution at its root, including executable
 cannot replace this distribution.
 
 The pinned Linux cloud runtime is
-[`native-engine-44.5.1-linux-x64-20261011`](https://github.com/OyadotAI/oya-browser/releases/tag/native-engine-44.5.1-linux-x64-20261011).
+[`native-engine-44.5.1-linux-x64-20261011`](https://github.com/oya-browser/oya-browser/releases/tag/native-engine-44.5.1-linux-x64-20261011).
 Use its `oya-native-linux-x64-44.5.1.tar.gz` asset with SHA-256
 `c988c5dfdeb1e120215025907748d3d9c21eed1f8217b91c96f78f0cc43093da`.
 `build-linux.sh` built it natively on EC2 with Electron's release configuration,

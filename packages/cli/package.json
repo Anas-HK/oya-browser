@@ -6,10 +6,10 @@
   "homepage": "https://oyabrowser.com",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/OyadotAI/oya-browser.git",
+    "url": "git+https://github.com/oya-browser/oya-browser.git",
     "directory": "packages/cli"
   },
-  "bugs": "https://github.com/OyadotAI/oya-browser/issues",
+  "bugs": "https://github.com/oya-browser/oya-browser/issues",
   "keywords": [
     "browser",
     "ai-agents",

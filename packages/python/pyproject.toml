@@ -24,7 +24,7 @@ browser-use = ["browser-use>=1.0; python_version >= '3.11'"]
 [project.urls]
 Homepage = "https://oyabrowser.com"
 Documentation = "https://oyabrowser.com/docs/sdk"
-Repository = "https://github.com/OyadotAI/oya-browser"
+Repository = "https://github.com/oya-browser/oya-browser"
 
 [dependency-groups]
 dev = ["pytest>=8", "pytest-asyncio>=0.24", "ruff>=0.6", "mypy>=1.11"]

@@ -13,7 +13,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 /** Where a version's GitHub release lives. */
-export const RELEASES = 'https://github.com/OyadotAI/oya-browser/releases/tag';
+export const RELEASES = 'https://github.com/oya-browser/oya-browser/releases/tag';
 /** The public page the same notes are published on. */
 export const NOTES_PAGE = 'https://oyabrowser.com/release-notes';
 /** The heading work in progress is written under. */

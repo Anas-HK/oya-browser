@@ -16,7 +16,7 @@ Intro.
 
 - A fix.
 
-## [1.0.1](https://github.com/OyadotAI/oya-browser/releases/tag/v1.0.1) · 2026-01-01
+## [1.0.1](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.1) · 2026-01-01
 
 ### Added
 
@@ -33,7 +33,7 @@ describe('changelog', () => {
     const out = stamp(WITH_CHANGES, '1.0.2', '2026-02-02');
     assert.match(
       out,
-      /## Unreleased\n\n## \[1\.0\.2\]\(https:\/\/github\.com\/OyadotAI\/oya-browser\/releases\/tag\/v1\.0\.2\) · 2026-02-02\n\n### Fixed\n\n- A fix\./,
+      /## Unreleased\n\n## \[1\.0\.2\]\(https:\/\/github\.com\/oya-browser\/oya-browser\/releases\/tag\/v1\.0\.2\) · 2026-02-02\n\n### Fixed\n\n- A fix\./,
     );
     assert.equal(refusal(out), null, 'the new, empty Unreleased can be released again at once');
   });
@@ -53,7 +53,7 @@ describe('changelog', () => {
   it('writes a release heading as the version linked to its GitHub release, and the date', () => {
     assert.equal(
       releaseHeading('1.2.3', '2026-03-03'),
-      '## [1.2.3](https://github.com/OyadotAI/oya-browser/releases/tag/v1.2.3) · 2026-03-03',
+      '## [1.2.3](https://github.com/oya-browser/oya-browser/releases/tag/v1.2.3) · 2026-03-03',
     );
   });
 });

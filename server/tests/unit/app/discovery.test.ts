@@ -62,7 +62,7 @@ describe('discoveryRouter', () => {
       'https://oyabrowser.com/install-desktop.ps1',
       'http://127.0.0.1:47321/mcp',
       'claude mcp add --transport http oya https://oyabrowser.com/mcp/pool',
-      'npx skills add OyadotAI/oya-browser',
+      'npx skills add oya-browser/oya-browser',
       'Oya.signup({ email })',
       'https://oyabrowser.com/llms-full.txt',
       'https://oyabrowser.com/pricing',

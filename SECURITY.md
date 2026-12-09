@@ -3,7 +3,7 @@
 ## Reporting a vulnerability
 
 Report it privately through a GitHub security advisory:
-https://github.com/OyadotAI/oya-browser/security/advisories/new
+https://github.com/oya-browser/oya-browser/security/advisories/new
 
 Please do not open a public issue. Include what you found, how to reproduce it,
 and what an attacker could do with it.

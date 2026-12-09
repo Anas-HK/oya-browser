@@ -1,7 +1,7 @@
 #!/bin/sh
 # Update a self-hosted Oya Browser to the latest version:
 #
-#   curl -fsSL https://raw.githubusercontent.com/OyadotAI/oya-browser/main/update.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/oya-browser/oya-browser/main/update.sh | sh
 #
 # For an install made with install.sh. Pulls the latest code into $OYA_DIR
 # (default ~/oya-browser), rebuilds the images and restarts everything with

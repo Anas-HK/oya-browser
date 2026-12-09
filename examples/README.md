@@ -71,7 +71,7 @@ What is running, what it cost, what allowance is left, and every lifecycle event
 ### Installation
 
 ```bash
-git clone https://github.com/OyadotAI/oya-browser.git
+git clone https://github.com/oya-browser/oya-browser.git
 cd oya-browser/examples
 
 # Install dependencies (automatically builds the SDK from ../packages/sdk)

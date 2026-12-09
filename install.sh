@@ -1,7 +1,7 @@
 #!/bin/sh
 # Self-host Oya Browser in one line:
 #
-#   curl -fsSL https://raw.githubusercontent.com/OyadotAI/oya-browser/main/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/oya-browser/oya-browser/main/install.sh | sh
 #
 # Checks for git and Node, clones (or updates) the repo into
 # $OYA_DIR (default ~/oya-browser), then runs the `oya install` wizard there.
@@ -10,7 +10,7 @@
 # For agents and CI, no questions at all (SQLite, Docker on this machine, one
 # browser worker; an LLM only if OPENAI_API_KEY or ANTHROPIC_API_KEY is set):
 #
-#   curl -fsSL https://raw.githubusercontent.com/OyadotAI/oya-browser/main/install.sh | sh -s -- --yes
+#   curl -fsSL https://raw.githubusercontent.com/oya-browser/oya-browser/main/install.sh | sh -s -- --yes
 #
 # With no terminal to ask on, --yes is added for you. OYA_YES=1 does the same.
 set -eu
@@ -18,7 +18,7 @@ set -eu
 OYA_DIR="${OYA_DIR:-$HOME/oya-browser}"
 case "$OYA_DIR" in /*) ;; *) OYA_DIR="$PWD/$OYA_DIR" ;; esac
 export OYA_DIR
-REPO="https://github.com/OyadotAI/oya-browser.git"
+REPO="https://github.com/oya-browser/oya-browser.git"
 
 say() { printf '\033[1;32m==>\033[0m %s\n' "$1"; }
 die() { printf '\033[1;31merror:\033[0m %s\n' "$1" >&2; exit 1; }

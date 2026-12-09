@@ -4,7 +4,7 @@
   "title": "Oya Browser",
   "description": "Real Chrome for coding agents over MCP: browse, replay playbooks, human takeover, HIPAA & BAA.",
   "repository": {
-    "url": "https://github.com/OyadotAI/oya-browser",
+    "url": "https://github.com/oya-browser/oya-browser",
     "source": "github"
   },
   "websiteUrl": "https://oyabrowser.com",

@@ -9,7 +9,7 @@ import type { ReactNode } from 'react';
 import { CodeBlock, InlineCode, SectionHeading, Table, WarnBox } from '../_docs/blocks';
 
 /** The self-hosting guide in the repository. */
-const GUIDE = 'https://github.com/OyadotAI/oya-browser/blob/main/docs/self-hosting.md';
+const GUIDE = 'https://github.com/oya-browser/oya-browser/blob/main/docs/self-hosting.md';
 
 /** What the wizard lets you choose. */
 const CHOICE_ROWS: ReactNode[][] = [
@@ -42,7 +42,7 @@ function Install() {
         enterprise edition: see <a href="/baa">the BAA and where PHI flows</a>, the <a href="/trust">trust center</a>,
         and <a href="/browser-for-healthcare">Oya for healthcare</a>.
       </p>
-      <CodeBlock label="Terminal">{`curl -fsSL https://raw.githubusercontent.com/OyadotAI/oya-browser/main/install.sh | sh`}</CodeBlock>
+      <CodeBlock label="Terminal">{`curl -fsSL https://raw.githubusercontent.com/oya-browser/oya-browser/main/install.sh | sh`}</CodeBlock>
       <p className="mb-3">
         A wizard asks six questions, writes the config, starts the stack, waits until it is ready, and prints an API
         key. Add <InlineCode>--dry-run</InlineCode> after <InlineCode>sh -s --</InlineCode> to see the plan without
@@ -53,13 +53,13 @@ function Install() {
         Docker on this machine. It ends by printing <InlineCode>OYA_BASE_URL</InlineCode> and{' '}
         <InlineCode>OYA_API_KEY</InlineCode>.
       </p>
-      <CodeBlock label="Terminal">{`curl -fsSL https://raw.githubusercontent.com/OyadotAI/oya-browser/main/install.sh | sh -s -- --yes`}</CodeBlock>
+      <CodeBlock label="Terminal">{`curl -fsSL https://raw.githubusercontent.com/oya-browser/oya-browser/main/install.sh | sh -s -- --yes`}</CodeBlock>
       <Table headers={['Choice', 'Options']} rows={CHOICE_ROWS} />
       <p className="mb-3">
         To update to the latest version, run the update script. It keeps your settings and browser workers, rebuilds,
         restarts, and waits until the server is ready; with local edits in the checkout it stops and changes nothing.
       </p>
-      <CodeBlock label="Terminal">{`curl -fsSL https://raw.githubusercontent.com/OyadotAI/oya-browser/main/update.sh | sh`}</CodeBlock>
+      <CodeBlock label="Terminal">{`curl -fsSL https://raw.githubusercontent.com/oya-browser/oya-browser/main/update.sh | sh`}</CodeBlock>
     </>
   );
 }

@@ -13,7 +13,7 @@ Oya runs AI agents on healthcare portals with no API or EDI path: eligibility, p
 
 ## Desktop setup for coding agents (no account, no key)
 
-When the person asks you to set up Oya on their computer, run one line with your shell tool (signed and notarized official installer). Replace `claude-code` with your own name (`claude-code`, `codex`, `cursor` or `vscode`):
+When the person asks you to set up Oya on their computer, run one line with your shell tool (signed, notarized installer). Replace `claude-code` with your own name (`claude-code`, `codex`, `cursor` or `vscode`):
 
 - macOS: `curl -fsSL https://oyabrowser.com/install-desktop.sh | sh -s -- claude-code`
 - Windows (PowerShell): `& ([scriptblock]::Create((irm https://oyabrowser.com/install-desktop.ps1))) claude-code`
@@ -29,13 +29,13 @@ For servers, containers, CI or teams (HIPAA mode + BAA on Oya Cloud and enterpri
 
 - Claude Code cloud MCP: `claude mcp add --transport http oya https://oyabrowser.com/mcp/pool --header "Authorization: Bearer $OYA_API_KEY"`
 - `claude.ai` / Claude Desktop / ChatGPT / OAuth clients: add custom connector `https://oyabrowser.com/mcp/pool` (`initialize` and `tools/list` answer without a key).
-- Agent skill (`SKILL.md`): `npx skills add OyadotAI/oya-browser`
-- Claude Code plugin (cloud MCP + skill, signs in with your Oya account): `claude plugin marketplace add OyadotAI/oya-browser` then `claude plugin install oya-browser@oya`
+- Agent skill (`SKILL.md`): `npx skills add oya-browser/oya-browser`
+- Claude Code plugin (cloud MCP + skill, signs in with your Oya account): `claude plugin marketplace add oya-browser/oya-browser` then `claude plugin install oya-browser@oya`
 - TypeScript SDK: `npm install @oya-ai/browser` (Node 22.3+; supports `Oya.signup({ email })` and `oya.desktop.connect()` for optional desktop pairing)
 - Python SDK: `pip install oya-browser` (or `pip install "oya-browser[browser-use]"`)
 - CLI: `npm i -g @oya-ai/cli` (`oya login`, `oya start`, `oya goto`, `oya ask`, `oya playbooks`)
 - Raw HTTP agent self-signup (proof-of-work, no dashboard): `GET https://oyabrowser.com/api/auth/agent/challenge` then `POST https://oyabrowser.com/api/auth/agent/signup` (returns `api_key` and `claim_url`; cloud browsers require the owner to claim the key).
-- Self-host one-liner (Docker, non-interactive): `curl -fsSL https://raw.githubusercontent.com/OyadotAI/oya-browser/main/install.sh | sh -s -- --yes` (update with `update.sh`).
+- Self-host one-liner (Docker, non-interactive): `curl -fsSL https://raw.githubusercontent.com/oya-browser/oya-browser/main/install.sh | sh -s -- --yes` (update: `update.sh`).
 
 ### Pool MCP Endpoint
 
