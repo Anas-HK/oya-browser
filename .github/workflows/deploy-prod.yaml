@@ -292,6 +292,20 @@ jobs:
       run: |
         [ -n "$PROFILE" ] || { echo "::warning::MAC_WEBAUTHN_PROFILE not set, Touch ID passkeys stay off"; exit 0; }
         echo "$PROFILE" | base64 --decode > "$RUNNER_TEMP/webauthn.provisionprofile"
+        # macOS refuses to launch an app whose signing certificate is not in its profile
+        # (v1.0.339 shipped that way: "Launchd job spawn failed"), so fail the build instead.
+        signer=$(security find-identity -v -p codesigning | awk '/Developer ID Application/ {print $2; exit}')
+        security cms -D -i "$RUNNER_TEMP/webauthn.provisionprofile" > "$RUNNER_TEMP/webauthn.plist"
+        allowed=""
+        n=0
+        while plutil -extract "DeveloperCertificates.$n" raw -o - "$RUNNER_TEMP/webauthn.plist" > "$RUNNER_TEMP/cert.b64" 2>/dev/null; do
+          allowed="$allowed $(base64 -D -i "$RUNNER_TEMP/cert.b64" | shasum -a 1 | cut -d' ' -f1 | tr a-f A-F)"
+          n=$((n + 1))
+        done
+        case " $allowed " in
+          *" $signer "*) ;;
+          *) echo "::error::MAC_WEBAUTHN_PROFILE does not list the signing certificate $signer (profile allows:$allowed). Regenerate the profile for this certificate or restore the matching MAC_CERTIFICATE_P12."; exit 1 ;;
+        esac
         echo "OYA_WEBAUTHN_PROFILE=$RUNNER_TEMP/webauthn.provisionprofile" >> "$GITHUB_ENV"
 
     - name: Build, sign and notarize (universal)
@@ -813,6 +827,8 @@ jobs:
     # deploy, so an unsigned Windows build skipped publishing although prod was live.
     if: ${{ !cancelled() && needs.deploy.result == 'success' }}
     runs-on: ubuntu-24.04
+    # The npm account is suspended, so every publish fails; that must not mark a live release failed.
+    continue-on-error: true
     permissions:
       id-token: write
       contents: read
