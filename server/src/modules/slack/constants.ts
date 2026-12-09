@@ -9,6 +9,8 @@ export const API = 'https://slack.com/api';
  * still POSTs to that URL, so a leaked signing secret must not let it aim anywhere else.
  */
 export const RESPONSE_URL_HOST = 'hooks.slack.com';
+/** The fixed origin a follow-up is posted to; only the response URL's path and query are kept. */
+export const RESPONSE_URL_ORIGIN = `https://${RESPONSE_URL_HOST}/`;
 /** Where the OAuth install starts. */
 export const AUTHORIZE_URL = 'https://slack.com/oauth/v2/authorize';
 // Deliberately a subset of what the shared getoya.ai Slack app already declares, so

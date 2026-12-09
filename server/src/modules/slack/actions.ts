@@ -7,7 +7,7 @@ import { Router } from 'express';
 import * as runs from '../playbooks/runs.ts';
 import { Status } from '../../platform/http-status.ts';
 import { verifySignature } from './signature.ts';
-import { REQUEST_TIMEOUT_MS, RESPONSE_URL_HOST } from './constants.ts';
+import { REQUEST_TIMEOUT_MS, RESPONSE_URL_HOST, RESPONSE_URL_ORIGIN } from './constants.ts';
 
 /** Marks a body that did not parse, since JSON.parse never returns it. */
 const UNPARSED = Symbol('unparsed');
@@ -27,10 +27,15 @@ function resume(action) {
   return value.owner && value.runId && runs.respond(value.owner, value.runId, 'done');
 }
 
-/** Whether a response URL is Slack's own, over HTTPS; the server posts nowhere else. */
-function isSlackResponseUrl(raw) {
+/**
+ * The response URL rebuilt on Slack's fixed origin, or null when it names any other host,
+ * scheme or port. Rebuilding (rather than only checking) means the request's origin is never
+ * taken from the payload at all.
+ */
+function slackResponseUrl(raw) {
   const url = URL.parse(String(raw));
-  return url?.protocol === 'https:' && url.hostname === RESPONSE_URL_HOST;
+  if (url?.protocol !== 'https:' || url.host !== RESPONSE_URL_HOST) return null;
+  return RESPONSE_URL_ORIGIN + url.pathname.slice(1) + url.search;
 }
 
 /** Post a follow-up to a Slack response URL, ignoring failures. */
@@ -48,7 +53,8 @@ function postReply(url, text) {
 function reply(payload, resumed) {
   const who = payload.user?.id ? `<@${payload.user.id}>` : 'someone';
   const text = resumed ? `✅ Resumed by ${who}.` : '⚠️ That run is no longer waiting for anyone.';
-  if (isSlackResponseUrl(payload.response_url)) postReply(payload.response_url, text);
+  const target = slackResponseUrl(payload.response_url);
+  if (target) postReply(target, text);
 }
 
 /** Whether the request carries Slack's signature over its raw body. */

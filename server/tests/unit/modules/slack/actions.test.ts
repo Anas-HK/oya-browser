@@ -102,6 +102,8 @@ describe('POST /slack/actions', () => {
       'http://169.254.169.254/latest',
       'https://hooks.slack.com.evil.test/r',
       'http://hooks.slack.com/r',
+      'https://hooks.slack.com:8443/r',
+      'https://hooks.slack.com@169.254.169.254/r',
     ]) {
       await press(resumePress('run_gone', 'owner', { response_url }));
     }
