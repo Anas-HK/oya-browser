@@ -269,7 +269,8 @@ function assertFreshChromeSurface(where, surface, profile, headers) {
     ['audioinput:', 'audiooutput:', 'videoinput:'],
     where + 'devices stay anonymous until permission',
   );
-  assert.ok(surface.share, where + 'navigator.share exists, as in Chrome');
+  const linux = /Linux/i.test(profile.navigator.platform);
+  assert.equal(surface.share, !linux, where + 'navigator.share only off Linux, as in Chrome');
   assert.equal(surface.sharedStorage, false, where + 'no sharedStorage, as in Chrome');
 }
 
