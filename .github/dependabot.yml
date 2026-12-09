@@ -31,6 +31,9 @@ updates:
     groups:
       server:
         patterns: ['*']
+        # Own PRs, upgraded by hand: baileys moves the libsignal files that
+        # install/private-signal-logs.mjs pins by hash, and @daytona/sdk jumps majors.
+        exclude-patterns: ['baileys', '@daytona/sdk']
   - package-ecosystem: npm
     directory: /ui
     schedule:
