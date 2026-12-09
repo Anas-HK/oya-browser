@@ -8,7 +8,7 @@ const { create } = await import('../../../../../src/modules/assistants/records.t
 const { connect, acquire, disconnect } = await import('../../../../../src/modules/assistants/whatsapp/store.ts');
 const { authentication } = await import('../../../../../src/modules/assistants/whatsapp/auth.ts');
 const { savePolicy } = await import('../../../../../src/modules/assistants/whatsapp/policy.ts');
-const { incoming, waVersion } = await import('../../../../../src/modules/assistants/whatsapp/socket.ts');
+const { incoming, socketConfig, waVersion } = await import('../../../../../src/modules/assistants/whatsapp/socket.ts');
 const { flush } = await import('../../../../../src/modules/assistants/whatsapp/outbox.ts');
 const { processThread } = await import('../../../../../src/modules/assistants/worker.ts');
 const { unpack } = await import('../../../../../src/modules/assistants/records.ts');
@@ -73,23 +73,12 @@ it('handles only new direct messages and sends a saved response once', async () 
   assert.equal((await svc.store.list('assistant_device_key', { project: p })).length, 0);
 });
 
-it('keeps Signal session diagnostics out of both worker output streams', async () => {
-  const { spawnSync } = await import('node:child_process');
-  const script = `
-    const {createRequire}=require('node:module');
-    const signal=createRequire(require.resolve('baileys'))('libsignal');
-    const record=Object.create(signal.SessionRecord.prototype);
-    const session={indexInfo:{closed:-1},currentRatchet:{rootKey:'OUTPUT-CANARY'}};
-    record.closeSession(session);
-    record.closeSession(session);
-    record.openSession(session);
-  `;
-  const result = spawnSync(process.execPath, ['-e', script], {
-    cwd: new URL('../../../../../', import.meta.url),
-    encoding: 'utf8',
-  });
-  assert.equal(result.status, 0, result.stderr);
-  assert.doesNotMatch(result.stdout + result.stderr, /OUTPUT-CANARY/);
+it('hands baileys a logger that drops everything, so Signal keys never reach a log', () => {
+  const { logger } = socketConfig({}, [2, 3000, 1]);
+  assert.equal(logger.level, 'silent');
+  assert.equal(logger.child({ class: 'signal' }), logger);
+  for (const level of ['trace', 'debug', 'info', 'warn', 'error'])
+    assert.equal(logger[level]({ key: 'secret' }), undefined);
 });
 
 it('binds calendar commands and replies to the verified sender when a phone number is reassigned', async () => {

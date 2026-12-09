@@ -64,7 +64,7 @@ function closed(d, revoked) {
 /** Authentication state stays in the Oya database; disable history sync and presence announcements. */
 export async function open(d, onClose) {
   const auth = await authentication(d);
-  const socket = makeWASocket(config(auth.state, await waVersion()));
+  const socket = makeWASocket(socketConfig(auth.state, await waVersion()));
   const state = { ready: false };
   wire(d, socket, auth, onClose, state);
   return channel(d, socket, state);
@@ -88,8 +88,12 @@ export async function waVersion() {
   const { version } = await fetchLatestWaWebVersion({ signal: AbortSignal.timeout(WA_VERSION_TIMEOUT_MS) });
   return version;
 }
-/** Disable history ingestion and online presence. */
-const config = (state, version) => ({
+/**
+ * The socket's settings: no history ingestion, no online presence, and the silent logger. That
+ * logger is what keeps Signal keys out of our logs: baileys hands it to its Signal core, and
+ * protocol logs carry key material and contact identifiers.
+ */
+export const socketConfig = (state, version) => ({
   auth: state,
   version,
   browser: Browsers.ubuntu('Chrome'),
