@@ -6,6 +6,8 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Unreleased
 
+## [1.0.339](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.339) · 2026-12-09
+
 ### Added
 
 - Every `/api` and `/mcp` request now counts against a per-caller cap: 1,200 a minute per API key (`OYA_LIMIT_REQUESTS_PER_MIN`) and 6,000 a minute per address (`OYA_LIMIT_REQUESTS_PER_ADDRESS_PER_MIN`), answered with 429 and `Retry-After`. Set either to `0` to turn it off. Health and metrics probes are never capped.
