@@ -903,7 +903,7 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       # OIDC proves the workflow belongs to this repo, and the repo's owner is
-      # what grants the io.github.OyadotAI/* namespace. No secret to rotate.
+      # what grants the io.github.oya-browser/* namespace. No secret to rotate.
       id-token: write
       contents: read
     steps:
@@ -912,7 +912,7 @@ jobs:
     - name: Install mcp-publisher
       # Pinned, not `latest`: this binary is executed in a job holding
       # id-token: write, so whatever it is gets to mint an OIDC token for this
-      # repo and publish under io.github.OyadotAI/*. Bump MCP_PUBLISHER_VERSION
+      # repo and publish under io.github.oya-browser/*. Bump MCP_PUBLISHER_VERSION
       # deliberately.
       env:
         MCP_PUBLISHER_VERSION: v1.8.1
@@ -940,7 +940,7 @@ jobs:
           # Re-running a tag must not fail the release over a listing that is
           # already there; anything else is a real failure.
           echo "$out" | grep -q 'duplicate version' || exit $code
-          echo "::notice::io.github.OyadotAI/oya-browser ${VERSION} was already published"
+          echo "::notice::io.github.oya-browser/oya-browser ${VERSION} was already published"
         fi
 
   # Tells Slack how the release went, whatever happened: deployed, which stage

@@ -32,7 +32,7 @@ export const ORGANIZATION_SAME_AS = [
   'https://github.com/oya-browser/oya-browser',
   'https://www.npmjs.com/package/@oya-ai/browser',
   'https://pypi.org/project/oya-browser/',
-  'https://registry.modelcontextprotocol.io/v0/servers?search=io.github.OyadotAI/oya-browser',
+  'https://registry.modelcontextprotocol.io/v0/servers?search=io.github.oya-browser/oya-browser',
   'https://getoya.ai',
   'https://oya.dev',
   'https://discord.gg/wqSeXJPygn',

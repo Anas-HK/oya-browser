@@ -1,6 +1,6 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.OyadotAI/oya-browser",
+  "name": "io.github.oya-browser/oya-browser",
   "title": "Oya Browser",
   "description": "Real Chrome for coding agents over MCP: browse, replay playbooks, human takeover, HIPAA & BAA.",
   "repository": {
