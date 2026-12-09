@@ -68,8 +68,8 @@ jobs:
         with:
           github-token: ${{ steps.keel.outputs.token || github.token }}
           # A Claude subscription token, from `claude setup-token`. Or an API key, or a gateway:
-          # claude-code-oauth-token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude-code-oauth-token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
           # api-proxy-url: ${{ secrets.KEEL_PROXY_URL }}
           # api-proxy-token: ${{ secrets.KEEL_PROXY_TOKEN }}
           minutes: 30
