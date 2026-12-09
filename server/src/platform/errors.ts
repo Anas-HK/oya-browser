@@ -135,3 +135,9 @@ export function sendError(res, err: unknown, req = res.req ?? {}) {
   if (typeof body.retryAfter === 'number') res.set('Retry-After', String(body.retryAfter));
   return res.status(status).json(body);
 }
+
+/**
+ * A value made safe to put in a log line: logs are plain text, one entry per line, so a
+ * newline in a caller-chosen value (a browser's name) would let it forge a second entry.
+ */
+export const oneLine = (value: unknown): string => String(value).replace(/[\r\n\u2028\u2029]+/g, ' ');

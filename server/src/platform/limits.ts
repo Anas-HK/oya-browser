@@ -12,7 +12,9 @@
  * Every limit is configurable; setting one to 0 or false disables it.
  */
 
+import { createHash } from 'node:crypto';
 import { metrics } from './metrics.ts';
+import { clientAddress } from './client-address.ts';
 import * as usage from './usage.ts';
 import { Status } from './http-status.ts';
 import {
@@ -35,6 +37,8 @@ import {
   DEFAULT_MAX_BROWSERS,
   DEFAULT_PROVISION_BURST,
   DEFAULT_PROVISION_PER_MIN,
+  DEFAULT_REQUESTS_PER_ADDRESS_PER_MIN,
+  DEFAULT_REQUESTS_PER_MIN,
   DEFAULT_SANDBOXES_PER_HOUR,
   LIMIT_SWEEP_MS,
   MS_PER_MINUTE,
@@ -50,6 +54,16 @@ const num = (name, fallback) => {
 
 /** perMinute 0 disables the limit. burst defaults to one minute's worth. */
 export const LIMITS = {
+  // Every /api and /mcp request, keyed by caller: the cap a runaway client hits, whatever the route.
+  global: {
+    perMinute: num('OYA_LIMIT_REQUESTS_PER_MIN', DEFAULT_REQUESTS_PER_MIN),
+    burst: num('OYA_LIMIT_REQUESTS_PER_MIN', DEFAULT_REQUESTS_PER_MIN),
+  },
+  // Every /api and /mcp request, keyed by address and checked first, so invented tokens cannot dodge the cap above.
+  globalAddress: {
+    perMinute: num('OYA_LIMIT_REQUESTS_PER_ADDRESS_PER_MIN', DEFAULT_REQUESTS_PER_ADDRESS_PER_MIN),
+    burst: num('OYA_LIMIT_REQUESTS_PER_ADDRESS_PER_MIN', DEFAULT_REQUESTS_PER_ADDRESS_PER_MIN),
+  },
   command: {
     perMinute: num('OYA_LIMIT_COMMANDS_PER_MIN', DEFAULT_COMMANDS_PER_MIN),
     burst: num('OYA_LIMIT_COMMANDS_BURST', DEFAULT_COMMANDS_BURST),
@@ -169,13 +183,38 @@ export function checkHourly(name, key) {
 
 /** Express helper: applies a rate limit and answers with standard headers. */
 export function enforce(name) {
-  return (req, res, next) => {
-    const result = consume(name, req.headers.authorization?.slice(BEARER_PREFIX_LENGTH) || '');
-    res.set('RateLimit-Limit', String(result.limit));
-    res.set('RateLimit-Remaining', String(Number.isFinite(result.remaining) ? result.remaining : 0));
-    if (result.allowed) return next();
-    tooManyRequests(res, name, result);
-  };
+  return (req, res, next) =>
+    answer(name, consume(name, req.headers.authorization?.slice(BEARER_PREFIX_LENGTH) || ''), res, next);
+}
+
+/**
+ * The cap on every /api and /mcp request, mounted before authentication. It keys by a digest
+ * of the token, never the token: an unauthenticated caller could otherwise make each random
+ * multi-kilobyte header a key held in memory. A caller without a token is keyed by address.
+ */
+export function limitRequests(req, res, next) {
+  if (UNCAPPED_PATHS.has(req.path)) return next();
+  const byAddress = consume('globalAddress', `a:${clientAddress(req)}`);
+  if (!byAddress.allowed) return answer('globalAddress', byAddress, res, next);
+  if (!LIMITS.global.perMinute) return next();
+  answer('global', consume('global', requestKey(req)), res, next);
+}
+
+/** Paths under /api that probes and scrapers poll without a token: a 429 there would restart a healthy pod. */
+const UNCAPPED_PATHS = new Set(['/health', '/metrics']);
+
+/** Who a request counts against: its token's digest, or its address when it carries none. */
+function requestKey(req) {
+  const token = req.headers.authorization?.slice(BEARER_PREFIX_LENGTH);
+  return token ? `t:${createHash('sha256').update(token).digest('hex')}` : `a:${clientAddress(req)}`;
+}
+
+/** Sets the standard rate-limit headers, then passes the request on or answers 429. */
+function answer(name, result, res, next) {
+  res.set('RateLimit-Limit', String(result.limit));
+  res.set('RateLimit-Remaining', String(Number.isFinite(result.remaining) ? result.remaining : 0));
+  if (result.allowed) return next();
+  tooManyRequests(res, name, result);
 }
 
 /** Answer 429 with when to retry. */
@@ -244,3 +283,6 @@ export const sweepNow = () => sweepBuckets();
 
 /** Test hook: how many buckets are held. */
 export const heldBuckets = () => buckets.size;
+
+/** Test hook: the ids of the buckets held, to check what they are keyed by. */
+export const heldBucketIds = () => [...buckets.keys()];

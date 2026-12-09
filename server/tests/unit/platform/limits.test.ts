@@ -12,7 +12,9 @@ import {
   checkQuota,
   consume,
   enforce,
+  heldBucketIds,
   heldBuckets,
+  limitRequests,
   reset,
   status,
   sweepNow,
@@ -147,6 +149,72 @@ describe('enforce', () => {
     const res = new FakeResponse();
     enforce('command')(fakeRequest({ key: '' }), res, () => {});
     assert.equal(res.headers['RateLimit-Remaining'], '0');
+  });
+});
+
+describe('limitRequests', () => {
+  beforeEach(() => {
+    mock.timers.enable({ apis: ['Date'], now: 1_000_000 });
+    reset();
+  });
+  afterEach(() => mock.timers.reset());
+
+  /** One request through the global cap; returns the response and whether it was passed on. */
+  function send(req) {
+    const res = new FakeResponse();
+    let passed = false;
+    limitRequests(req, res, () => (passed = true));
+    return { res, passed };
+  }
+
+  /** A request with no token, from this address. */
+  const anonymous = (address: string) => fakeRequest({ key: '', extra: { socket: { remoteAddress: address } } });
+
+  it('refuses a caller over its per-minute cap with 429 and Retry-After', () => {
+    for (let i = 0; i < LIMITS.global.burst; i++) assert.equal(send(fakeRequest({ key: 'busy' })).passed, true);
+    const { res, passed } = send(fakeRequest({ key: 'busy' }));
+    assert.equal(passed, false);
+    assert.equal(res.statusCode, 429);
+    assert.equal(res.headers['Retry-After'], String(res.body.retryAfter));
+  });
+
+  it('counts each token and each anonymous address on its own', () => {
+    for (let i = 0; i < LIMITS.global.burst; i++) send(fakeRequest({ key: 'busy' }));
+    for (let i = 0; i < LIMITS.global.burst; i++) send(anonymous('203.0.113.1'));
+    assert.equal(send(fakeRequest({ key: 'busy' })).passed, false);
+    assert.equal(send(anonymous('203.0.113.1')).passed, false);
+    assert.equal(send(fakeRequest({ key: 'quiet' })).passed, true);
+    assert.equal(send(anonymous('203.0.113.2')).passed, true);
+  });
+
+  it('keys a token by its digest, never the token itself', () => {
+    const huge = 'x'.repeat(10_000);
+    send(fakeRequest({ key: huge }));
+    send(fakeRequest({ key: huge }));
+    const ids = heldBucketIds().filter((id) => id.startsWith('global:'));
+    assert.equal(ids.length, 1);
+    assert.ok(!ids[0].includes('xxxx') && ids[0].length < 100, ids[0]);
+    assert.equal(send(fakeRequest({ key: huge })).res.headers['RateLimit-Remaining'], String(LIMITS.global.burst - 3));
+  });
+
+  it('caps an address however many tokens it invents', () => {
+    for (let i = 0; i < LIMITS.globalAddress.burst; i++) send(fakeRequest({ key: `fake-${i}` }));
+    const { res, passed } = send(fakeRequest({ key: 'fake-next' }));
+    assert.equal(passed, false);
+    assert.equal(res.body.error, 'Rate limit exceeded for globalAddress');
+    assert.equal(heldBucketIds().filter((id) => id.startsWith('global:')).length, LIMITS.globalAddress.burst);
+  });
+
+  it('never caps the health and metrics probes', () => {
+    for (let i = 0; i < LIMITS.globalAddress.burst; i++) send(anonymous('10.0.0.9'));
+    const probe = fakeRequest({ key: '', extra: { path: '/health', socket: { remoteAddress: '10.0.0.9' } } });
+    assert.equal(send(probe).passed, true);
+  });
+
+  it('never refuses and sets no headers when switched off', (t) => {
+    t.mock.property(LIMITS.global, 'perMinute', 0);
+    for (let i = 0; i < LIMITS.global.burst + 1; i++) assert.equal(send(fakeRequest({ key: 'off' })).passed, true);
+    assert.equal(send(fakeRequest({ key: 'off' })).res.headers['RateLimit-Limit'], undefined);
   });
 });
 

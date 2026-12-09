@@ -111,6 +111,8 @@ Defaults are what the server uses when the variable is unset. For limits and quo
 
 | Variable | Default | What it does |
 |:---|:---|:---|
+| `OYA_LIMIT_REQUESTS_PER_MIN` | `1200` | Every `/api` and `/mcp` request, per token (or per address without one); per replica. `/api/health` and `/api/metrics` are never capped. |
+| `OYA_LIMIT_REQUESTS_PER_ADDRESS_PER_MIN` | `6000` | The same requests per caller address, whatever tokens it sends, so invented tokens cannot dodge the cap above. |
 | `OYA_LIMIT_COMMANDS_PER_MIN`, `OYA_LIMIT_COMMANDS_BURST` | `600`, `120` | Browser commands. |
 | `OYA_LIMIT_CHAT_PER_MIN`, `OYA_LIMIT_CHAT_BURST` | `60`, `10` | Chat and `ask()` requests. |
 | `OYA_LIMIT_PROVISION_PER_MIN`, `OYA_LIMIT_PROVISION_BURST` | `20`, `20` | Browser starts. |

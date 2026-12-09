@@ -105,6 +105,17 @@ export const DEFAULT_USAGE_FLUSH_MS = 60_000;
 
 // ── Rate limits and quotas (0 disables one) ──
 
+/**
+ * Requests any one caller may make to /api and /mcp per minute, before any other limit: a
+ * cap for a runaway client, well above a console tab's ~70 polls or the 600 commands a key may send.
+ */
+export const DEFAULT_REQUESTS_PER_MIN = 1200;
+/**
+ * Requests one address may make to /api and /mcp per minute, whatever tokens it sends: a made-up
+ * token would otherwise get a fresh bucket each time, dodging the cap and growing memory. Higher
+ * than the per-token cap, since several keys can share an office or a cloud host's address.
+ */
+export const DEFAULT_REQUESTS_PER_ADDRESS_PER_MIN = 6000;
 /** Commands a key may send per minute. */
 export const DEFAULT_COMMANDS_PER_MIN = 600;
 /** Commands a key may send in one burst. */

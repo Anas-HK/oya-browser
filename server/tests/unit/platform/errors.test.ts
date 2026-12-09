@@ -11,6 +11,7 @@ import {
   answerFor,
   invalid,
   notFound,
+  oneLine,
   sendError,
   setUnexpectedReporter,
 } from '../../../src/platform/errors.ts';
@@ -145,5 +146,13 @@ describe('answerFor', () => {
     const { status, body } = answerFor(foreign, req);
     assert.deepEqual([status, body.code], [Status.INTERNAL, 'internal_error']);
     assert.ok(!body.error.includes('Unauthorized'));
+  });
+});
+
+describe('oneLine', () => {
+  it('keeps a caller-chosen value on one log line, so it cannot forge another entry', () => {
+    assert.equal(oneLine('evil\n[oya] Browser connected: admin\r\nx'), 'evil [oya] Browser connected: admin x');
+    assert.equal(oneLine('a\u2028b'), 'a b');
+    assert.equal(oneLine('plain name'), 'plain name');
   });
 });

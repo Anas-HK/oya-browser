@@ -72,6 +72,8 @@ import { pool } from './modules/gateway/routing.ts';
 import { PUBLIC_DIR, DOWNLOADS_DIR } from './platform/paths.ts';
 import { downloadRoutes } from './modules/downloads/index.ts';
 import { Status } from './platform/http-status.ts';
+import { oneLine } from './platform/errors.ts';
+import { limitRequests } from './platform/limits.ts';
 import { answerBodyErrors } from './app/body-errors.ts';
 import { discoveryRouter } from './app/discovery.ts';
 import { apiKeyHeader, upgradeUrl } from './app/http.ts';
@@ -192,6 +194,7 @@ app.post('/api/billing/webhook', express.raw({ type: 'application/json' }), bill
 
 app.use(
   '/api',
+  limitRequests,
   express.json({ limit: '15mb' }),
   answerBodyErrors,
   (req, res, next) => {
@@ -221,7 +224,7 @@ app.get(CHATGPT_CALLBACK_PATH, chatgptCallback);
 const oauth = oauthRouter();
 if (oauth) app.use(oauth);
 // A per-browser MCP request is served by the replica holding that browser.
-app.use('/mcp', express.json(), forwardHttp);
+app.use('/mcp', limitRequests, express.json(), forwardHttp);
 app.post('/mcp/pool', handlePoolMcpRequest);
 app.get('/mcp/pool', handlePoolMcpRequest);
 app.delete('/mcp/pool', handlePoolMcpRequest);
@@ -296,11 +299,11 @@ wss.on('connection', (ws, req) => {
 
 // Log browser events
 registry.on('browser:connected', ({ id, name }) => {
-  console.log(`[oya] Browser connected: ${name} (${id})`);
+  console.log(`[oya] Browser connected: ${oneLine(name)} (${id})`);
 });
 
 registry.on('browser:disconnected', ({ id, name, apiKey, provider, seconds }) => {
-  console.log(`[oya] Browser disconnected: ${name} (${id})`);
+  console.log(`[oya] Browser disconnected: ${oneLine(name)} (${id})`);
   if (apiKey) track.browserStopped(apiKey, { provider: provider || 'oya', seconds });
 });
 
