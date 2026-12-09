@@ -97,7 +97,7 @@ export class NavigationHandlers {
       this.deps.agentTab.requireFor(id);
       this.deps.tabs.closeTab(id);
     },
-    'activate-tab': (_e, id) => this.deps.tabs.activateTab(id),
+    'activate-tab': (_e, id) => this.deps.tabs.selectTab(id),
     // No tab id from the shell: main already knows which tab the call is in.
     'go-to-share-call': () => this.deps.shareIndicator?.goToCall(),
     // A drag on the strip: the main process owns the order, and the strip redraws from it.

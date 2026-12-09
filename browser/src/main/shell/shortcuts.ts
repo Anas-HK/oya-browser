@@ -49,7 +49,7 @@ interface TabRef {
 function goToTab(deps: Deps, n: number): void {
   const list = deps.tabs.list;
   const tab = n === LAST_TAB_DIGIT ? list.at(-1) : list[n - 1];
-  if (tab) deps.tabs.activateTab(tab.id);
+  if (tab) deps.tabs.selectTab(tab.id);
 }
 
 /** Moves the active tab one place along the strip (Ctrl+Shift+PageUp/PageDown, like Chrome). */

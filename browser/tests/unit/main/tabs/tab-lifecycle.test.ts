@@ -1,11 +1,15 @@
 /**
  * Unit tests for src/main/tabs/tab-lifecycle.ts's zoom reports: a shown tab's
  * zoom reaches the toolbar when it mounts and when its page goes to another site,
- * read live, since tabs on one site share one zoom and are not told when it moves.
+ * read live, since tabs on one site share one zoom and are not told when it moves;
+ * and which page gets the keyboard when a tab is shown.
  */
-import { describe, it } from 'node:test';
+import { describe, it, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { mountTab, updateTabUrl } from '../../../../src/main/tabs/tab-lifecycle.ts';
+import { TabManager } from '../../../../src/main/tabs/tabs.ts';
+import { HOME_URL } from '../../../../src/main/tabs/constants.ts';
+import { mainCtx } from '../../support/main-ctx.cjs';
 
 /** Chromium's zoom per site, shared by every page on it. */
 const zoomBySite = new Map<string, number>();
@@ -59,5 +63,58 @@ describe('tab zoom reports', () => {
     const { deps, sent } = windowOver([tab], 1);
     updateTabUrl(deps.tabs, deps.shell, tab, 'https://b.test/');
     assert.deepEqual(sent, []);
+  });
+});
+
+describe('keyboard focus when a person picks a tab', () => {
+  let ctx, first, second;
+  beforeEach(async () => {
+    mock.timers.enable({ apis: ['setTimeout'] });
+    ctx = mainCtx({ tabs: TabManager });
+    first = ctx.tabs.find(ctx.tabs.createTab('https://one.test/', true));
+    second = ctx.tabs.find(ctx.tabs.createTab('https://two.test/', true));
+    await Promise.all([first.ready, second.ready]);
+    first.view.webContents.calls.length = 0;
+  });
+  afterEach(() => mock.timers.reset());
+
+  /** Whether `tab`'s page was given the keyboard since the reset. */
+  const focused = (tab: any): boolean => tab.view.webContents.calls.includes('focus');
+
+  it('a person switching to a web tab gives its page the keyboard, so Cmd/Ctrl+A selects the page', () => {
+    ctx.tabs.selectTab(first.id);
+    assert.ok(focused(first));
+  });
+
+  it('a tab shown for anyone else (an agent, a restore) does not take the keyboard', () => {
+    ctx.tabs.activateTab(first.id);
+    assert.ok(!focused(first));
+  });
+
+  it('the start page is not focused as a page: the address bar keeps the keyboard', async () => {
+    const home = ctx.tabs.find(ctx.tabs.createTab(HOME_URL, true));
+    await home.ready;
+    ctx.tabs.selectTab(first.id);
+    home.view.webContents.calls.length = 0;
+    ctx.tabs.selectTab(home.id);
+    assert.ok(!focused(home));
+  });
+
+  it('a tab shown under an overlay does not take the keyboard', () => {
+    ctx.overlays.names.add('settings');
+    ctx.tabs.selectTab(first.id);
+    assert.ok(!focused(first));
+  });
+
+  it("an agent's tab does not take the keyboard", () => {
+    ctx.control.state.interactive = false;
+    ctx.tabs.selectTab(first.id);
+    assert.ok(!focused(first));
+  });
+
+  it('a page already closed is not focused', () => {
+    first.view.webContents.isDestroyed = () => true;
+    ctx.tabs.selectTab(first.id);
+    assert.ok(!focused(first));
   });
 });
