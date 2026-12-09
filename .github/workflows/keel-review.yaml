@@ -39,11 +39,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     # Secrets cannot be read in `if:`, so the job says whether the app's are set. A fork's PR has
-    # none, and then the review skips and passes as it always has, posting nothing. The
-    # KEEL_APP_DISABLED variable turns the app off while it cannot be installed on this org (it is
-    # owned by the flagged OyadotAI org); the review then posts as github-actions.
+    # none, and then the review skips and passes as it always has, posting nothing.
     env:
-      HAS_APP: ${{ secrets.KEEL_APP_ID != '' && vars.KEEL_APP_DISABLED != 'true' }}
+      HAS_APP: ${{ secrets.KEEL_APP_ID != '' }}
     steps:
       # Full history: the review diffs against origin/<base>.
       - uses: actions/checkout@v7
@@ -51,7 +49,7 @@ jobs:
           fetch-depth: 0
           # The review reads git history and needs no credential left in .git/config.
           persist-credentials: false
-      # Posts as Keel-ADE rather than github-actions: a token minted from the org's Keel-ADE app,
+      # Posts as Oya Factory rather than github-actions: a token minted from the org's Oya Factory app,
       # scoped to this repository and to the three permissions the review uses.
       - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         id: keel
