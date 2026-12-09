@@ -20,7 +20,7 @@
   },
   "dependencies": {
     "@oya-ai/browser": "1.0.127",
-    "nodemailer": "10.0.10"
+    "nodemailer": "10.1.4"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
