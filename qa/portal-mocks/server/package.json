@@ -12,7 +12,7 @@
     "test:browser": "node --test tests/browser/*.test.ts"
   },
   "dependencies": {
-    "nodemailer": "10.0.10"
+    "nodemailer": "10.1.4"
   },
   "devDependencies": {
     "@types/nodemailer": "8.0.2",
