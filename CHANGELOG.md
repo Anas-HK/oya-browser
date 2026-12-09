@@ -6,6 +6,12 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Unreleased
 
+## [1.0.336](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.336) · 2026-12-09
+
+### Changed
+
+- Maintenance and fixes.
+
 ## [1.0.335](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.335) · 2026-12-09
 
 ### Changed
