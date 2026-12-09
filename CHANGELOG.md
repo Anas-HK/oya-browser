@@ -6,6 +6,8 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Unreleased
 
+## [1.0.340](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.340) · 2026-12-09
+
 ### Fixed
 
 - The macOS app opens again. 1.0.338 and 1.0.339 were signed with a certificate their Touch ID profile did not allow, so macOS refused to launch them. **If Oya will not open on your Mac, download it again from oyabrowser.com.** The release build now refuses to ship that mismatch.
