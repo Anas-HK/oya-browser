@@ -28,11 +28,15 @@ updates:
       # Node's types follow the Node version the part runs on, not the newest Node.
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
+      # SDK 2.x drops a custom API address (OYA_CLOUD_API_URL, for a self-hosted
+      # Daytona); stay on 0.x, which still gets its patches, until we move to v2.
+      - dependency-name: '@daytona/sdk'
+        update-types: ['version-update:semver-major']
     groups:
       server:
         patterns: ['*']
-        # Own PRs, upgraded by hand: baileys moves the libsignal files that
-        # install/private-signal-logs.mjs pins by hash, and @daytona/sdk jumps majors.
+        # Own PRs, upgraded by hand: install/private-signal-logs.mjs refuses a
+        # libsignal that logs, and @daytona/sdk needs its API address checked.
         exclude-patterns: ['baileys', '@daytona/sdk']
   - package-ecosystem: npm
     directory: /ui
