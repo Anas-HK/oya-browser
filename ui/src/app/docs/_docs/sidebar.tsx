@@ -70,7 +70,15 @@ const NAV_GROUPS: NavGroup[] = [
       ['background-runs', 'Background runs'],
     ],
   },
-  { icon: Package, label: 'SDK', topic: 'sdk', links: [['sdk', 'TypeScript SDK']] },
+  {
+    icon: Package,
+    label: 'SDK',
+    topic: 'sdk',
+    links: [
+      ['sdk', 'TypeScript SDK'],
+      ['sdk-playground', 'SDK Playground'],
+    ],
+  },
   { icon: Terminal, label: 'CLI', topic: 'cli', links: [['cli', 'Commands']] },
   {
     icon: BookOpen,
@@ -153,6 +161,7 @@ const NAV_GROUPS: NavGroup[] = [
     topic: 'dashboard',
     links: [
       ['dashboard-overview', 'Overview'],
+      ['showcase', 'Showcase'],
       ['onboarding', 'Onboarding'],
       ['live-view', 'Live View'],
       ['settings', 'Settings'],

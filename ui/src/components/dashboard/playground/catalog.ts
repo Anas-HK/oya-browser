@@ -18,8 +18,8 @@ interface Recording {
 
 /** Only these workflows have recorded footage. */
 export const recordings: Record<ExampleId, Recording> = {
-  docs: { video: '/showcase/docs.mp4', poster: '/showcase/docs.webp', duration: '0:11' },
-  amazon: { video: '/showcase/amazon.mp4', poster: '/showcase/amazon.webp', duration: '0:17' },
+  docs: { video: '/showcase/docs.mp4', poster: '/showcase/docs.webp', duration: '0:09' },
+  amazon: { video: '/showcase/amazon.mp4', poster: '/showcase/amazon.webp', duration: '0:25' },
   zillow: { video: '/showcase/zillow.mp4', poster: '/showcase/zillow.webp', duration: '0:17' },
   availity: { video: '/prior-auth.mp4', poster: '/showcase/availity.webp', duration: '0:35' },
   carelon: { video: '/showcase/carelon.mp4', poster: '/showcase/carelon.webp', duration: '0:27' },

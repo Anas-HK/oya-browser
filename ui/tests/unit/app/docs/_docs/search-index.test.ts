@@ -27,6 +27,14 @@ describe('searchDocs', () => {
     expect(searchDocs('zzzz-no-such-thing')).toEqual([]);
   });
 
+  it.each([
+    ['Connect to run live', 'showcase'],
+    ['Copy example', 'sdk-playground'],
+    ['Show and copy API key', 'create-key'],
+  ])('finds the dashboard action %s under its guide', (query, id) => {
+    expect(searchDocs(query)?.some((hit) => hit.id === id)).toBe(true);
+  });
+
   it('caps the results', () => {
     expect(searchDocs('the')!.length).toBe(MAX_HITS);
   });

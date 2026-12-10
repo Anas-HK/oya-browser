@@ -54,7 +54,7 @@ const DOWNLOAD_ROWS_1: ReactNode[][] = [
 const FIRST_RUN = `import { Oya } from "@oya-ai/browser";
 
 const oya = new Oya();                          // reads OYA_API_KEY
-const browser = await oya.browser.start();      // a real browser, not headless Chrome
+const browser = await oya.browser.start({ provider: "oya-cloud" });
 
 try {
   // 1. Do the task once, in plain language. The model works it out.
@@ -68,7 +68,7 @@ try {
   console.log(playbook.variables);              // the inputs play() takes
 
   // 3. Replay it with new values. No model, no tokens.
-  console.log(await browser.play("pizza-order", { name: "Grace Hopper" }));
+  console.log(await browser.play("pizza-order", { name: "Grace Hopper" }, { autoHeal: false }));
 } finally {
   await browser.close();                        // stop paying for it, even on an error
 }`;
@@ -80,11 +80,16 @@ function Quickstart() {
       <SectionHeading id="quickstart" first>
         Quickstart
       </SectionHeading>
-      <p className="mb-6">Three steps, about three minutes. You end with a task your code replays with no model.</p>
+      <p className="mb-6">
+        To try the SDK in the browser, open <InlineLink href="/dashboard?tab=playground">SDK Playground</InlineLink>,
+        choose <strong>Getting started</strong> and press <strong>Play</strong>. To record and replay a task from your
+        terminal, follow the steps below with an AI model configured in <strong>Settings → AI model</strong>.
+      </p>
       <Step n={1} title="Get an API key">
         <p className="mb-3">
-          Open the <InlineLink href="/dashboard">console</InlineLink>, create a key from the API key menu, and export
-          it.
+          Sign in to the <InlineLink href="/dashboard">console</InlineLink> as the project owner. Choose your project,
+          open <strong>Home → Project API key</strong>, and select <strong>Show and copy API key</strong>. In your
+          terminal, export the copied value.
         </p>
         <CodeBlock label="Terminal">{'export OYA_API_KEY=oya_...'}</CodeBlock>
       </Step>
@@ -105,10 +110,9 @@ function QuickstartNext() {
   return (
     <>
       <p className="mb-3">
-        That is the loop: <strong>ask once, replay forever</strong>. From here, read{' '}
-        <InlineAnchor onClick={() => navigate('playbooks')}>Playbooks</InlineAnchor> for variables, free-text fields and
-        healing, or <InlineAnchor onClick={() => navigate('mcp-setup')}>MCP</InlineAnchor> to hand the browser to Claude
-        or Cursor.
+        Read <InlineAnchor onClick={() => navigate('playbooks')}>Playbooks</InlineAnchor> for variables, free-text
+        fields and healing, or <InlineAnchor onClick={() => navigate('mcp-setup')}>MCP</InlineAnchor> to hand the
+        browser to Claude or Cursor.
       </p>
       <h3 className="text-base font-semibold mt-6 mb-2 text-text">From a terminal instead</h3>
       <CodeBlock label="Terminal">{`npm i -g @oya-ai/cli
@@ -116,9 +120,37 @@ oya login && oya start
 oya ask "find the pricing page on example.com"`}</CodeBlock>
       <NoteBox>
         Everything belongs to the API key: browsers, personas, cookies, playbooks, settings and usage. One key never
-        sees another&apos;s. Which provider runs the browser is a setting on the key, chosen during{' '}
-        <InlineAnchor onClick={() => navigate('onboarding')}>onboarding</InlineAnchor>, so your code never changes.
+        sees another&apos;s. Choose the default browser provider in <strong>Settings → Browsers</strong>. To connect Oya
+        Desktop and configure the model for Ask, follow{' '}
+        <InlineAnchor onClick={() => navigate('onboarding')}>onboarding</InlineAnchor>.
       </NoteBox>
+    </>
+  );
+}
+
+/** Point readers to the four runnable programs and explain the Play and Copy actions. */
+function PlaygroundGuide() {
+  return (
+    <>
+      <h3 id="sdk-playground" className="text-base font-semibold mt-6 mb-2 text-text">
+        SDK Playground
+      </h3>
+      <p className="mb-3 text-[15px] leading-relaxed">
+        Open <InlineLink href="/dashboard?tab=playground">SDK Playground</InlineLink> in your project. Choose{' '}
+        <strong>Getting started</strong> to read a page title, <strong>CDP</strong> to inspect the browser’s protocol
+        version, <strong>Playbook</strong> to replay a navigation step, or <strong>Full example</strong> to combine
+        navigation, tab inspection and CDP in one run.
+      </p>
+      <p className="mb-3 text-[15px] leading-relaxed">
+        Change the lines marked <strong>Editable code</strong> and press <strong>Play</strong>. Oya starts a fresh cloud
+        browser, runs your edits and closes it. Follow the browser in <strong>Live view</strong> and read the result in{' '}
+        <strong>Output</strong>. Each example keeps its own edits while you switch tabs.
+      </p>
+      <p className="mb-4 text-[15px] leading-relaxed">
+        <strong>Copy example</strong> copies the complete file shown in the editor, including your edits, SDK setup and
+        cleanup. Expand <strong>Run locally</strong> for the install command and instructions for running the file with
+        your project key on Node.js 22 or newer.
+      </p>
     </>
   );
 }
@@ -134,21 +166,25 @@ function Sdk() {
         types. Element IDs come from <InlineCode>analyze()</InlineCode> and are only valid until the page changes, after
         a navigation or a click that redraws, analyze again.
       </p>
-      <CodeBlock>{`const page = await browser.analyze();      // markdown + numbered elements ({ format: 'toon' } for TOON)
-const els  = await browser.elements();     // just the visible ones
+      <PlaygroundGuide />
+      <h3 className="text-base font-semibold mt-6 mb-2 text-text">Start a cloud browser from Node.js</h3>
+      <p className="mb-3 text-[15px] leading-relaxed">
+        Install <InlineCode>@oya-ai/browser</InlineCode> and set <InlineCode>OYA_API_KEY</InlineCode> as in the
+        quickstart. Save this example as <InlineCode>first-page.mjs</InlineCode> and run{' '}
+        <InlineCode>node first-page.mjs</InlineCode>.
+      </p>
+      <CodeBlock label="first-page.mjs">{`import { Oya } from "@oya-ai/browser";
 
-await browser.click(13);
-await browser.type(9, "hello");
-await browser.pressKey("Enter");
-await browser.waitFor("[data-testid=results]");
-await browser.scroll("bottom");
-
-const png = await browser.screenshot();    // base64
-const answer = await browser.ask("find the pricing page");
-
-await browser.solveCaptcha();              // { solved, method }
-await browser.completeMfa();               // { completed, method, liveViewUrl }
-await browser.close();`}</CodeBlock>
+const oya = new Oya();
+const browser = await oya.browser.start({ provider: "oya-cloud" });
+try {
+  await browser.goto("https://oyabrowser.com/docs");
+  for (const tab of await browser.tabs()) {
+    console.log(tab.title, tab.url);
+  }
+} finally {
+  await browser.close();
+}`}</CodeBlock>
 
       <h3 className="text-base font-semibold mt-6 mb-2 text-text">Bring your own tools</h3>
       <p className="mb-3 text-[15px] leading-relaxed">
@@ -212,17 +248,14 @@ function CreateKey() {
       {/* ============ CREATE KEY ============ */}
       <SectionHeading id="create-key">API keys</SectionHeading>
       <p className="mb-3 text-[15px] leading-relaxed">
-        Go to the <InlineLink href="/dashboard">dashboard</InlineLink>. Open the API key menu to create or select a key
-        for your workspace.
+        Sign in with the project owner account and select your project in the{' '}
+        <InlineLink href="/dashboard">dashboard</InlineLink>. Choose <strong>Show and copy API key</strong> on Home, or
+        open <strong>Settings → API key</strong>.
       </p>
       <p className="mb-3 text-[15px] leading-relaxed">
-        Your key is scoped: you only see browsers connected with your key. Other users&apos; browsers are invisible to
-        you.
+        Set <InlineCode>OYA_API_KEY</InlineCode> in the environment where your SDK or CLI runs. The key can start
+        browsers and access resources in that project. Keep it out of source control and shared examples.
       </p>
-      <WarnBox>
-        Save your key somewhere safe. If you lose it, you&apos;ll need to generate a new one. The old key still works
-        for any browsers already connected with it.
-      </WarnBox>
     </>
   );
 }
@@ -239,10 +272,10 @@ function Download() {
         already signed in, and the site sees one device returning rather than a fleet sharing an account.
       </p>
       <p className="mb-3 text-[15px] leading-relaxed">
-        Onboarding and Settings both have an <strong>Open the desktop browser</strong> button. It builds an{' '}
-        <InlineCode>oya://</InlineCode> link carrying a single-use pairing code, never your API key, because a protocol
-        URL is reachable by any page you visit and lands in OS logs on the way. The app exchanges that code over HTTPS
-        with the server the link names.
+        In <strong>Settings → Browsers</strong>, choose <strong>Open desktop</strong>. During onboarding, choose{' '}
+        <strong>Connect desktop</strong>. Oya builds an <InlineCode>oya://</InlineCode> link carrying a single-use
+        pairing code, never your API key, because a protocol URL is reachable by any page you visit and lands in OS logs
+        on the way. The app exchanges that code over HTTPS with the server the link names.
       </p>
       <WarnBox>
         The desktop app asks before connecting, naming the destination host, with Cancel as the default. Connecting

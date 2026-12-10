@@ -31,6 +31,8 @@ const SECTIONS = [
   'playbooks',
   'free-text-fields',
   'sdk',
+  'sdk-playground',
+  'showcase',
   'cli',
   'download',
   'mcp-setup',

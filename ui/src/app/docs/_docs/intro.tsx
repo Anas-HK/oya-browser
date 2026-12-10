@@ -11,10 +11,10 @@ import { InlineLink } from './blocks';
 
 /** [section id, title, description] for each card. */
 const CARDS = [
-  ['quickstart', 'Quickstart', 'A replayed task in three minutes'],
+  ['quickstart', 'Quickstart', 'Run your first task with the SDK'],
   ['playbooks', 'Playbooks', 'Record once, replay with no model'],
   ['mcp-setup', 'MCP', 'Claude, Cursor and any MCP client'],
-  ['sdk', 'SDK', 'Every call, in TypeScript'],
+  ['sdk-playground', 'SDK Playground', 'Edit and run four cloud browser examples'],
   ['cli', 'CLI', 'The same, from a terminal'],
   ['self-hosting', 'Self-hosting', 'Your network, one command'],
 ];
@@ -52,7 +52,8 @@ export function DocsIntro() {
       <p className="docs-lede max-w-xl text-text-muted mb-8">
         Your agent does a task once in plain language. Oya saves it as Playwright code and replays it with no model,
         using signed-in sessions. Sites can still require verification or block automation. Start with the quickstart to
-        record and replay a task.
+        record and replay a task, or open <InlineLink href="/dashboard?tab=demos">Showcase</InlineLink> to watch a
+        recorded workflow first.
       </p>
       <AgentEntryLinks />
       <DocsStack />

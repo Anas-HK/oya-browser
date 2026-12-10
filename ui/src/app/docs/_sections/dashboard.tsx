@@ -27,19 +27,12 @@ function DashboardOverview() {
     <>
       {/* ============ DASHBOARD ============ */}
       <SectionHeading id="dashboard-overview">Dashboard</SectionHeading>
-      <NoteBox>
-        <strong>Browsers, commands, and CDP sessions</strong>
-        <br />A browser is a running desktop or cloud instance. REST commands, including curl requests to{' '}
-        <InlineCode>/api/browsers/:id/command</InlineCode>, appear in that browser’s Activity history and count toward
-        Usage. A CDP session is a persistent client connection through <InlineCode>/connect</InlineCode>, typically from
-        Playwright or Puppeteer. Find these under Project activity → CDP sessions.
-      </NoteBox>
-      <p className="mb-3 text-[15px] leading-relaxed">
-        The <InlineLink href="/dashboard">dashboard</InlineLink> at <InlineCode>/dashboard</InlineCode> is the control
-        panel. Project home has your desktop setup prompt and project API key. Use the left menu (Menu on a phone) to
-        open a workspace.
+      <p className="mb-4 text-[15px] leading-relaxed">
+        Open the <InlineLink href="/dashboard">dashboard</InlineLink> and choose your project. On <strong>Home</strong>,
+        copy the desktop setup prompt or use <strong>Show and copy API key</strong> to connect an SDK or CLI. Use the
+        sidebar to switch destinations. On a phone, open <strong>Menu</strong>.
       </p>
-      <p className="mb-3 text-[15px] leading-relaxed">Choose a destination to work with your project.</p>
+      <ShowcaseGuide />
       <DashboardTabs />
       <DashboardOverviewPart2 />
       <DashboardOverviewPart3 />
@@ -53,40 +46,62 @@ function DashboardOverview() {
   );
 }
 
-/** The console destinations and their main actions. */
+/** Explain which Showcase actions need a connected desktop. */
+function ShowcaseGuide() {
+  return (
+    <>
+      <h3 id="showcase" className="text-base font-semibold mt-6 mb-2 text-text">
+        Showcase
+      </h3>
+      <p className="mb-3 text-[15px] leading-relaxed">
+        Open <InlineLink href="/dashboard?tab=demos">Showcase</InlineLink>. Under <strong>Training portals</strong>,
+        watch Availity, Carelon or RadMD handle a fictional case. Under <strong>Web examples</strong>, watch Oya read a
+        documentation page title, find a product on Amazon or compare listings on Zillow.
+      </p>
+      <p className="mb-4 text-[15px] leading-relaxed">
+        <strong>Watch recording</strong> plays the saved video, even with no desktop connected. To run the workflow
+        yourself, choose <strong>Connect to run live</strong> and pair Oya Desktop with this project. Once it is
+        connected, choose <strong>See it live</strong> on the card.
+      </p>
+    </>
+  );
+}
+
+/** Describe each destination using the labels people see in the project menu. */
 function DashboardTabs() {
   return (
-    <ul className="list-disc list-inside space-y-1 mb-4 text-[15px] leading-relaxed">
-      <li>
-        <strong>Showcase</strong> lets you watch recordings and launch examples on a connected Oya Desktop.
-      </li>
-      <li>
-        <strong>SDK Playground</strong> opens a URL with the JavaScript SDK and shows the title returned by your
-        browser.
-      </li>
-      <li>
-        <strong>Browsers</strong>: a health strip (every number is a filter) over a dense table: health, persona,
-        provider, current page, commands · errors, seen, uptime. Select a row to open the panel: URL bar, a bounded{' '}
-        <em>interactive</em> live view, screenshot, elements, stats, and the activity log, what that browser has been
-        doing, newest first.
-      </li>
-      <li>
-        <strong>Profiles</strong>: one identity each. Create with a chosen device and a live fingerprint preview; edit
-        name, cap, proxy pin and MFA; the device itself is locked, with <em>Clone</em> for when you want a different
-        one.
-      </li>
-      <li>
-        <strong>Project activity</strong>: health, gateway sessions, providers and routing, per-key usage, the audit
-        trail, recordings.
-      </li>
-      <li>
-        <strong>Recorded workflows (Playbooks)</strong>: every saved playbook on the key, its variables, and a Run
-        button.
-      </li>
-      <li>
-        <strong>Scheduled tasks</strong>: playbooks on a schedule, with the last run and the next one.
-      </li>
-    </ul>
+    <>
+      <h3 className="text-base font-semibold mt-6 mb-2 text-text">Project workspaces</h3>
+      <ul className="list-disc list-inside space-y-2 mb-4 text-[15px] leading-relaxed">
+        <li>
+          <InlineLink href="/dashboard?tab=playground">SDK Playground</InlineLink> runs an editable SDK example in a
+          fresh cloud browser and keeps its output after the browser closes.
+        </li>
+        <li>
+          <strong>Browsers</strong> lists each browser’s name, health, current page and provider. Use{' '}
+          <strong>Search browsers</strong> or expand <strong>Filters</strong> to narrow the list. Select a name to open
+          its live panel, or choose <strong>Start browser</strong> to launch one.
+        </li>
+        <li>
+          <strong>Profiles</strong> manages the saved sessions and device settings your browsers can reuse.
+        </li>
+        <li>
+          <strong>Recorded workflows (Playbooks)</strong> lists saved workflows and lets you record, import or replay
+          one. Use <strong>Scheduled tasks</strong> to run a playbook on a schedule.
+        </li>
+        <li>
+          <strong>Assistants</strong> lets you give an assistant instructions and try a private conversation. Open an
+          assistant to work with its Overview, Events and Tools.
+        </li>
+        <li>
+          <strong>Project activity</strong> shows usage, providers, recordings and audit events. Open{' '}
+          <strong>CDP sessions</strong> there to inspect client connections to the gateway.
+        </li>
+        <li>
+          <strong>Settings</strong> configures the selected project. Its sections appear across the top of the page.
+        </li>
+      </ul>
+    </>
   );
 }
 
@@ -161,9 +176,9 @@ function DashboardOverviewPart4() {
 
       <h3 className="text-base font-semibold mt-6 mb-2 text-text">Stop means stop</h3>
       <p className="mb-3 text-[15px] leading-relaxed">
-        One button, one endpoint (<InlineCode>POST /browsers/:id/stop</InlineCode>). A cloud browser&apos;s sandbox is
-        destroyed so billing ends; a CDP browser is handed back to its provider; a desktop browser disconnects. The
-        confirm says which. Bulk stop takes <InlineCode>{`{ids: [...]}`}</InlineCode> or{' '}
+        Use <strong>Stop</strong> in the dashboard or call <InlineCode>POST /api/browsers/:id/stop</InlineCode>. A cloud
+        browser&apos;s sandbox is destroyed so billing ends; a CDP browser is handed back to its provider; a desktop
+        browser disconnects. The confirm says which. Bulk stop takes <InlineCode>{`{ids: [...]}`}</InlineCode> or{' '}
         <InlineCode>{`{all: true}`}</InlineCode>.
       </p>
     </>
@@ -279,12 +294,15 @@ function DashboardOverviewPart9() {
   return (
     <>
       <p className="mb-3 text-[15px] leading-relaxed">
-        The gear icon next to the API key bar. Everything here belongs to that key: model provider and credential,
-        default model, browser provider and its credential, CAPTCHA solver, and the one-click desktop sign-in.
+        Open <InlineLink href="/dashboard?tab=settings">Settings</InlineLink> in the sidebar. Choose{' '}
+        <strong>AI model</strong> for model credentials and defaults, <strong>Browsers</strong> for the browser provider
+        and desktop pairing, or <strong>Verification</strong> for verification settings. Use <strong>Alerts</strong> and{' '}
+        <strong>Webhooks</strong> for notifications. The <strong>API key</strong> tab shows the selected project’s key
+        to its signed-in owner.
       </p>
       <p className="mb-3 text-[15px] leading-relaxed">
-        Credentials are sealed at rest with AES-256-GCM and always read back masked. Saving the masked placeholder never
-        overwrites the real value.
+        Saved provider credentials are sealed at rest and shown masked. Saving the masked placeholder never overwrites
+        the real value.
       </p>
       <NoteBox>
         A key that has set nothing falls back to the deployment-wide defaults. Changing <em>those</em> affects every key

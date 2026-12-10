@@ -32,7 +32,7 @@ export const DOC_PAGES: DocPage[] = [
     topic: {
       heading: 'Quickstart, API keys and desktop sign-in',
       description:
-        'Get an API key, run a task once with an agent and replay it with no model, in about three minutes. Then sign in on the desktop and connect a browser.',
+        'Get your project API key, run an SDK example in the Playground, or record and replay a task from your terminal.',
     },
   },
   {
@@ -50,7 +50,7 @@ export const DOC_PAGES: DocPage[] = [
     topic: {
       heading: 'TypeScript SDK for browser agents',
       description:
-        '@oya-ai/browser, the TypeScript SDK with no runtime dependencies: start a browser, analyze the page, act on elements by ID, or bring Playwright over the CDP URL.',
+        'Try four examples in SDK Playground, copy a complete Node.js program, and use @oya-ai/browser to start and close a cloud browser.',
     },
   },
   {
@@ -104,7 +104,7 @@ export const DOC_PAGES: DocPage[] = [
     topic: {
       heading: 'Self-hosting: the whole stack in your network',
       description:
-        'Run the whole Oya stack in your own network with git, Docker and Node 20 or later: install it, connect a browser, and the settings that tune it.',
+        'Install the Oya stack with Docker, connect your SDK or CLI, and check the requirements and cloud browser limit for a self-hosted deployment.',
     },
   },
   // No topic page yet: this section says things about other vendors that Oya cannot check, which is fine in a
@@ -114,9 +114,9 @@ export const DOC_PAGES: DocPage[] = [
     slug: 'dashboard',
     title: 'Dashboard',
     topic: {
-      heading: 'Dashboard: providers, live view and settings',
+      heading: 'Project dashboard, Showcase and settings',
       description:
-        'The Oya console: add a provider, drive a browser from the live view, connect to one that is already running, stop a browser, and change settings.',
+        'Find your project key, watch a Showcase recording, run it live on Oya Desktop, manage browsers and assistants, and configure your project.',
     },
   },
   {
