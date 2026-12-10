@@ -8,6 +8,7 @@
 import { platformLabel } from '../types';
 import { GEO_MAX_LENGTH } from './constants';
 import type { Options, PersonaDraft } from './model';
+import { LanguageSelect } from './language';
 import type { SetDraft } from './use-persona-form';
 
 /** What each field group reads and writes. */
@@ -49,7 +50,7 @@ function Choice(props: {
   );
 }
 
-/** Platform, timezone and locale; the last two unlock once a platform is chosen. */
+/** Platform and timezone (unlocked once a platform is chosen), then the language, open to every platform. */
 export function DeviceFields({
   draft,
   set,
@@ -59,7 +60,7 @@ export function DeviceFields({
   return (
     <fieldset>
       <legend className="label">Device</legend>
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-2 gap-2">
         <select
           className="field"
           value={draft.platform}
@@ -80,19 +81,30 @@ export function DeviceFields({
           disabled={auto}
           onPick={(timezone) => set({ timezone })}
         />
-        <Choice
-          label="Locale"
-          value={draft.locale}
-          choices={auto ? [] : opts?.locales[draft.platform] || []}
-          disabled={auto}
-          onPick={(locale) => set({ locale })}
-        />
       </div>
       <p className="mt-1.5 text-[11.5px] text-text-muted">
-        Auto picks a coherent set. Choose a platform to pick its timezone and locale, only combinations a real machine
-        reports are offered.
+        Auto picks a coherent device. Choose a platform to pick its timezone.
       </p>
+      <LanguageField draft={draft} set={set} opts={opts} />
     </fieldset>
+  );
+}
+
+/** The language sites see; the server offers the same list for every platform. */
+function LanguageField({ draft, set, opts }: GroupProps & { /** What the server offers. */ opts: Options | null }) {
+  return (
+    <div className="mt-3">
+      <label className="label" htmlFor="pf-language">
+        Language
+      </label>
+      <LanguageSelect
+        id="pf-language"
+        value={draft.locale}
+        choices={Object.values(opts?.locales || {})[0] || []}
+        onPick={(locale) => set({ locale })}
+      />
+      <p className="mt-1 text-[11.5px] text-text-muted">Sites see this language. Change it any time in settings.</p>
+    </div>
   );
 }
 

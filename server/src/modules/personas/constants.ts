@@ -29,6 +29,11 @@ export const DEFAULT_PERSONA_MAX_CONCURRENT = Number(process.env.OYA_DEFAULT_PER
 export const MAX_NAME_CHARS = 100;
 /** The longest persona group name: what a caller's code passes to a start. */
 export const GROUP_NAME_MAX = 64;
+/**
+ * The language every persona speaks unless someone chose another. Seeded picks used to
+ * include de-DE and ja-JP, and customers saw sites in languages they never asked for.
+ */
+export const DEFAULT_LOCALE = 'en-US';
 /** Longest device choice (platform, timezone, locale) kept. */
 export const MAX_PREF_CHARS = 64;
 /** How often changed personas are written out. */

@@ -59,6 +59,21 @@ describe('identityFor', () => {
     else process.env.OYA_RESIDENTIAL_PROXY_URL = saved;
   });
 
+  it('gives a browser before 1.0.341, or one that hides its version, the language as it always was', () => {
+    const p = { ...persona(), prefs: { language: 'ja-JP' } };
+    const legacy = container.personas.fingerprintFor(p, { legacyLanguage: true });
+    for (const version of ['1.0.340', undefined, 'nonsense']) {
+      assert.deepEqual(identityFor('k', p, DESKTOP, version).fingerprint, legacy, String(version));
+    }
+  });
+
+  it('gives a browser on 1.0.341 or later the persona language, desktop or cloud', () => {
+    const p = { ...persona(), prefs: { language: 'ja-JP' } };
+    for (const provider of [DESKTOP, CLOUD_PROVIDER]) {
+      assert.deepEqual(identityFor('k', p, provider, '1.0.341').fingerprint.navigator.languages, ['ja-JP', 'ja']);
+    }
+  });
+
   it('gives a desktop that connects after a cloud browser no residential credentials', () => {
     const p = persona();
     assert.equal(identityFor('k-identity', p, CLOUD_PROVIDER).residential, true);

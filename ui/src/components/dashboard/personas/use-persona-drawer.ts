@@ -7,7 +7,7 @@ import type { BrowserRow, Persona } from '../types';
 import { useToast } from '../toast';
 import { newMfa, type MfaDraft } from './mfa';
 import { fieldsOf, type CredentialDraft, type DrawerFields, type ProxyChoice } from './model';
-import { fetchProxyChoices } from './persona-api';
+import { fetchOptions, fetchProxyChoices } from './persona-api';
 import { useBusy } from './use-busy';
 
 /** What the drawer needs from the tab that opens it. */
@@ -31,7 +31,7 @@ export interface DrawerProps {
 /** An empty sign-in form. */
 const BLANK_CREDENTIAL: CredentialDraft = { domain: '', username: '', password: '' };
 /** The drawer's fields before any persona has been shown. */
-const BLANK_FIELDS: DrawerFields = { name: '', cap: '', geo: '', pin: '' };
+const BLANK_FIELDS: DrawerFields = { name: '', cap: '', geo: '', pin: '', locale: '' };
 
 /** A stable setter that changes some fields of an object state. */
 function usePatch<T>(setState: (update: (prev: T) => T) => void) {
@@ -63,6 +63,18 @@ function useProxyChoices(persona: Persona | null, apiKey: string) {
   return proxies;
 }
 
+/** The languages the picker offers, fetched once per key; none on failure. */
+function useLanguageChoices(apiKey: string) {
+  const [locales, setLocales] = useState<string[]>([]);
+  useEffect(() => {
+    fetchOptions(apiKey).then(
+      (o) => setLocales(Object.values(o?.locales || {})[0] || []),
+      () => setLocales([]),
+    );
+  }, [apiKey]);
+  return locales;
+}
+
 /** Runs a drawer action: busy while it runs, an optional success toast, then a reload. */
 function useAct(onChanged: () => void) {
   const toast = useToast();
@@ -79,7 +91,10 @@ export function usePersonaDrawer({ persona, apiKey, onChanged }: DrawerProps) {
   const proxies = useProxyChoices(persona, apiKey);
   const [cred, setCred] = useState<CredentialDraft>(BLANK_CREDENTIAL);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  return { ...form, proxies, cred, setCred, confirmDelete, setConfirmDelete, ...useAct(onChanged) };
+  const [confirmLanguage, setConfirmLanguage] = useState(false);
+  const locales = useLanguageChoices(apiKey);
+  const confirms = { confirmDelete, setConfirmDelete, confirmLanguage, setConfirmLanguage };
+  return { ...form, proxies, locales, cred, setCred, ...confirms, ...useAct(onChanged) };
 }
 
 /** The drawer's state, as its sections receive it. */

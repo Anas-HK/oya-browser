@@ -10,6 +10,7 @@ import { HOME_URL } from '../tabs/constants.ts';
 import type { Origins } from '../../page/login-state.ts';
 import { ProfileStore } from '../../anonymity/profile-store.ts';
 import { type SessionProfile } from '../identity/session.ts';
+import { StartedProfiles } from './persona-language.ts';
 import { PersonaSessionSetup } from './persona-session.ts';
 import { PersonaStorage } from '../sync/persona-storage.ts';
 import { capturePersonaPolicy } from './persona-policy.ts';
@@ -182,6 +183,8 @@ export class Persona {
   policyEpoch = Symbol();
   /** Saved profiles on disk. */
   store: ProfileStore<FingerprintProfile> | null = null;
+  /** What each persona's partition runs in this process, so a changed language waits for a restart. */
+  private readonly started = new StartedProfiles();
   /** Where a proxied persona's traffic comes out, as a timezone; null when direct or unknown. */
   exitZone: string | null = null;
   /** The main-process services. */
@@ -258,12 +261,7 @@ export class Persona {
     return this.storage!.activate(session, msg.origins || {});
   }
 
-  /**
-   * Apply a fingerprint profile received from the server.
-   * The server generates the profile from the API key and sends it on auth_ok.
-   * This guarantees every browser with the same API key gets the exact same
-   * fingerprint, the server is the single source of truth.
-   */
+  /** Apply the profile the server sends on auth_ok: it is the one source of truth, so a key's browsers all match. */
   async applyServerFingerprint(profile: FingerprintProfile, cookies: unknown[] = [], now?: number): Promise<void> {
     if (!profile?.id) return;
     const epoch = this.advancePolicyEpoch();
@@ -295,14 +293,14 @@ export class Persona {
   private publishProfile(epoch: symbol, profile: FingerprintProfile, switched: boolean): void {
     if (this.policyEpoch !== epoch) throw Error('Native persona changed during activation');
     if (!switched) reprotectTabs(this.deps);
-    this.deps.shell.send('fingerprint-changed', fingerprintSummary(profile));
+    this.deps.shell.send('fingerprint-changed', fingerprintSummary(this.active ?? profile));
     if (switched) this.deps.downloadBubble?.announce();
   }
 
-  /** Restore the previous identity if native setup refuses a changed or incomplete policy. */
+  /** Restore the previous identity if native setup refuses; a changed language runs as it started (persona-language.ts). */
   private async enterNativeProfile(profile: FingerprintProfile, enter: () => Promise<void>): Promise<void> {
     const previous = this.active;
-    this.active = profile;
+    this.active = this.started.running(previous, profile);
     const epoch = this.policyEpoch;
     const assertCurrent = capturePersonaPolicy(this, this.deps.governance);
     await this.attemptProfile(() => this.completeProfile(enter, assertCurrent, profile), epoch, previous);
@@ -316,7 +314,7 @@ export class Persona {
   ): Promise<void> {
     await enter();
     assertCurrent();
-    this.remember(profile);
+    this.remember(this.started.running(this.active, profile), profile);
   }
 
   /** Roll back only the identity still owned by this failed transition. */
@@ -351,10 +349,11 @@ export class Persona {
     return reopen;
   }
 
-  /** Persist it so it survives restarts (and loads before reconnect). */
-  private remember(profile: FingerprintProfile): void {
+  /** Persist it (or `saved`, the server's newer language) so it survives restarts and loads before reconnect. */
+  private remember(profile: FingerprintProfile, saved = profile): void {
+    this.started.record(profile);
     if (this.store) {
-      this.store.save(profile);
+      this.store.save(saved);
       this.store.setActiveId(profile.id);
     }
     this.active = profile;

@@ -106,6 +106,15 @@ describe('persona routes', () => {
     assert.deepEqual(lastAudit('persona.update').meta, { fields: ['name', 'maxConcurrent'] });
   });
 
+  it("changes a persona's language, and refuses one it does not offer with a 400", async () => {
+    const p = service.create(KEY);
+    const ok = await call('PUT', `/personas/${p.id}`, { locale: 'de-DE' });
+    assert.deepEqual([ok.status, ok.body.fingerprint.locale], [200, 'de-DE']);
+    const bad = await call('PUT', `/personas/${p.id}`, { locale: 'xx-YY' });
+    assert.equal(bad.status, 400);
+    assert.match(bad.body.error, /locale "xx-YY" is not offered/);
+  });
+
   it('refuses an update touching the device or identity, naming the fields, with a 400', async () => {
     const p = service.create(KEY);
     const seed = p.seed;

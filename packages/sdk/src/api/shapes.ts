@@ -145,6 +145,8 @@ export interface PersonaUpdate {
   maxConcurrent?: number | null;
   /** Where its proxy should be; null clears the hint. */
   proxy?: GeoHint | null;
+  /** The language sites see, e.g. "en-US"; GET /api/personas/options lists the choices. Running browsers keep the old one until they restart. */
+  locale?: string;
 }
 
 /** Options for a clone. */

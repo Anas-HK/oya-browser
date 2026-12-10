@@ -23,8 +23,10 @@ export type PersonaPrefs = {
   platform?: string;
   /** Requested IANA timezone. */
   timezone?: string;
-  /** Requested browser locale. */
+  /** Requested browser locale, at creation. Never rewritten: the pre-1.0.341 profile is generated from it. */
   locale?: string;
+  /** The language set later in the persona's settings; laid over the device (language.ts). */
+  language?: string;
   /** Set when the prefs were validated under the current rule. */
   checked?: boolean;
 };

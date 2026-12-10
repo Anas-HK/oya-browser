@@ -1,11 +1,13 @@
 /**
- * The profile drawer's editable settings: name, cap, proxy geo hint, and the
- * exit proxy it is pinned to.
+ * The profile drawer's editable settings: name, cap, proxy geo hint, language,
+ * and the exit proxy it is pinned to.
  */
 'use client';
 
 import { GEO_MAX_LENGTH } from './constants';
 import { savePin } from './drawer-actions';
+import { DEFAULT_LOCALE } from './constants';
+import { isEnglish, languageName, LanguageSelect } from './language';
 import { choiceLabel } from './model';
 import type { DrawerCtx } from './use-persona-drawer';
 
@@ -45,7 +47,31 @@ function ExitPicker(ctx: DrawerCtx) {
   );
 }
 
-/** Name, cap and geo hint (saved from the footer), then the exit picker. */
+/** The language sites see, saved from the footer after a confirmation. */
+function LanguagePicker({ d, p }: DrawerCtx) {
+  const current = p.fingerprint.locale;
+  return (
+    <div>
+      <label className="label" htmlFor="pd-language">
+        Language
+      </label>
+      <LanguageSelect
+        id="pd-language"
+        value={d.fields.locale || DEFAULT_LOCALE}
+        choices={d.locales}
+        disabled={d.busy === 'save'}
+        onPick={(locale) => d.set({ locale })}
+      />
+      <p className="mt-1 text-[11.5px] text-text-muted">
+        {isEnglish(current) ? '' : `This profile speaks ${languageName(current)}, so sites may show up in it. `}
+        Changing it changes the language sites see for this profile. Cloud browsers use it from their next start; the
+        desktop app switches after its next restart.
+      </p>
+    </div>
+  );
+}
+
+/** Name, cap and geo hint (saved from the footer), then the language and the exit picker. */
 export default function SettingsSection(ctx: DrawerCtx) {
   const { d } = ctx;
   return (
@@ -85,6 +111,7 @@ export default function SettingsSection(ctx: DrawerCtx) {
           />
         </div>
       </div>
+      <LanguagePicker {...ctx} />
       <ExitPicker {...ctx} />
     </section>
   );

@@ -35,13 +35,17 @@ export async function createPersona(key: string, draft: PersonaDraft, prefs: Rec
   return p;
 }
 
-/** Saves the drawer's name, cap and geo hint. */
+/** The drawer's fields as the update route takes them; the language only when it changed. */
+const updateBody = (p: Persona, f: DrawerFields) => ({
+  name: f.name,
+  maxConcurrent: capValue(f.cap),
+  proxy: f.geo ? { ...(p.proxy || {}), geo: f.geo } : null,
+  ...(f.locale !== p.fingerprint.locale ? { locale: f.locale } : {}),
+});
+
+/** Saves the drawer's name, cap, geo hint and, when it changed, language. */
 export const updatePersona = (key: string, p: Persona, f: DrawerFields) =>
-  api(`/personas/${p.id}`, {
-    key,
-    method: 'PUT',
-    body: { name: f.name, maxConcurrent: capValue(f.cap), proxy: f.geo ? { ...(p.proxy || {}), geo: f.geo } : null },
-  });
+  api(`/personas/${p.id}`, { key, method: 'PUT', body: updateBody(p, f) });
 
 /** Pins the persona to a proxy, or unpins it with a blank id. */
 export const pinProxy = (key: string, id: string, proxyId: string) =>

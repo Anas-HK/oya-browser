@@ -75,7 +75,8 @@ server, CLI and package suites.
   their source text and shape. Change them only on purpose, and re-run the
   stealth checks.
 - Persona fingerprints must be deterministic: the same persona gives the same
-  device, forever.
+  device, forever. The one exception is its language, which a person may
+  change; it is laid on top in `server/src/modules/personas/language.ts`.
 - Leave commits to the maintainer unless asked.
 - **Never mention Claude in commits or pull requests.** No `Co-Authored-By: Claude`
   trailer, no "Generated with Claude Code" line, no claude.ai session link, and

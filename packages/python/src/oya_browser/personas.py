@@ -60,7 +60,7 @@ class Personas(Namespace):
         return self._do(Call("POST", "/api/personas", _merged(options, fields)))
 
     def update(self, persona_id: str, changes: dict[str, Any] | None = None, **fields: Any) -> Any:
-        """Name, concurrency cap and proxy hint, as keywords or a dict. Never the device: clone for that."""
+        """Name, cap, proxy hint and language (locale), as keywords or a dict. Clone for any other device change."""
         return self._do(Call("PUT", _persona(persona_id), _merged(changes, fields)))
 
     def clone(self, persona_id: str, options: dict[str, Any] | None = None, **fields: Any) -> Any:

@@ -5,6 +5,8 @@
 
 /** Pause after the last device choice before asking the server for a preview. */
 export const PREVIEW_DEBOUNCE_MS = 150;
+/** The language a profile speaks unless someone picks another; the server defaults to it too. */
+export const DEFAULT_LOCALE = 'en-US';
 /** Concurrent browsers a new profile allows unless changed: a phone and a laptop. */
 export const DEFAULT_CONCURRENT = '2';
 /** Longest proxy geo hint accepted (a country or region code). */

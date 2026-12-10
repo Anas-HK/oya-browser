@@ -4,7 +4,7 @@
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { versionOf } from '../../../../src/modules/telemetry/version.ts';
+import { versionAtLeast, versionOf } from '../../../../src/modules/telemetry/version.ts';
 
 describe('versionOf', () => {
   it('keeps a release number, with or without a short pre-release tag', () => {
@@ -26,5 +26,23 @@ describe('versionOf', () => {
     ]) {
       assert.equal(versionOf(reported), 'unknown', String(reported));
     }
+  });
+});
+
+describe('versionAtLeast', () => {
+  it('compares release numbers part by part, not as text', () => {
+    assert.equal(versionAtLeast('1.0.341', '1.0.341'), true);
+    assert.equal(versionAtLeast('1.0.1000', '1.0.341'), true);
+    assert.equal(versionAtLeast('1.1.0', '1.0.341'), true);
+    assert.equal(versionAtLeast('1.0.340', '1.0.341'), false);
+    assert.equal(versionAtLeast('0.9.999', '1.0.341'), false);
+  });
+
+  it('counts a pre-release as its release number', () => {
+    assert.equal(versionAtLeast('1.0.341-rc1', '1.0.341'), true);
+  });
+
+  it('never counts an unknown version as new enough', () => {
+    assert.equal(versionAtLeast('unknown', '0.0.0'), false);
   });
 });

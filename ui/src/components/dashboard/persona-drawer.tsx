@@ -12,8 +12,13 @@ import { LoginsSection } from './personas/drawer-logins';
 import { RunningSection, SessionsSection } from './personas/drawer-overview';
 import { MfaSection, SignInsSection } from './personas/drawer-secrets';
 import SettingsSection from './personas/drawer-settings';
-import { isDirty, runningAs } from './personas/model';
+import { LanguageConfirm } from './personas/language';
+import { isDirty, languageChanged, runningAs } from './personas/model';
 import { usePersonaDrawer, type DrawerCtx, type DrawerProps } from './personas/use-persona-drawer';
+
+/** Saves straight away, unless the language changes: that is confirmed first. */
+const askOrSave = (ctx: DrawerCtx) =>
+  languageChanged(ctx.d.fields, ctx.p) ? ctx.d.setConfirmLanguage(true) : save(ctx);
 
 /** Delete (not for the default profile, nor while its browsers run), clone, and save. */
 function Footer(ctx: DrawerCtx) {
@@ -34,20 +39,24 @@ function Footer(ctx: DrawerCtx) {
       <button className="btn-ghost" onClick={() => clone(ctx)} disabled={d.busy === 'clone'}>
         <Copy className="h-3.5 w-3.5" /> Clone as new profile
       </button>
-      <button className="btn-primary" onClick={() => save(ctx)} disabled={!isDirty(d.fields, p) || d.busy === 'save'}>
+      <button
+        className="btn-primary"
+        onClick={() => askOrSave(ctx)}
+        disabled={!isDirty(d.fields, p) || d.busy === 'save'}
+      >
         {d.busy === 'save' && <Loader2 className="h-3.5 w-3.5 animate-spin" />}Save
       </button>
     </>
   );
 }
 
-/** The device, locked: rotating it means cloning to a new profile. */
+/** The device, locked except its language (set above): rotating it means cloning to a new profile. */
 function DeviceSection({ p }: DrawerCtx) {
   return (
     <section>
       <div className="mb-1.5 flex items-center gap-1.5">
         <Lock className="h-3 w-3 text-text-dim" />
-        <h3 className="label mb-0">Device, fixed for this profile</h3>
+        <h3 className="label mb-0">Device, fixed for this profile except its language</h3>
       </div>
       <Preview fp={p.fingerprint} title="Fingerprint" />
       <p className="mt-1.5 text-[11.5px] text-text-muted">
@@ -55,6 +64,21 @@ function DeviceSection({ p }: DrawerCtx) {
         consistent across sessions.
       </p>
     </section>
+  );
+}
+
+/** Asks before the profile's language changes; saving closes it. */
+function ConfirmLanguage(ctx: DrawerCtx) {
+  const { d } = ctx;
+  return (
+    <LanguageConfirm
+      open={d.confirmLanguage}
+      tag={d.fields.locale}
+      existing
+      busy={d.busy === 'save'}
+      onClose={() => d.setConfirmLanguage(false)}
+      onConfirm={() => save(ctx).then(() => d.setConfirmLanguage(false))}
+    />
   );
 }
 
@@ -89,6 +113,7 @@ export default function PersonaDrawer(props: DrawerProps) {
           <DeviceSection {...ctx} />
         </div>
       </Dialog>
+      <ConfirmLanguage {...ctx} />
       <Confirm
         open={d.confirmDelete}
         onClose={() => d.setConfirmDelete(false)}

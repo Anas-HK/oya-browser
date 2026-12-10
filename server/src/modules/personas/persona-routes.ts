@@ -79,12 +79,12 @@ const createPersona = (personas: PersonaService) => async (req: Request, res: Re
 const announceCreated = (req: Request, created: Persona, extra: Record<string, unknown> = {}) =>
   announce(getKey(req), 'persona.created', null, { personaId: created.id, name: created.name, ...extra });
 
-/** Changes name, cap or proxy; a body touching the device is refused. */
+/** Changes name, cap, proxy or language; a body touching the rest of the device is refused. */
 const updatePersona = (personas: PersonaService) => (req: Request, res: Response) => {
   const body = req.body || {};
   if (refusedFrozen(body, res)) return;
-  const { name, maxConcurrent, proxy } = body;
-  const updated = personas.update(getKey(req), req.params.id as string, { name, maxConcurrent, proxy });
+  const { name, maxConcurrent, proxy, locale } = body;
+  const updated = personas.update(getKey(req), req.params.id as string, { name, maxConcurrent, proxy, locale });
   if (!updated) return notFound(res);
   auditPersona(req, 'persona.update', updated.id, { meta: { fields: Object.keys(body) } });
   announce(getKey(req), 'persona.updated', null, { personaId: updated.id, fields: Object.keys(body) });

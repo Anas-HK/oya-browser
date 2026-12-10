@@ -23,6 +23,7 @@ const persona = {
   activeBrowsers: 1,
   proxy: { geo: 'US' },
   exit: { id: 'x1', label: 'home', geo: 'US', healthy: true },
+  fingerprint: { locale: 'ja-JP' },
 } as Persona;
 
 describe('profile model', () => {
@@ -35,9 +36,13 @@ describe('profile model', () => {
 
   it('fills the drawer from what is stored, and is clean until something changes', () => {
     const f = fieldsOf(persona);
-    expect(f).toEqual({ name: 'ops', cap: '2', geo: 'US', pin: 'x1' });
+    expect(f).toEqual({ name: 'ops', cap: '2', geo: 'US', pin: 'x1', locale: 'ja-JP' });
     expect(isDirty(f, persona)).toBe(false);
     expect(isDirty({ ...f, geo: 'DE' }, persona)).toBe(true);
+  });
+
+  it('counts a changed language as unsaved, because the footer saves it', () => {
+    expect(isDirty({ ...fieldsOf(persona), locale: 'en-US' }, persona)).toBe(true);
   });
 
   it('does not count a changed pin as unsaved, because it applies on its own', () => {

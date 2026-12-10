@@ -61,7 +61,7 @@ Each part's `ARCHITECTURE.md` goes into more detail. Read the one for the part y
 |:---|:---|
 | The egress host matcher is byte-identical in `server/src/modules/control/egress.ts` and `browser/src/main/identity/host-rules.ts` | `server/tests/integration/egress-rules.test.js` |
 | No internal CDP. The only debugger use is `browser/src/main/app/cdp-passthrough.ts` | `browser/tests/unit/native-boundary.test.ts` |
-| A persona's fingerprint is deterministic: the same persona gets the same device, forever | `browser/tests/unit/main/native-policy/persona.test.ts`, `browser/tests/unit/anonymity/fingerprint.test.js` |
+| A persona's fingerprint is deterministic: the same persona gets the same device, forever. Its language is the one exception: a person may change it, laid on top in `server/src/modules/personas/language.ts` | `browser/tests/unit/main/native-policy/persona.test.ts`, `browser/tests/unit/anonymity/fingerprint.test.js` |
 | Scripts injected into pages keep their shape | `npm run stealth` (server), `npm run test:analyzer` and `test:recorder` (browser) |
 | Restored tabs are web addresses only, restored once per launch, only into the same profile, never in a governed browser | `browser/tests/unit/main/tabs/session-tabs.test.ts` |
 | Shell channels answer only the shell's own pages | `browser/tests/unit/main/ipc/handle.test.ts` |

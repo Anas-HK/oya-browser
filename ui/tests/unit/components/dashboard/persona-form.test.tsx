@@ -96,10 +96,62 @@ describe('PersonaForm', () => {
     expect(mockApi).toHaveBeenCalledWith('/personas', {
       key: 'k',
       method: 'POST',
-      body: { name: 'acme', prefs: {}, maxConcurrent: 2, proxy: { geo: 'US' } },
+      body: { name: 'acme', prefs: { locale: 'en-US' }, maxConcurrent: 2, proxy: { geo: 'US' } },
     });
     expect(onCreated).toHaveBeenCalledWith({ id: 'p9', name: 'acme' });
     expect(mockApi.mock.calls.some(([p]) => String(p).endsWith('/mfa'))).toBe(false);
+  });
+
+  it('offers the language before a platform is chosen, English by default', async () => {
+    setup();
+    const language = screen.getByLabelText('Language') as HTMLSelectElement;
+    expect(language.disabled).toBe(false);
+    expect(language.value).toBe('en-US');
+    expect(await screen.findByRole('option', { name: 'German (Germany)' })).toBeTruthy();
+  });
+
+  it('keeps the language when the platform changes', async () => {
+    setup();
+    await userEvent.selectOptions(
+      screen.getByLabelText('Language'),
+      await screen.findByRole('option', { name: 'German (Germany)' }),
+    );
+    await userEvent.selectOptions(
+      screen.getByLabelText('Platform'),
+      await screen.findByRole('option', { name: 'Windows' }),
+    );
+    expect((screen.getByLabelText('Language') as HTMLSelectElement).value).toBe('de-DE');
+  });
+
+  it('asks before creating a profile in a language other than English, and cancelling creates nothing', async () => {
+    const { onClose } = setup();
+    await userEvent.selectOptions(
+      screen.getByLabelText('Language'),
+      await screen.findByRole('option', { name: 'German (Germany)' }),
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Create profile' }));
+    expect(await screen.findByText('Create this profile in German (Germany)?')).toBeTruthy();
+    await userEvent.click(screen.getAllByRole('button', { name: 'Cancel' }).at(-1)!);
+    expect(
+      mockApi.mock.calls.some(([p, o]) => p === '/personas' && (o as { method?: string })?.method === 'POST'),
+    ).toBe(false);
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('creates the profile in the chosen language once confirmed', async () => {
+    const { onClose } = setup();
+    await userEvent.selectOptions(
+      screen.getByLabelText('Language'),
+      await screen.findByRole('option', { name: 'German (Germany)' }),
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Create profile' }));
+    await screen.findByText('Create this profile in German (Germany)?');
+    await userEvent.click(screen.getAllByRole('button', { name: 'Create profile' }).at(-1)!);
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(mockApi).toHaveBeenCalledWith(
+      '/personas',
+      expect.objectContaining({ body: expect.objectContaining({ prefs: { locale: 'de-DE' } }) }),
+    );
   });
 
   it('stores a filled-in second factor right after creating', async () => {

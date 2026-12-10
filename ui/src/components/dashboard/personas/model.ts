@@ -26,7 +26,7 @@ export interface PersonaDraft {
   platform: string;
   /** Timezone, or `auto`; only offered once a platform is chosen. */
   timezone: string;
-  /** Locale, or `auto`; only offered once a platform is chosen. */
+  /** Language tag; English (US) unless the person picks another. */
   locale: string;
   /** Proxy geo hint; blank means any. */
   geo: string;
@@ -46,6 +46,8 @@ export interface DrawerFields {
   geo: string;
   /** Proxy the persona is pinned to; blank means auto. */
   pin: string;
+  /** The language sites see, as a tag. */
+  locale: string;
 }
 
 /** A proxy offered in the drawer's exit picker. */
@@ -160,11 +162,15 @@ export const fieldsOf = (p: Persona): DrawerFields => ({
   cap: capText(p.maxConcurrent),
   geo: p.proxy?.geo || '',
   pin: p.exit?.id || '',
+  locale: p.fingerprint.locale,
 });
+
+/** Whether the drawer's language differs from the one the profile speaks now. */
+export const languageChanged = (f: DrawerFields, p: Persona) => f.locale !== p.fingerprint.locale;
 
 /** Whether the drawer's saveable fields differ from what is stored (the pin applies on its own). */
 export const isDirty = (f: DrawerFields, p: Persona) =>
-  f.name !== p.name || f.cap !== capText(p.maxConcurrent) || f.geo !== (p.proxy?.geo || '');
+  f.name !== p.name || f.cap !== capText(p.maxConcurrent) || f.geo !== (p.proxy?.geo || '') || languageChanged(f, p);
 
 /** The browsers running as a persona. */
 export const runningAs = (browsers: BrowserRow[], personaId: string) => browsers.filter((b) => b.persona === personaId);

@@ -115,7 +115,7 @@ export class BrowserConnection implements Connection {
     clearTimeout(this.authTimer);
     if (!(await this.admit(msg))) return;
     const provider = providerOf(this.browserId, msg.provider);
-    if (await this.register(msg, provider)) await this.welcome(provider);
+    if (await this.register(msg, provider)) await this.welcome(provider, msg.app_version);
   }
 
   /** Admits the browser and takes its persona; false if it was refused or hung up. */
@@ -154,8 +154,8 @@ export class BrowserConnection implements Connection {
   }
 
   /** Sends the identity and the cookie jar, then opens message routing and the heartbeat. */
-  private async welcome(provider: string) {
-    const { fingerprint, residential } = identityFor(this.apiKey, this.persona, provider);
+  private async welcome(provider: string, appVersion: unknown) {
+    const { fingerprint, residential } = identityFor(this.apiKey, this.persona, provider, appVersion);
     this.residentialProxy = residential;
     const greeting = await welcomeMessage(this.apiKey, this.browserId, this.persona, fingerprint);
     if (!stillLive(this)) return;

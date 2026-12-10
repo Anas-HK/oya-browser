@@ -5,6 +5,7 @@
 import { createHash } from 'crypto';
 import {
   PLATFORMS,
+  prefsError,
   getFingerprintForPersona,
   previewProfile,
   defaultPersonaSeed,
@@ -24,6 +25,7 @@ import {
 import type { PersonaRepository } from './repository.ts';
 import { HttpError, invalid } from '../../platform/errors.ts';
 import { Status } from '../../platform/http-status.ts';
+import { languageOf, speaking } from './language.ts';
 import { MAX_NAME_CHARS, MIRROR_ID_HEX_CHARS, PERSONA_CAP_MAX } from './constants.ts';
 import { PersonaStore } from './store.ts';
 import { PersonaSlots } from './slots.ts';
@@ -75,6 +77,8 @@ export type UpdatePersona = {
   maxConcurrent?: number | null;
   /** New proxy, or null to drop it. */
   proxy?: PersonaProxy | null;
+  /** New language tag from the locale choices; the one part of the device a person may change. */
+  locale?: string;
 };
 /** What a caller may choose when cloning a persona. */
 type ClonePersona = {
@@ -100,6 +104,38 @@ function coherentDevice(device: any) {
 function mirroredFingerprint(persona: Pick<Persona, 'id' | 'proxy' | 'device'>) {
   const device = persona.device as any;
   return { ...coherentDevice(device), id: persona.id, proxy: persona.proxy || device.proxy || null };
+}
+
+/**
+ * The language laid over a fingerprint. A mirror speaks what the real machine does
+ * unless its settings chose otherwise; a generated persona speaks English unless one was chosen.
+ */
+function withLanguage(fp: any, persona: Pick<Persona, 'prefs' | 'device'>) {
+  if (persona.device && !persona.prefs?.language) return fp;
+  return speaking(fp, languageOf(persona.prefs));
+}
+
+/** What a fingerprint is made from. */
+type FingerprintSource = Pick<Persona, 'id' | 'seed' | 'prefs' | 'proxy' | 'device'>;
+
+/** The fingerprint a persona runs as, with its language laid on top unless `legacyLanguage`. */
+function fingerprintOf(persona: FingerprintSource, legacyLanguage: boolean) {
+  const fp = persona.device ? mirroredFingerprint(persona) : generatedFingerprint(persona);
+  return legacyLanguage ? fp : withLanguage(fp, persona);
+}
+
+/** A preview of the device these prefs give, speaking the language they would. */
+function previewFor(prefs: unknown) {
+  const { id, seed } = newPersonaSeed();
+  const checked = markChecked(cleanPrefs(prefs), true);
+  return speaking(previewProfile({ id: `preview-${id}`, seed, prefs: checked }), languageOf(checked));
+}
+
+/** A language a persona may be set to; anything else is refused with a 400. */
+function checkedLanguage(locale: unknown) {
+  const refused = typeof locale !== 'string' || !locale ? 'locale must be a language tag' : prefsError({ locale });
+  if (refused) throw new HttpError(Status.BAD_REQUEST, refused);
+  return locale as string;
 }
 
 /**
@@ -168,7 +204,8 @@ function nameOr(name: unknown, fallback: string) {
 /** A copy's creation options: the source's device choices under the source's rule, its proxy and cap. */
 const copyOf = (src: Persona, name?: string): CreatePersona => ({
   name: name || `${src.name} (copy)`,
-  prefs: src.prefs,
+  // The copy speaks what the source speaks now, its settings' language included.
+  prefs: src.prefs?.language ? { ...src.prefs, locale: src.prefs.language } : src.prefs,
   // Same kind of device as the source actually is, under the source's rule.
   prefsChecked: src.prefs?.checked === true,
   proxy: src.proxy,
@@ -285,13 +322,15 @@ export class PersonaService {
 
   /**
    * What a persona may change after creation: its label, its concurrency cap,
-   * its proxy geo hint. Never seed or prefs, those are the device, and a
-   * device that changes under an existing cookie jar is the tell this whole
-   * model exists to avoid. Callers wanting a different device clone instead.
+   * its proxy geo hint, and its language. Never seed or the rest of prefs, those
+   * are the device, and a device that changes under an existing cookie jar is the
+   * tell this whole model exists to avoid. The language is the exception: a site in the
+   * wrong language is worse than the re-check it may cause. Else clone for a new device.
    */
-  update(apiKey: string, id: string, { name, maxConcurrent, proxy }: UpdatePersona = {}) {
+  update(apiKey: string, id: string, { name, maxConcurrent, proxy, locale }: UpdatePersona = {}) {
     const p = this.get(apiKey, id);
     if (!p) return null;
+    if (locale !== undefined) p.prefs = { ...p.prefs, language: checkedLanguage(locale) };
     if (name !== undefined) p.name = nameOr(name, p.id);
     if (maxConcurrent !== undefined) p.maxConcurrent = capFor(p, maxConcurrent);
     if (proxy !== undefined) p.proxy = proxy && typeof proxy === 'object' ? proxy : null;
@@ -307,8 +346,7 @@ export class PersonaService {
 
   /** The fingerprint a persona created with these prefs would get. Persists nothing. */
   preview(prefs: unknown) {
-    const { id, seed } = newPersonaSeed();
-    return previewProfile({ id: `preview-${id}`, seed, prefs: markChecked(cleanPrefs(prefs), true) });
+    return previewFor(prefs);
   }
 
   /** Every owned profile; pickers may skip creating the default before the first desktop connects. */
@@ -372,10 +410,11 @@ export class PersonaService {
    * The device fingerprint a persona runs as: its captured real device when it
    * mirrors one, otherwise the profile its seed, prefs and proxy generate. The
    * id and proxy are always the persona's own, so a device captured on one
-   * machine still carries this persona's id and proxy. Either way a new object.
+   * machine still carries this persona's id and proxy. Either way a new object, its language
+   * laid on top except for `legacyLanguage` (a browser before 1.0.341: identity.ts).
    */
-  fingerprintFor(persona: Pick<Persona, 'id' | 'seed' | 'prefs' | 'proxy' | 'device'>) {
-    return persona.device ? mirroredFingerprint(persona) : generatedFingerprint(persona);
+  fingerprintFor(persona: FingerprintSource, { legacyLanguage = false } = {}) {
+    return fingerprintOf(persona, legacyLanguage);
   }
 
   /**

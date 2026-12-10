@@ -268,7 +268,8 @@ it('a refused same-persona update retains the previous active and persisted iden
   ctx.persona.setupBrowserSession = async () => {
     throw Error('native policy changed');
   };
-  await assert.rejects(ctx.persona.applyServerFingerprint({ ...PROFILE, locale: 'fr-FR' }), /policy changed/);
+  const changed = { ...PROFILE, navigator: { ...PROFILE.navigator, hardwareConcurrency: 4 } };
+  await assert.rejects(ctx.persona.applyServerFingerprint(changed), /policy changed/);
   assert.equal(ctx.persona.active, PROFILE);
   assert.equal(ctx.config.values.activeProfileId, undefined);
   ctx.persona.disposeStorage();
@@ -307,5 +308,72 @@ it('partial native setup cannot change proxy on retry after protection installat
   await assert.rejects(ctx.persona.setupBrowserSession(), /installation failed/);
   await assert.rejects(ctx.persona.setupBrowserSession(), /incomplete; restart Oya/);
   assert.deepEqual(events, ['proxy']);
+  ctx.persona.disposeStorage();
+});
+
+/** The profile speaking French: what the server sends once the person changes its language. */
+const FRENCH = {
+  ...PROFILE,
+  locale: 'fr-FR',
+  navigator: { ...PROFILE.navigator, language: 'fr-FR', languages: ['fr-FR', 'fr'] },
+};
+
+/** A live native session as PROFILE, with a store that records what it saved. */
+async function liveNativePersona() {
+  const { ctx } = nativePersonaFixture();
+  const saved = [];
+  ctx.persona.store = { save: (p) => saved.push(p), setActiveId() {} };
+  ctx.cookies = { startCookieChangeListener() {}, applyCookieSync: async () => {} };
+  ctx.persona.active = PROFILE;
+  await ctx.persona.setupBrowserSession();
+  return { ctx, saved };
+}
+
+it('a changed language keeps the live session as it started and saves the new one for the next launch', async () => {
+  const { ctx, saved } = await liveNativePersona();
+  await ctx.persona.applyServerFingerprint(FRENCH);
+  assert.equal(ctx.persona.active, PROFILE);
+  assert.equal(saved.at(-1), FRENCH);
+  ctx.persona.disposeStorage();
+});
+
+it('a reconnect after a changed language is accepted again, not refused', async () => {
+  const { ctx, saved } = await liveNativePersona();
+  await ctx.persona.applyServerFingerprint(FRENCH);
+  await ctx.persona.applyServerFingerprint(FRENCH);
+  assert.deepEqual([ctx.persona.active, saved.at(-1)], [PROFILE, FRENCH]);
+  ctx.persona.disposeStorage();
+});
+
+it('a change beyond the language is still refused, and nothing new is saved', async () => {
+  const { ctx, saved } = await liveNativePersona();
+  const changed = { ...FRENCH, timezone: 'Asia/Tokyo' };
+  await assert.rejects(ctx.persona.applyServerFingerprint(changed), /restart Oya/);
+  assert.equal(ctx.persona.active, PROFILE);
+  assert.equal(saved.includes(changed), false);
+  ctx.persona.disposeStorage();
+});
+
+it('switching to another persona and back after a changed language keeps the partition as it started', async () => {
+  const { ctx, saved } = await liveNativePersona();
+  const sessions = new Map();
+  const fresh = () => ({
+    setPermissionRequestHandler() {},
+    setPermissionCheckHandler() {},
+    on() {},
+    async setProxy() {},
+  });
+  const first = ctx.electron.session.fromPartition('');
+  ctx.electron.session.fromPartition = (name) => {
+    if (name.endsWith('p1')) return first;
+    if (!sessions.has(name)) sessions.set(name, fresh());
+    return sessions.get(name);
+  };
+  ctx.tabs = { list: [], closeTab() {}, createTab() {} };
+  ctx.cookies = { ...ctx.cookies, dropPendingCookieChanges() {}, forgetPulls() {} };
+  await ctx.persona.applyServerFingerprint(FRENCH);
+  await ctx.persona.applyServerFingerprint({ ...PROFILE, id: 'p2' });
+  await ctx.persona.applyServerFingerprint(FRENCH);
+  assert.deepEqual([ctx.persona.active, saved.at(-1)], [PROFILE, FRENCH]);
   ctx.persona.disposeStorage();
 });

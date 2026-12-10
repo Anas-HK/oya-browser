@@ -172,6 +172,57 @@ describe('PersonaService.update', () => {
     assert.deepEqual({ seed: p.seed, prefs: p.prefs }, before);
   });
 
+  it('changes the language, and the fingerprint follows it while the rest of the device stays', () => {
+    const { service } = personaService();
+    const p = service.create('k', { prefs: { platform: 'Linux x86_64' } });
+    const before = service.fingerprintFor(p);
+    const legacy = structuredClone(service.fingerprintFor(p, { legacyLanguage: true }));
+    service.update('k', p.id, { locale: 'ja-JP' });
+    const after = service.fingerprintFor(p);
+    assert.deepEqual(service.fingerprintFor(p, { legacyLanguage: true }), legacy, 'an older browser sees no change');
+    assert.equal(after.locale, 'ja-JP');
+    assert.deepEqual(after.navigator.languages, ['ja-JP', 'ja']);
+    assert.deepEqual(
+      [after.webgl, after.screen, after.timezone, p.seed],
+      [before.webgl, before.screen, before.timezone, p.seed],
+    );
+    assert.deepEqual([p.prefs.platform, p.prefs.locale], ['Linux x86_64', undefined]);
+  });
+
+  it('refuses a language it does not offer with a 400, and leaves the persona alone', () => {
+    const { service } = personaService();
+    const p = service.create('k');
+    for (const locale of ['xx-YY', '', 12 as any]) {
+      assert.throws(
+        () => service.update('k', p.id, { locale }),
+        (e: any) => e.status === Status.BAD_REQUEST,
+      );
+    }
+    assert.equal(service.fingerprintFor(p).locale, 'en-US');
+  });
+
+  it("sets a mirrored persona's language over the captured one", () => {
+    const { service } = personaService();
+    const device = { ...generateProfile({ id: 'cap', seed: 7 }), locale: 'de-DE' };
+    const p = service.mirror('k', { source: 's', profile: 'Default', device });
+    assert.equal(service.fingerprintFor(p).locale, 'de-DE', 'a mirror speaks what the real machine does');
+    service.update('k', p.id, { locale: 'en-GB' });
+    const fp = service.fingerprintFor(p);
+    assert.deepEqual([fp.locale, fp.navigator.language, fp.navigator.languages], ['en-GB', 'en-GB', ['en-GB', 'en']]);
+  });
+
+  it('keeps a changed language across a restore, and on a clone', async () => {
+    const repository = new MemoryPersonaRepository();
+    const writer = new PersonaService(personaDeps({ repository }));
+    const p = writer.create('k');
+    writer.update('k', p.id, { locale: 'fr-FR' });
+    await writer.drain();
+    const reader = new PersonaService(personaDeps({ repository }));
+    await reader.restore();
+    assert.equal(reader.fingerprintFor(reader.get('k', p.id)).locale, 'fr-FR');
+    assert.equal(reader.fingerprintFor(reader.clone('k', p.id)).locale, 'fr-FR');
+  });
+
   it('leaves fields that were not given alone', () => {
     const { service } = personaService();
     const p = service.create('k', { name: 'Keep', maxConcurrent: 4 });
@@ -494,13 +545,13 @@ describe('PersonaService fingerprints', () => {
       prefs: { platform: 'Linux x86_64', locale: 'ja-JP' },
       proxy: { host: 'h', port: 1 },
     });
-    const before = structuredClone(writer.fingerprintFor(p));
+    const before = structuredClone(writer.fingerprintFor(p, { legacyLanguage: true }));
     await writer.drain();
 
     const reader = new PersonaService(personaDeps({ repository }));
     await reader.restore();
     const restored = reader.get('k', p.id);
-    assert.deepEqual(reader.fingerprintFor(restored), before);
+    assert.deepEqual(reader.fingerprintFor(restored, { legacyLanguage: true }), before);
     assert.deepEqual(
       generateProfile({ id: restored.id, seed: restored.seed, prefs: restored.prefs, proxy: restored.proxy }),
       before,
@@ -511,7 +562,7 @@ describe('PersonaService fingerprints', () => {
   it('never moves a persona’s fingerprint when its name, cap or proxy change', () => {
     const { service } = personaService();
     const p = service.create('k');
-    const before = structuredClone(service.fingerprintFor(p));
+    const before = structuredClone(service.fingerprintFor(p, { legacyLanguage: true }));
     service.update('k', p.id, { name: 'Renamed', maxConcurrent: 5 });
     assert.deepEqual(generateProfile({ id: p.id, seed: p.seed, prefs: p.prefs, proxy: p.proxy }), before);
   });
@@ -520,7 +571,7 @@ describe('PersonaService fingerprints', () => {
     const { service } = personaService();
     const d = service.defaultFor('key-legacy');
     assert.deepEqual(
-      service.fingerprintFor(d),
+      service.fingerprintFor(d, { legacyLanguage: true }),
       generateProfile({ ...defaultPersonaSeed('key-legacy'), prefs: null, proxy: null }),
     );
   });
@@ -666,8 +717,27 @@ describe('PersonaService.fingerprintFor', () => {
     const { service } = personaService();
     const p = service.defaultFor('key-a');
     assert.deepEqual(
-      service.fingerprintFor(p),
+      service.fingerprintFor(p, { legacyLanguage: true }),
       generateProfile({ id: p.id, seed: p.seed, prefs: p.prefs, proxy: p.proxy }),
     );
+  });
+
+  it('lays English over the generated device unless a language was chosen, and nothing else', () => {
+    const { service } = personaService();
+    for (let i = 0; i < 40; i++) {
+      const p = service.create('k', { prefs: { platform: 'Linux x86_64' } });
+      const [now, legacy] = [service.fingerprintFor(p), service.fingerprintFor(p, { legacyLanguage: true })];
+      assert.deepEqual(
+        [now.locale, now.navigator.language, now.navigator.languages],
+        ['en-US', 'en-US', ['en-US', 'en']],
+      );
+      assert.deepEqual({ ...now, locale: null, navigator: null }, { ...legacy, locale: null, navigator: null });
+    }
+  });
+
+  it('keeps a language chosen at creation', () => {
+    const { service } = personaService();
+    const p = service.create('k', { prefs: { locale: 'de-DE' } });
+    assert.deepEqual(service.fingerprintFor(p).navigator.languages, ['de-DE', 'de']);
   });
 });

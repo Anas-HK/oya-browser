@@ -16,3 +16,15 @@ export const versionOf = (reported: unknown) => {
   const text = typeof reported === 'string' ? reported.trim() : '';
   return RELEASE.test(text) ? text : UNKNOWN;
 };
+
+/**
+ * Whether a reported version is at least `floor`, comparing the release numbers only, so
+ * 1.0.341-rc1 counts as 1.0.341. Unknown is never at least anything: a client that hides its
+ * version gets the behaviour old clients can take.
+ */
+export function versionAtLeast(reported: string, floor: string): boolean {
+  if (reported === UNKNOWN) return false;
+  const [a, b] = [reported, floor].map((v) => v.split('-')[0].split('.').map(Number));
+  const at = a.findIndex((n, i) => n !== b[i]);
+  return at === -1 || a[at] > b[at];
+}

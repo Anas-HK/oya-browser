@@ -6,7 +6,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { errorMessage } from '@/lib/api-client';
 import type { Persona } from '../types';
 import { useToast } from '../toast';
-import { DEFAULT_CONCURRENT, PREVIEW_DEBOUNCE_MS } from './constants';
+import { DEFAULT_CONCURRENT, DEFAULT_LOCALE, PREVIEW_DEBOUNCE_MS } from './constants';
+import { isEnglish } from './language';
 import { newMfa } from './mfa';
 import type { Fingerprint, Options, PersonaDraft } from './model';
 import { createPersona, fetchOptions, fetchPreview } from './persona-api';
@@ -17,7 +18,7 @@ const blankDraft = (): PersonaDraft => ({
   name: '',
   platform: 'auto',
   timezone: 'auto',
-  locale: 'auto',
+  locale: DEFAULT_LOCALE,
   geo: '',
   cap: DEFAULT_CONCURRENT,
   mfa: newMfa(''),
@@ -26,9 +27,9 @@ const blankDraft = (): PersonaDraft => ({
 /** Changes some fields of a draft. */
 export type SetDraft = (patch: Partial<PersonaDraft>) => void;
 
-/** A timezone only makes sense for the platform that carries it: picking a platform puts both back on auto. */
+/** A timezone only makes sense for the platform that carries it: picking a platform puts it back on auto. The language stays. */
 const withPlatformReset = (patch: Partial<PersonaDraft>) =>
-  'platform' in patch ? { ...patch, timezone: 'auto', locale: 'auto' } : patch;
+  'platform' in patch ? { ...patch, timezone: 'auto' } : patch;
 
 /** The draft, blanked each time the form opens. */
 function useDraft(open: boolean, apiKey: string) {
@@ -41,13 +42,13 @@ function useDraft(open: boolean, apiKey: string) {
   return { draft, set };
 }
 
-/** The device preferences to send: only the choices not left on auto. */
+/** The device preferences to send: the choices not left on auto, and always the language. */
 function usePrefs({ platform, timezone, locale }: PersonaDraft) {
   return useMemo(
     () => ({
       ...(platform !== 'auto' ? { platform } : {}),
       ...(timezone !== 'auto' ? { timezone } : {}),
-      ...(locale !== 'auto' ? { locale } : {}),
+      locale,
     }),
     [platform, timezone, locale],
   );
@@ -103,7 +104,10 @@ function useCreate({ apiKey, onCreated, onClose }: FormArgs, draft: PersonaDraft
   const { busy, run } = useBusy();
   const created = (p: Persona) => (toast(`Created ${p.name}`, 'success'), onCreated(p), onClose());
   const create = () => run('create', async () => created(await createPersona(apiKey, draft, prefs)));
-  return { busy: busy !== null, create };
+  // A language other than English is confirmed first, so nobody is surprised by sites in it.
+  const [confirmLanguage, setConfirmLanguage] = useState(false);
+  const submit = () => (isEnglish(draft.locale) ? create() : setConfirmLanguage(true));
+  return { busy: busy !== null, create, submit, confirmLanguage, setConfirmLanguage };
 }
 
 /** Everything the new-profile form shows and does. */

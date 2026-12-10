@@ -8,7 +8,8 @@ import { getAll as getAllCookies, getStorage } from '../../personas/cookies.ts';
 import { container } from '../../../app/container.ts';
 import * as proxies from '../../proxies/service.ts';
 import { fingerprint as personaOwner } from '../../../platform/audit.ts';
-import { CLOUD_PROVIDER } from './constants.ts';
+import { versionAtLeast, versionOf } from '../../telemetry/index.ts';
+import { CLOUD_PROVIDER, LANGUAGE_CHANGE_VERSION } from './constants.ts';
 
 /** The fingerprint to run as, and whether it uses the metered residential gateway. */
 export interface Identity {
@@ -24,9 +25,11 @@ export interface Identity {
  * operator's account, and a desktop could lift them; and only on a plan that
  * includes proxy traffic, which Free does not. The fingerprint is this
  * connection's own copy, so the proxy put on it never reaches another browser.
+ * A browser older than LANGUAGE_CHANGE_VERSION gets the language as it always was.
  */
-export function identityFor(apiKey: string, persona, provider: string): Identity {
-  const fingerprint = container.personas.fingerprintFor(persona);
+export function identityFor(apiKey: string, persona, provider: string, appVersion?: unknown): Identity {
+  const legacyLanguage = !versionAtLeast(versionOf(appVersion), LANGUAGE_CHANGE_VERSION);
+  const fingerprint = container.personas.fingerprintFor(persona, { legacyLanguage });
   if (isPublicPersona(persona.id)) return { fingerprint, residential: false };
   if (persona.proxy?.direct === true) return directIdentity(fingerprint, persona);
   const proxy = proxies.forPersona(personaOwner(apiKey), persona);

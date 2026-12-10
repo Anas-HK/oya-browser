@@ -74,6 +74,11 @@ export const MS_PER_SECOND = 1000;
 export const CLAIMABLE_PROVIDERS = ['oya-cloud', 'oya-selfhosted', 'oya-desktop'];
 /** What an unclaimed browser is. */
 export const DEFAULT_PROVIDER = 'oya-desktop';
+/**
+ * The first Oya Browser that accepts a change to its persona's language. Older ones refuse any
+ * change to the persona's device and never come online again, so they get the language as it was.
+ */
+export const LANGUAGE_CHANGE_VERSION = '1.0.341';
 /** A browser in a sandbox this server provisioned. */
 export const CLOUD_PROVIDER = 'oya-cloud';
 /** Providers whose browsers this server runs, and pays for: what plans and the self-hosted license count. */

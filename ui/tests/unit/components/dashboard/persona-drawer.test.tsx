@@ -50,10 +50,50 @@ function setup(p: Persona = persona, browsers: BrowserRow[] = []) {
 describe('PersonaDrawer', () => {
   beforeEach(() =>
     mockApi.mockImplementation(async (path: string) =>
-      path === '/proxies' ? { proxies: [{ id: 'x1', label: 'home', geo: 'US', assigned: 0, maxPersonas: 1 }] } : {},
+      path === '/proxies'
+        ? { proxies: [{ id: 'x1', label: 'home', geo: 'US', assigned: 0, maxPersonas: 1 }] }
+        : path === '/personas/options'
+          ? { platforms: ['Win32'], timezones: {}, locales: { Win32: ['en-US', 'ja-JP'] } }
+          : {},
     ),
   );
   afterEach(cleanup);
+
+  it('asks before changing the language, and cancelling saves nothing', async () => {
+    setup();
+    await userEvent.selectOptions(
+      screen.getByLabelText('Language'),
+      await screen.findByRole('option', { name: 'Japanese (Japan)' }),
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText("Change this profile's language to Japanese (Japan)?")).toBeTruthy();
+    expect(screen.getByText(/ask you to verify again/)).toBeTruthy();
+    await userEvent.click(screen.getAllByRole('button', { name: 'Cancel' }).at(-1)!);
+    expect(
+      mockApi.mock.calls.some(([p, o]) => p === '/personas/p1' && (o as { method?: string })?.method === 'PUT'),
+    ).toBe(false);
+  });
+
+  it('saves the new language once confirmed', async () => {
+    const { onChanged } = setup();
+    await userEvent.selectOptions(
+      screen.getByLabelText('Language'),
+      await screen.findByRole('option', { name: 'Japanese (Japan)' }),
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Change language' }));
+    await waitFor(() => expect(onChanged).toHaveBeenCalled());
+    expect(mockApi).toHaveBeenCalledWith('/personas/p1', {
+      key: 'k',
+      method: 'PUT',
+      body: { name: 'ops', maxConcurrent: 2, proxy: { geo: 'US' }, locale: 'ja-JP' },
+    });
+  });
+
+  it('says so when a profile speaks a language other than English', () => {
+    setup({ ...persona, fingerprint: { ...persona.fingerprint, locale: 'ja-JP' } } as Persona);
+    expect(screen.getByText(/This profile speaks Japanese \(Japan\)/)).toBeTruthy();
+  });
 
   it('renders nothing without a persona', () => {
     render(
