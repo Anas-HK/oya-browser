@@ -5,7 +5,7 @@
 import type { RefObject } from 'react';
 import type { Shortcut } from '@/lib/shortcuts';
 import type { Patch } from '@/lib/hooks/use-patch-state';
-import type { ConsoleView, MainTab } from './view';
+import { TABS, type ConsoleView, type MainTab } from './view';
 
 /** What a shortcut can read and do. */
 export interface ShortcutContext {
@@ -55,9 +55,9 @@ function clickPanelButton(c: ShortcutContext, text: RegExp) {
 }
 
 /** A tab switch that works from anywhere. */
-const tab = (keys: string, label: string, key: MainTab): Binding => ({
+const tab = (keys: string, key: MainTab): Binding => ({
   keys,
-  label,
+  label: TABS.find((item) => item.key === key)!.label,
   group: 'Navigate',
   global: true,
   run: (c) => c.patch({ tab: key }),
@@ -72,11 +72,11 @@ function focusFilter(c: ShortcutContext) {
 
 /** Every binding, in help-sheet order. */
 const BINDINGS: Binding[] = [
-  tab('mod+1', 'Browsers', 'browsers'),
-  tab('mod+2', 'Personas', 'personas'),
-  tab('mod+3', 'Playbooks', 'playbooks'),
-  tab('mod+4', 'Routines', 'routines'),
-  tab('mod+5', 'Control', 'control'),
+  tab('mod+1', 'browsers'),
+  tab('mod+2', 'personas'),
+  tab('mod+3', 'playbooks'),
+  tab('mod+4', 'routines'),
+  tab('mod+5', 'control'),
   { keys: '?', label: 'This help', group: 'Navigate', run: (c) => c.patch({ showHelp: true }) },
   { keys: 'n', label: 'Start a browser', group: 'Fleet', run: (c) => c.patch({ showStart: true }) },
   { keys: '/', label: 'Filter the fleet', group: 'Fleet', run: focusFilter },

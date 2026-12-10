@@ -68,7 +68,9 @@ describe('PlaybooksTab', () => {
     expect(within(row).getByText('4')).toBeTruthy();
     expect(within(row).getByText('6 steps · 5m')).toBeTruthy();
     expect(within(row).getByTitle('The replay broke at step 3; the agent finished it.')).toBeTruthy();
-    expect(screen.getByRole('heading', { name: /Playbooks/ }).textContent).toBe('Playbooks 1');
+    expect(screen.getByRole('heading', { name: /Recorded workflows/ }).textContent).toBe(
+      'Recorded workflows (Playbooks) 1',
+    );
   });
 
   it('shows how to make one when there are none', async () => {

@@ -17,6 +17,10 @@ export const Status = {
   CONFLICT: 409,
   /** The credential existed once and has been revoked or expired. */
   GONE: 410,
+  /** The project or service has reached its admission limit. */
+  TOO_MANY_REQUESTS: 429,
+  /** The server failed during the request. */
+  INTERNAL_SERVER_ERROR: 500,
   /** Something this server depends on answered badly or not at all. */
   BAD_GATEWAY: 502,
 } as const;

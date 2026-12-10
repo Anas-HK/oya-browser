@@ -1,5 +1,5 @@
 /**
- * The settings dialog's form parts: a labelled row, a styled select, and a
+ * The settings page's form parts: a labelled row, a styled select, and a
  * secret field that can be revealed.
  */
 'use client';

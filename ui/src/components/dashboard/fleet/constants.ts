@@ -36,14 +36,10 @@ export const TABLE_COL_SPAN = 10;
 
 /** The sortable columns, in display order. */
 export const COLUMNS: Column[] = [
-  { key: 'health', label: '', className: 'w-6' },
-  { key: 'name', label: 'Browser', className: 'w-[22%] max-sm:w-auto' },
-  { key: 'persona', label: 'Persona', hide: 'max-md:hidden', className: 'w-[140px]' },
-  { key: 'provider', label: 'Provider', hide: 'max-md:hidden', className: 'w-[120px]' },
-  { key: 'currentUrl', label: 'Current page', hide: 'max-sm:hidden', className: '' },
-  { key: 'commands', label: 'Cmds · Err', hide: 'max-md:hidden', className: 'w-[100px] text-right' },
-  { key: 'lastSeen', label: 'Seen', className: 'w-[64px] text-right' },
-  { key: 'connectedAt', label: 'Up', hide: 'max-md:hidden', className: 'w-[72px] text-right' },
+  { key: 'name', label: 'Browser', className: 'w-[28%]' },
+  { key: 'health', label: 'Health', className: 'w-[17%]' },
+  { key: 'currentUrl', label: 'Current page', className: '' },
+  { key: 'provider', label: 'Provider', className: 'w-[17%]' },
 ];
 
 /** The filter with everything cleared. */

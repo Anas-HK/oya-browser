@@ -4,7 +4,7 @@
  * failures.
  */
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 vi.mock('@/lib/api-client', async (importActual) => ({
@@ -133,4 +133,20 @@ describe('WebhookSection', () => {
     expect(toggled(['a'], 'b')).toEqual(['a', 'b']);
     expect(toggled(['a', 'b'], 'a')).toEqual(['b']);
   });
+});
+
+it('keeps an edited webhook and event selection when the same project renews its credential', async () => {
+  serve(HOOK);
+  const panel = (key: string) => (
+    <ToastProvider>
+      <WebhookSection Row={Row} apiKey={key} />
+    </ToastProvider>
+  );
+  const view = render(panel('old'));
+  const url = (await screen.findByLabelText('Endpoint URL')) as HTMLInputElement;
+  await userEvent.type(url, '/draft');
+  await userEvent.click(screen.getByRole('checkbox', { name: 'run.done' }));
+  await act(async () => view.rerender(panel('renewed')));
+  expect(url.value).toBe(HOOK.url + '/draft');
+  expect((screen.getByRole('checkbox', { name: 'run.done' }) as HTMLInputElement).checked).toBe(true);
 });

@@ -8,7 +8,10 @@ import { CodeBlock, InlineCode, InlineLink, NoteBox, SectionHeading, Table } fro
 
 /** Rows of a table in the Dashboard section. */
 const DASHBOARD_OVERVIEW_ROWS_1: ReactNode[][] = [
-  ['⌘/Ctrl 1 · 2 · 3 · 4 · 5', 'Browsers · Personas · Control · Playbooks · Routines'],
+  [
+    '⌘/Ctrl 1 · 2 · 3 · 4 · 5',
+    'Browsers · Profiles · Recorded workflows (Playbooks) · Scheduled tasks · Project activity',
+  ],
   ['n', 'Start a browser'],
   ['/', 'Filter the fleet'],
   ['↑ ↓ or j k', 'Move the selection'],
@@ -29,15 +32,14 @@ function DashboardOverview() {
         <br />A browser is a running desktop or cloud instance. REST commands, including curl requests to{' '}
         <InlineCode>/api/browsers/:id/command</InlineCode>, appear in that browser’s Activity history and count toward
         Usage. A CDP session is a persistent client connection through <InlineCode>/connect</InlineCode>, typically from
-        Playwright or Puppeteer. Find these under Control → CDP sessions.
+        Playwright or Puppeteer. Find these under Project activity → CDP sessions.
       </NoteBox>
       <p className="mb-3 text-[15px] leading-relaxed">
         The <InlineLink href="/dashboard">dashboard</InlineLink> at <InlineCode>/dashboard</InlineCode> is the control
-        panel. It shows your connected browsers and lets you interact with them.
+        panel. Project home has your desktop setup prompt and project API key. Use the left menu (Menu on a phone) to
+        open a workspace.
       </p>
-      <p className="mb-3 text-[15px] leading-relaxed">
-        Built to hold a thousand browsers and let you act on any one of them:
-      </p>
+      <p className="mb-3 text-[15px] leading-relaxed">Choose a destination to work with your project.</p>
       <DashboardTabs />
       <DashboardOverviewPart2 />
       <DashboardOverviewPart3 />
@@ -51,10 +53,17 @@ function DashboardOverview() {
   );
 }
 
-/** The console's tabs, one line each. */
+/** The console destinations and their main actions. */
 function DashboardTabs() {
   return (
     <ul className="list-disc list-inside space-y-1 mb-4 text-[15px] leading-relaxed">
+      <li>
+        <strong>Showcase</strong> lets you watch recordings and launch examples on a connected Oya Desktop.
+      </li>
+      <li>
+        <strong>SDK Playground</strong> opens a URL with the JavaScript SDK and shows the title returned by your
+        browser.
+      </li>
       <li>
         <strong>Browsers</strong>: a health strip (every number is a filter) over a dense table: health, persona,
         provider, current page, commands · errors, seen, uptime. Select a row to open the panel: URL bar, a bounded{' '}
@@ -62,19 +71,20 @@ function DashboardTabs() {
         doing, newest first.
       </li>
       <li>
-        <strong>Personas</strong>: one identity each. Create with a chosen device and a live fingerprint preview; edit
+        <strong>Profiles</strong>: one identity each. Create with a chosen device and a live fingerprint preview; edit
         name, cap, proxy pin and MFA; the device itself is locked, with <em>Clone</em> for when you want a different
         one.
       </li>
       <li>
-        <strong>Control</strong>: health, gateway sessions, providers and routing, per-key usage, the audit trail,
-        recordings.
+        <strong>Project activity</strong>: health, gateway sessions, providers and routing, per-key usage, the audit
+        trail, recordings.
       </li>
       <li>
-        <strong>Playbooks</strong>: every saved playbook on the key, its variables, and a Run button.
+        <strong>Recorded workflows (Playbooks)</strong>: every saved playbook on the key, its variables, and a Run
+        button.
       </li>
       <li>
-        <strong>Routines</strong>: playbooks on a schedule, with the last run and the next one.
+        <strong>Scheduled tasks</strong>: playbooks on a schedule, with the last run and the next one.
       </li>
     </ul>
   );
@@ -86,9 +96,9 @@ function DashboardOverviewPart2() {
     <>
       <h3 className="text-base font-semibold mt-6 mb-2 text-text">Adding a provider</h3>
       <p className="mb-3 text-[15px] leading-relaxed">
-        Open <strong>Control → Providers → Add provider</strong>. Give the route a unique name, choose a vendor, and
-        enter its API key. A credential already saved in Settings can be reused. For your own Chrome, supply its CDP
-        WebSocket URL instead.
+        Open <strong>Project activity → Providers → Add provider</strong>. Give the route a unique name, choose a
+        vendor, and enter its API key. A credential already saved in Settings can be reused. For your own Chrome, supply
+        its CDP WebSocket URL instead.
       </p>
       <p className="mb-3 text-[15px] leading-relaxed">
         Set the session capacity and routing priority (0 goes first). Providers and your routing strategy are saved for
@@ -250,7 +260,7 @@ function DashboardOverviewPart8() {
         Live View
       </h3>
       <p className="mb-3 text-[15px] leading-relaxed">
-        Select a browser on the Browsers tab to watch it work. Frames stream as JPEG over SSE at ~2fps.{' '}
+        Select a browser under Browsers to watch it work. Frames stream as JPEG over SSE at ~2fps.{' '}
         <InlineCode>browser.liveViewUrl()</InlineCode> is the console deep link for a person to open;{' '}
         <InlineCode>await browser.liveStreamUrl()</InlineCode> gives you the same frames to embed, with a single-use
         ticket that expires in 60 seconds, EventSource cannot set headers, and a URL that ends up in browser history

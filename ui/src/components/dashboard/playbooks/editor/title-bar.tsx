@@ -30,8 +30,8 @@ function saveAs(e: PlaybookEditorState) {
 export default function TitleBar({ name, active, e, onClose }: Props) {
   const ok = Boolean(e.parsed.definition) && !e.busy;
   return (
-    <header className="flex h-11 shrink-0 items-center gap-2 border-b border-border bg-bg-sunken px-3">
-      <h2 id="playbook-editor-title" className="flex min-w-0 items-center gap-1 text-[12px] text-text-muted">
+    <header className="project-editor flex flex-wrap shrink-0 items-center gap-2 border-b border-border bg-bg-card px-4 py-3">
+      <h2 id="playbook-editor-title" className="flex min-w-0 items-center gap-1 text-sm text-text-muted">
         <span>Playbooks</span>
         <ChevronRight className="h-3 w-3" aria-hidden />
         <span className="truncate font-semibold text-text">{name}</span>

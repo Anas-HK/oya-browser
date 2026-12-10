@@ -37,17 +37,22 @@ export default function ProjectSwitcher({ apiKey, setApiKey }: Props) {
   const open = c.ui.open;
   return (
     <div className="relative" ref={rootRef}>
+      <span className="console-project-label">Project</span>
       <button
+        id="project-switcher"
         ref={triggerRef}
         aria-label="Switch project"
+        aria-describedby="active-project-name"
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls="project-picker"
         onClick={() => toggle(c)}
-        className={`flex h-8 items-center gap-2 rounded-lg border px-2.5 text-sm transition-colors ${open ? 'border-accent/30 bg-text/5 text-text' : 'border-border text-text-muted hover:bg-text/5 hover:text-text'}`}
+        className={`flex min-h-10 w-full items-center gap-2 rounded-lg border px-2.5 text-sm transition-colors ${open ? 'border-accent/30 bg-text/5 text-text' : 'border-border text-text-muted hover:bg-text/5 hover:text-text'}`}
       >
         <Folder className="h-3.5 w-3.5 shrink-0" />
-        <span className="hidden max-w-[160px] truncate text-xs sm:inline">{triggerLabel(c, apiKey)}</span>
+        <span id="active-project-name" className="min-w-0 flex-1 truncate text-left text-sm">
+          {triggerLabel(c, apiKey)}
+        </span>
         <ChevronDown className={`h-3 w-3 text-text-dim transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && <PickerPanel c={c} />}

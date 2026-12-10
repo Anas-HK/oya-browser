@@ -26,7 +26,7 @@ export default function WebhookSection({
   if (!config) return error ? <ErrorNote spaced={false}>{error}</ErrorNote> : <Loading>Loading your webhook…</Loading>;
   return (
     <>
-      <SectionHeading eyebrow="Webhooks" title="Events, pushed to you.">
+      <SectionHeading title="Webhook endpoint">
         One HTTPS endpoint receives the events you choose, signed so you can verify they came from Oya. Failed
         deliveries retry with backoff for a day. Need more than one endpoint? Add them under Control, Operations: this
         one is listed there too.

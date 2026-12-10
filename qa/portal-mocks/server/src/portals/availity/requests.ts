@@ -1,6 +1,19 @@
 /** Availity authorization request wizard and its JSON endpoints. */
 import { randomBytes } from 'node:crypto';
-import { bodyOf, esc, handoffs, html, json, origin, page, pick, sessionOf, submitted } from '../../core/index.ts';
+import {
+  bodyOf,
+  esc,
+  handoffs,
+  html,
+  json,
+  origin,
+  page,
+  pick,
+  sessionOf,
+  trainingSession,
+  caseRecords,
+  saveCase,
+} from '../../core/index.ts';
 import { ORGS, PAYERS, PROVIDERS } from '../../fixtures/index.ts';
 import type { Fields, Portal, Request, Response } from '../../types/index.ts';
 import { authsOn, findMembers, normDate } from '../../views/index.ts';
@@ -69,6 +82,7 @@ export async function apiNpi(req: Request, res: Response) {
 
 /** Whether the payer hands this service to a vendor. */
 export function vendorFor(q: Fields) {
+  if (trainingSession()) return null;
   const payer = PAYERS.find((p) => p.name === q.payer);
   return q.category === 'Diagnostic Imaging' && payer?.vendor ? payer.vendor : null;
 }
@@ -106,10 +120,10 @@ export async function apiSubmit(req: Request, res: Response) {
   );
   const dup = authsOn(PORTAL).find((a) => a.member === q.member && a.cpt === q.cpt && a.status !== 'Denied');
   if (dup && !q.force) return json(res, { duplicate: dup.ref });
-  const ref = `AUT-2026-${String(REFERENCE_BASE + submitted.length).padStart(REFERENCE_DIGITS, '0')}`;
+  const ref = `AUT-2026-${String(REFERENCE_BASE + caseRecords().length).padStart(REFERENCE_DIGITS, '0')}`;
   const vendor = vendorFor(q);
   const date = normDate(q.serviceDate);
-  submitted.push({
+  saveCase({
     ref,
     portal: PORTAL,
     member: q.member,

@@ -30,6 +30,9 @@ spec:
         ports:
         - containerPort: 4400
         env:
+        # This ClusterIP is served through ingress-nginx, which replaces X-Real-IP.
+        - name: MOCK_TRUST_INGRESS_IP
+          value: "1"
         - name: MOCK_HOSTED
           value: "1"
         - name: AVAILITY_MOCK_URL

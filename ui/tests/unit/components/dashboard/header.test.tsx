@@ -77,13 +77,13 @@ describe('Header', () => {
   function setup() {
     stubHealth('ok');
     const onOpenSettings = vi.fn();
-    render(<Header apiKey="k" setApiKey={vi.fn()} onOpenSettings={onOpenSettings} />);
-    return { onOpenSettings, avatar: screen.getAllByRole('button').at(-1)! };
+    render(<Header destination="Home" apiKey="k" setApiKey={vi.fn()} onOpenSettings={onOpenSettings} />);
+    return { onOpenSettings, avatar: screen.getByRole('button', { name: 'Account menu' }) };
   }
 
   it('the settings button opens settings', async () => {
     const { onOpenSettings } = setup();
-    await userEvent.click(screen.getByTitle('Settings'));
+    await userEvent.click(screen.getByRole('button', { name: 'Settings' }));
     expect(onOpenSettings).toHaveBeenCalled();
   });
 

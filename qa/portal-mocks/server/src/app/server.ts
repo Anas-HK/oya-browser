@@ -1,7 +1,20 @@
 /** Composition root for the portable fixture server. */
 import { createServer } from 'node:http';
 import { Status } from '../core/constants.ts';
-import { BIND, HOSTED, HOSTS, PORT, esc, html, json, lookup, page } from '../core/index.ts';
+import {
+  BIND,
+  BodyTooLarge,
+  HOSTED,
+  HOSTS,
+  PORT,
+  TrainingAlreadySubmitted,
+  esc,
+  html,
+  json,
+  lookup,
+  page,
+} from '../core/index.ts';
+import { trainingRequest } from './training.ts';
 import { hostedGate } from './hosted.ts';
 import { serveAsset } from './assets.ts';
 import * as availity from '../portals/availity/index.ts';
@@ -43,8 +56,22 @@ async function handle(req: Request, res: Response) {
   try {
     // A hosted copy refuses its test endpoints before any route sees them.
     if (HOSTED && hostedGate(req, res, new URL(req.url || '/', 'http://fixture').pathname)) return;
-    await dispatch(req, res);
+    const path = new URL(req.url || '/', 'http://fixture');
+    if (path.pathname.startsWith('/showcase/')) {
+      path.hostname = (req.headers.host || '').split(':')[0] || 'fixture';
+      await trainingRequest(req, res, path, () => dispatch(req, res));
+    } else await dispatch(req, res);
   } catch (error) {
+    if (error instanceof BodyTooLarge) {
+      res
+        .writeHead(Status.TOO_LARGE, { connection: 'close' })
+        .end('This file or form exceeds the training portal limit.');
+      return;
+    }
+    if (error instanceof TrainingAlreadySubmitted) {
+      res.writeHead(Status.CONFLICT).end('This training request has already been submitted.');
+      return;
+    }
     console.error(error);
     if (!res.headersSent) errorPage(res, error);
   }

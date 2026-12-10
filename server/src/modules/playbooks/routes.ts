@@ -149,8 +149,12 @@ router.get('/runs/:runId', authMiddleware, (req, res) => {
 
 /** POST /runs/:runId/respond, answer a run that is waiting for a person; 409 if it is not. */
 router.post('/runs/:runId/respond', authMiddleware, (req, res) => {
-  if (!runs.respond(fingerprint(getKey(req)), req.params.runId, req.body?.response)) {
-    return res.status(Status.CONFLICT).json({ error: 'This run is not waiting for a person' });
+  const { response, attentionId } = req.body || {};
+  if (!runs.respond(fingerprint(getKey(req)), req.params.runId, response, attentionId)) {
+    const error = attentionId
+      ? 'This request for help has changed. Check the latest run status.'
+      : 'This run is not waiting for a person';
+    return res.status(Status.CONFLICT).json({ error });
   }
   res.json({ ok: true });
 });

@@ -4,10 +4,11 @@
  */
 'use client';
 
-import type { RefObject } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import ContextMenu from '@/components/ui/context-menu';
 import type { BrowserRow } from './types';
 import type { FleetFilter } from './fleet-strip';
+import PageHeading from './page-heading';
 import Toolbar from './fleet/toolbar';
 import FleetTableView from './fleet/table-view';
 import { rowMenuItems } from './fleet/row-menu';
@@ -17,6 +18,12 @@ import { useFleetTable } from './fleet/use-fleet-table';
 
 /** What the page hands the table. */
 export interface FleetTableProps {
+  /** Fleet health filters for this project. */
+  summary?: ReactNode;
+  /** Whether the first fleet read is pending. */
+  loading?: boolean;
+  /** The first fleet read failed. */
+  unavailable?: boolean;
   /** Every browser. */
   rows: BrowserRow[];
   /** Browser open in the side panel. */
@@ -59,18 +66,28 @@ export default function FleetTable(props: FleetTableProps) {
   const notify = useToast();
   const view = useFleetTable(props);
   return (
-    <div className="workspace-list flex h-full min-h-0 min-w-0 flex-col">
+    <div className="project-frame fleet-page">
+      <PageHeading title="Browsers" count={props.loading || props.unavailable ? undefined : rows.length}>
+        <button className="btn-primary" onClick={onStart}>
+          Start browser
+        </button>
+      </PageHeading>
       <Toolbar
         {...{ filter, onFilter, filterRef, rows, checked, onStop, onStart, onCode, apiKey }}
         visibleCount={view.visible.length}
       />
+      {props.summary}
       <ContextMenu
         at={menu?.at ?? null}
         items={menu ? rowMenuItems(menu.row, { ...props, notify }) : []}
         onClose={close}
         label={menu ? `Actions for ${menu.row.name}` : 'Actions'}
       />
-      <FleetTableView {...props} view={view} onMenu={openAt} />
+      {props.loading ? (
+        <p role="status">Loading browsers…</p>
+      ) : (
+        !props.unavailable && <FleetTableView {...props} view={view} onMenu={openAt} />
+      )}
     </div>
   );
 }

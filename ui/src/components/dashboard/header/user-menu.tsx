@@ -98,6 +98,8 @@ export default function UserMenu({ onOpenProfile }: Props) {
   return (
     <div className="relative" ref={ref}>
       <button
+        aria-label="Account menu"
+        aria-expanded={show}
         onClick={() => setShow(!show)}
         className="flex items-center p-1 hover:bg-text/5 rounded-md transition-colors"
       >

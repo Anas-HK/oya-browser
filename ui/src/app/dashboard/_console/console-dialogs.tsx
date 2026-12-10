@@ -5,7 +5,6 @@
 'use client';
 
 import PersonaDrawer from '@/components/dashboard/persona-drawer';
-import SettingsDialog from '@/components/dashboard/settings-dialog';
 import StartBrowser from '@/components/dashboard/start-browser';
 import ShortcutHelp from '@/components/dashboard/shortcut-help';
 import SnippetsDialog, { browserSnippets, fleetSnippets } from '@/components/dashboard/snippets';
@@ -97,20 +96,6 @@ function StartDialog({ c }: Props) {
   );
 }
 
-/** Settings; closing it reloads the configuration. */
-function Settings({ c }: Props) {
-  return (
-    <SettingsDialog
-      open={c.view.showSettings}
-      initialSection={c.view.settingsSection}
-      onClose={() => (c.patch({ showSettings: false, settingsSection: undefined }), c.fetchConfig())}
-      apiKey={c.apiKey}
-      projectId={c.project}
-      onRerunSetup={() => c.patch({ showOnboarding: true })}
-    />
-  );
-}
-
 /** Every dialog and drawer the console can open. */
 export function ConsoleDialogs({ c }: Props) {
   const { view, patch } = c;
@@ -141,7 +126,6 @@ export function ConsoleDialogs({ c }: Props) {
         snippets={fleetSnippets()}
       />
       <ScreenshotDialog c={c} />
-      <Settings c={c} />
     </>
   );
 }

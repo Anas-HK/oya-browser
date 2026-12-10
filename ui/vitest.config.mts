@@ -4,6 +4,7 @@
  */
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 export default defineConfig({
@@ -11,6 +12,10 @@ export default defineConfig({
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   test: {
     environment: 'jsdom',
+    env: {
+      NEXT_PUBLIC_PROTOCOL_EXAMPLE: readFileSync(new URL('./src/components/dashboard/playground/protocol.example.mjs', import.meta.url), 'utf8'),
+      NEXT_PUBLIC_REPLAY_EXAMPLE: readFileSync(new URL('./src/components/dashboard/playground/replay.example.mjs', import.meta.url), 'utf8'),
+    },
     include: ['tests/unit/**/*.test.{ts,tsx}'],
     restoreMocks: true,
     // Node 25 defines its own (unconfigured) localStorage global, which shadows

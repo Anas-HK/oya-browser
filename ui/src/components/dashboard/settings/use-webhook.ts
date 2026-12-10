@@ -8,44 +8,33 @@ import { useToast } from '../toast';
 import { withBusy } from './busy';
 import type { SavedHook, TestResult, WebhookConfig } from './webhook-types';
 
-/** Where a load puts its results. */
-interface LoadTarget {
-  /** The loaded config. */
-  setConfig: (config: WebhookConfig) => void;
-  /** The URL field. */
-  setUrl: (url: string) => void;
-  /** The chosen event types. */
-  setTypes: (types: string[]) => void;
-  /** A failure. */
-  setError: (error: string) => void;
-}
-
-/** Shows the config, and fills the form from the saved endpoint when there is one. */
-function applyLoaded(next: WebhookConfig, target: LoadTarget) {
-  target.setConfig(next);
-  if (!next.hook) return;
-  target.setUrl(next.hook.url);
-  target.setTypes(next.hook.types);
-}
-
-/** Loads the webhook; a failure shows as the panel's error. */
-async function fetchWebhook(apiKey: string, target: LoadTarget) {
-  try {
-    applyLoaded(await api<WebhookConfig>('/control/webhook', { key: apiKey }), target);
-  } catch (err) {
-    target.setError(errorMessage(err));
-  }
-}
-
-/** The loaded config and the form over it; loads on mount and whenever `load` is called. */
-function useWebhookData(apiKey: string) {
+/** Refresh the saved baseline independently from locally edited fields. */
+function useSavedWebhook(apiKey: string) {
   const [config, setConfig] = useState<WebhookConfig | null>(null);
-  const [url, setUrl] = useState('');
-  const [types, setTypes] = useState<string[]>([]);
   const [error, setError] = useState('');
-  const load = useCallback(() => fetchWebhook(apiKey, { setConfig, setUrl, setTypes, setError }), [apiKey]);
+  const load = useCallback(
+    () => api<WebhookConfig>('/control/webhook', { key: apiKey }).then(setConfig, (err) => setError(errorMessage(err))),
+    [apiKey],
+  );
   useEffect(() => void load(), [load]);
-  return { config, url, setUrl, types, setTypes, error, setError, load };
+  return { config, error, setError, load };
+}
+
+/** Successful writes return the editable fields to their saved baseline. */
+function resetDraft(url: (value: null) => void, types: (value: null) => void) {
+  url(null);
+  types(null);
+}
+
+/** A new response never overwrites a field the user is still editing. */
+function useWebhookData(apiKey: string) {
+  const data = useSavedWebhook(apiKey);
+  const [urlDraft, setUrl] = useState<string | null>(null);
+  const [typesDraft, setTypes] = useState<string[] | null>(null);
+  const url = urlDraft ?? data.config?.hook?.url ?? '';
+  const types = typesDraft ?? data.config?.hook?.types ?? [];
+  const reset = () => resetDraft(setUrl, setTypes);
+  return { ...data, url, setUrl, types, setTypes, reset };
 }
 
 /** What the actions work with. */
@@ -63,6 +52,7 @@ async function applySave(roll: boolean, ctx: ActionContext) {
   const body = { url: ctx.url.trim(), types: ctx.types, roll };
   const saved = await api<SavedHook>('/control/webhook', { key: ctx.apiKey, method: 'PUT', body });
   if (saved.secret) ctx.setSecret(saved.secret);
+  ctx.reset();
   ctx.toast(roll ? 'Signing secret rotated' : 'Webhook saved', 'success');
   await ctx.load();
 }
@@ -71,6 +61,7 @@ async function applySave(roll: boolean, ctx: ActionContext) {
 async function applyDisable(ctx: ActionContext) {
   await api('/control/webhook', { key: ctx.apiKey, method: 'DELETE' });
   ctx.setSecret('');
+  ctx.reset();
   ctx.toast('Webhook disabled', 'success');
   await ctx.load();
 }
@@ -116,7 +107,7 @@ export function useWebhook(apiKey: string) {
   const [secret, setSecret] = useState('');
   const [busy, setBusy] = useState(false);
   const toast = useToast();
-  const toggle = (type: string) => data.setTypes((t) => toggled(t, type));
+  const toggle = (type: string) => data.setTypes(toggled(data.types, type));
   return { ...data, secret, busy, toggle, ...webhookActions({ ...data, apiKey, toast, setSecret }, setBusy) };
 }
 

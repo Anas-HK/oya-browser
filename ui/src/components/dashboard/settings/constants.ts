@@ -1,17 +1,16 @@
 /**
- * Fixed choices in the settings dialog: its sections, how a provider is told
+ * Fixed choices in the settings page: its sections, how a provider is told
  * from its endpoint, and the names of browser-provider credentials.
  */
-import { Bell, Cpu, KeyRound, Monitor, ShieldCheck, Webhook } from 'lucide-react';
 
-/** The dialog's sections, in tab order. */
+/** The page's sections, in tab order. */
 export const SECTIONS = [
-  { id: 'model' as const, label: 'AI model', icon: Cpu },
-  { id: 'browsers' as const, label: 'Browsers', icon: Monitor },
-  { id: 'verification' as const, label: 'Verification', icon: ShieldCheck },
-  { id: 'alerts' as const, label: 'Alerts', icon: Bell },
-  { id: 'webhooks' as const, label: 'Webhooks', icon: Webhook },
-  { id: 'keys' as const, label: 'API key', icon: KeyRound },
+  { id: 'model' as const, label: 'AI model' },
+  { id: 'browsers' as const, label: 'Browsers' },
+  { id: 'verification' as const, label: 'Verification' },
+  { id: 'alerts' as const, label: 'Alerts' },
+  { id: 'webhooks' as const, label: 'Webhooks' },
+  { id: 'keys' as const, label: 'API key' },
 ];
 
 /** A settings section id. */

@@ -26,7 +26,7 @@ function ActivityStats({ fleet }: { /** Fleet summary, once loaded. */ fleet: Co
   const { commands, errors, errorRate, throttled } = healthFigures(u);
   const clients = Object.entries(fleet.browsers.byClient).map(([k, v]) => `${k} ${v}`);
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+    <div className="project-stats">
       <Stat
         label="Your browsers"
         value={num(fleet.browsers.total)}
@@ -63,7 +63,7 @@ function CapacityStats({ fleet }: { /** Fleet summary, once loaded. */ fleet: Co
   const r = fleet.routing;
   const tokens = (u?.chat_input_tokens ?? 0) + (u?.chat_output_tokens ?? 0);
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+    <div className="project-stats">
       <Stat
         label="Browser time"
         value={duration(u?.browser_seconds ?? 0)}

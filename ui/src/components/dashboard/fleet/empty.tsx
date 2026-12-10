@@ -1,30 +1,15 @@
-/**
- * What the table shows when no browsers are running at all.
- */
+/** Show how a new project can connect its first browser. */
 import { Monitor } from 'lucide-react';
+import DesktopButton from './desktop-button';
 
-/** The one action the empty state offers. */
-interface EmptyProps {
-  /** Opens the start-browser dialog. */
-  onStart: () => void;
-}
-
-/** An invitation to start the first browser. */
-export default function Empty({ onStart }: EmptyProps) {
+/** Cloud launch is available in the header; the empty fleet also offers desktop pairing. */
+export default function Empty({ apiKey }: { /** Current project authorization. */ apiKey: string }) {
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-3 py-24 text-center">
-      <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-border bg-bg-card">
-        <Monitor className="h-5 w-5 text-text-muted" />
-      </div>
-      <div>
-        <p className="text-[15px] font-medium text-text">No browsers running</p>
-        <p className="mt-1 text-[13px] text-text-muted">
-          Start one here, from the CLI with <code className="font-mono">oya start</code>, or from the SDK.
-        </p>
-      </div>
-      <button className="btn-primary mt-1" onClick={onStart}>
-        Start a browser
-      </button>
+    <div className="fleet-empty">
+      <Monitor className="h-6 w-6 text-text-muted" aria-hidden="true" />
+      <h2>No browsers running</h2>
+      <p>Start a cloud browser or connect Oya Desktop to see its activity here.</p>
+      <DesktopButton apiKey={apiKey} />
     </div>
   );
 }

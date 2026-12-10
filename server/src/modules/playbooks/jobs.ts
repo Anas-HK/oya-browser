@@ -3,6 +3,7 @@
  * agent, with the checkpoint between page-changing steps.
  */
 import { inCallerOrOwnLane } from '../browsers/connection/lane.ts';
+import { showcaseCheckpoint } from './showcase-checkpoint.ts';
 import { runChat } from '../agent/chat.ts';
 import { play } from './service.ts';
 import { checkpointFor, challengesFor } from './checkpoint.ts';
@@ -22,6 +23,8 @@ export interface Job {
   data: Record<string, any>;
   /** Values the model never sees. */
   secrets: Record<string, any>;
+  /** Restricts public examples to their site without access to stored credentials. */
+  showcaseOrigin?: string;
   /** Whether a broken replay is healed by the agent. */
   autoHeal: boolean;
   /** Told each replayed step as it ends, for the run's timeline. */
@@ -42,8 +45,12 @@ export interface StepEvent {
 export async function runJob(job: Job, requestHuman) {
   // Each run is its own lane, or its caller's: on an Oya desktop it drives a tab of its own, beside other agents.
   return inCallerOrOwnLane(job.browserId, () => {
+    if (job.showcaseOrigin)
+      return runPrompt(job, { checkpoint: showcaseCheckpoint(job.browserId, job.showcaseOrigin, !!job.data.start) });
     const checkpoint = checkpointFor(job.key, job.browserId, requestHuman, { ownLogin: bringsLogin(job) });
-    return job.pb ? replayJob(job, checkpoint, requestHuman) : runPrompt(job, checkpoint, requestHuman);
+    return job.pb
+      ? replayJob(job, checkpoint, requestHuman)
+      : runPrompt(job, { checkpoint, requestHuman, challenges: challengesFor(job.key, job.browserId) });
   });
 }
 
@@ -68,8 +75,8 @@ function replayJob({ key, browserId, pb, data, secrets, autoHeal, onStep }: Job,
 }
 
 /** Hands the prompt to the agent; a run that hit its limit or said FAILED fails. */
-async function runPrompt({ key, browserId, prompt, data, secrets }: Job, checkpoint, requestHuman) {
-  const options = { apiKey: key, data, secrets, checkpoint, requestHuman, challenges: challengesFor(key, browserId) };
+async function runPrompt({ key, browserId, prompt, data, secrets }: Job, capabilities) {
+  const options = { apiKey: key, data, secrets, ...capabilities };
   const result = await runChat(browserId, [{ role: 'user', content: prompt }], options);
   if (result.limited) throw new Error('The agent hit its step limit without finishing');
   // Anywhere in the reply, not just the first line: a model that narrates before

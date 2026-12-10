@@ -9,7 +9,7 @@ import { ownDataDir } from '../../support/data-dir.ts';
 
 ownDataDir();
 const { runJob, bringsLogin } = await import('../../../../src/modules/playbooks/jobs.ts');
-const { scriptedBrowser, stubLlm, textReply } = await import('../../support/agent.ts');
+const { scriptedBrowser, stubLlm, textReply, toolReply } = await import('../../support/agent.ts');
 const { registry } = await import('../../../../src/modules/browsers/registry.ts');
 
 const KEY = 'jobs-key';
@@ -64,6 +64,23 @@ describe('runJob', () => {
   it('answers the agent’s text for a prompt', async () => {
     stubLlm([textReply('DONE: booked')]);
     assert.deepEqual(await runJob(job(), async () => 'done'), { text: 'DONE: booked' });
+  });
+
+  it('stops a public showcase at sign-in before the next action and excludes profile tools', async () => {
+    browser.disconnect();
+    browser = scriptedBrowser(BROWSER, KEY, (action) =>
+      action === 'evaluate_raw'
+        ? { ok: true, data: { result: { origin: 'https://example.test', path: '/login', blocked: true } } }
+        : { ok: true, data: {} },
+    );
+    const { requests } = stubLlm([toolReply(['navigate', { url: 'https://example.test' }]), textReply('DONE')]);
+    await assert.rejects(
+      runJob(job({ showcaseOrigin: 'https://example.test' }), async () => 'done'),
+      /stopped at a sign-in/,
+    );
+    const names = requests[0].tools.map((t) => t.function.name);
+    for (const name of ['sign_in', 'complete_mfa', 'solve_captcha', 'list_saved_logins'])
+      assert.ok(!names.includes(name));
   });
 
   it('fails a prompt whose reply says FAILED anywhere', async () => {

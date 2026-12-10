@@ -89,7 +89,8 @@ const imageSources = () =>
 function connectSources(dev: boolean): string {
   const api = originOf(process.env.NEXT_PUBLIC_API_URL);
   const hosts = [...posthogOrigins(), ...rb2bHosts(), ...metaHosts(), sentryOrigin()];
-  return ["'self'", api, ...hosts, dev ? 'ws:' : null].filter(Boolean).join(' ');
+  const gateway = api?.replace(/^http/, 'ws');
+  return ["'self'", api, gateway, ...hosts, dev ? 'ws:' : null].filter(Boolean).join(' ');
 }
 
 /** PostHog's cloud hosts, us.i.posthog.com or eu.i.posthog.com, by region. */

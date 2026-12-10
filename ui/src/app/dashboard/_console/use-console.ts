@@ -8,7 +8,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useToast } from '@/components/dashboard/toast';
 import { useShortcuts } from '@/lib/shortcuts';
-import { usePatchState } from '@/lib/hooks/use-patch-state';
+import { useDestination } from './destination';
+import { usePatchState, type Patch, type PatchUpdate } from '@/lib/hooks/use-patch-state';
 import { browsersOf, handleSlackReturn, pruneSelection, stopBrowsers, takeScreenshot, type Toast } from './actions';
 import type { FleetFilter } from '@/components/dashboard/fleet-strip';
 import type { Liveness } from './feeds';
@@ -29,11 +30,37 @@ function useProject() {
 /** The project handle: setters and the current project id. */
 type ProjectHandle = ReturnType<typeof useProject>['handle'];
 
+/** Fields belonging only to the task that opened Settings. */
+const EXIT_SETTINGS = {
+  setupFrom: undefined,
+  settingsOrigin: undefined,
+  settingsProvider: undefined,
+  settingsSection: undefined,
+  showOnboarding: false,
+};
+
+/** A normal navigation away releases the old editor's callbacks. */
+function transition(current: ConsoleView, next: PatchUpdate<ConsoleView>) {
+  const change = typeof next === 'function' ? next(current) : next;
+  if (change.tab === 'settings' && current.tab !== 'settings' && current.showOnboarding)
+    return { ...change, setupFrom: current.tab };
+  if (current.tab !== 'settings' || !change.tab || change.tab === 'settings') return change;
+  return { ...EXIT_SETTINGS, ...change };
+}
+
+/** Keep dashboard links and the transient view state together. */
+function useConsoleView() {
+  const [view, update] = usePatchState<ConsoleView>(INITIAL_VIEW);
+  const patch = useCallback<Patch<ConsoleView>>((next) => update((current) => transition(current, next)), [update]);
+  useDestination(view.tab, patch);
+  return { view, patch };
+}
+
 /** Credential, project, view and the input refs. */
 function useConsoleBase() {
   const live = useLiveness();
   const { apiKey, project, handle } = useProject();
-  const [view, patch] = usePatchState<ConsoleView>(INITIAL_VIEW);
+  const { view, patch } = useConsoleView();
   const filterRef = useRef<HTMLInputElement>(null);
   const urlRef = useRef<HTMLInputElement>(null);
   return { live, apiKey, project, handle, view, patch, filterRef, urlRef };
@@ -91,7 +118,6 @@ function useRestore(openProject: (cred: string, id: string | null) => void, b: B
   useEffect(() => {
     const { credential, id } = savedProject();
     if (credential) openProject(credential, id);
-    patch({ selected: new URLSearchParams(window.location.search).get('browser') });
   }, [openProject, patch]);
 }
 
@@ -127,7 +153,7 @@ function useConsoleEffects(b: Base, d: Data, openProject: (cred: string, id: str
 }
 
 /** Whether a dialog or drawer is open; it handles Escape itself. */
-const hasOverlay = (v: ConsoleView) => !!(v.showStart || v.showHelp || v.showSettings || v.stopIds || v.openPersona);
+const hasOverlay = (v: ConsoleView) => !!(v.showStart || v.showHelp || v.stopIds || v.openPersona);
 
 /** The console's shortcut list, rebuilt when the state its handlers read changes. */
 function useShortcutList({ view, patch, filterRef, urlRef }: Base, requestStop: (ids: string[]) => void) {
@@ -158,6 +184,13 @@ function useActions(b: Base, d: Data, toast: Toast) {
   return { requestStop, refresh, doStop, screenshotOf, showBrowsersFor, onFilter };
 }
 
+/** A project without Assistants always has a visible destination while capabilities refresh. */
+function visibleDestination(current: ConsoleView, data: Data) {
+  const assistantsEnabled = !!(data.fleet?.assistants_enabled ?? data.config?.assistants_enabled);
+  const view = current.tab === 'assistants' && !assistantsEnabled ? { ...current, tab: 'home' as const } : current;
+  return { view, assistantsEnabled };
+}
+
 /**
  * The fleet console's state. A thousand browsers in a table with their
  * health, one of them open on the right, and a keyboard to move between them.
@@ -170,7 +203,7 @@ export function useConsole() {
   const now = useConsoleEffects(base, data, openProject, toast);
   const actions = useActions(base, data, toast);
   const shortcuts = useConsoleShortcuts(base, actions.requestStop);
-  return { ...base, ...data, ...actions, openProject, now, shortcuts };
+  return { ...base, ...data, ...actions, ...visibleDestination(base.view, data), openProject, now, shortcuts };
 }
 
 /** Everything the console page renders from. */

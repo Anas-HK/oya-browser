@@ -7,15 +7,21 @@
 import { ExternalLink } from 'lucide-react';
 import { ATTENTION } from './constants';
 import { replyPlaceholder, statusClass, statusLabel } from './format';
-import type { RunDialogState } from './use-run';
 import type { RunAttention, RunInfo, RunResult } from './types';
+
+/** Text and actions rendered by a paused run in either task surface. */
+interface ReplyForm {
+  /** Current human answer. */ reply: string;
+  /** Edit the answer shown in this field. */ setReply: (value: string) => void;
+  /** Submit it to the waiting run. */ respond: () => void;
+}
 
 /** Props for the attention box. */
 interface AttentionProps {
   /** What the run needs. */
   attention: RunAttention;
   /** The reply box and send. */
-  reply: RunDialogState['reply'];
+  reply: ReplyForm;
 }
 
 /** What the paused run needs, and the reply box. */
@@ -88,7 +94,7 @@ interface StatusProps {
   /** The started run. */
   run: RunInfo;
   /** The reply box and send. */
-  reply: RunDialogState['reply'];
+  reply: ReplyForm;
 }
 
 /** The run's status, attention and outcome. */

@@ -6,6 +6,7 @@
  */
 import { HttpError } from '../../platform/errors.ts';
 import { Status } from '../../platform/http-status.ts';
+import { showcaseTask } from './showcase.ts';
 import { DEMOS, runData, type Demo, type MockLogin } from './cases.ts';
 import { DESKTOP_PROVIDER, MAX_DEMO_RUNS } from './constants.ts';
 
@@ -56,7 +57,13 @@ export interface DemoDeps {
   /** Saves where a site's sign-in code comes from on a profile. */
   saveFactor: (personaId: string, host: string, factor: MockLogin['factor']) => Promise<unknown>;
   /** Starts the prompt as a background run, returning the run's public view. */
-  startRun: (apiKey: string, browserId: string, prompt: string, data: Record<string, unknown>) => Promise<RunView>;
+  startRun: (
+    apiKey: string,
+    browserId: string,
+    prompt: string,
+    data: Record<string, unknown>,
+    showcaseOrigin?: string,
+  ) => Promise<RunView>;
   /** A run's public view under its key, or undefined. */
   getRun: (apiKey: string, runId: string) => Promise<unknown>;
 }
@@ -99,6 +106,15 @@ export class DemoService {
     const run = await this.deps.startRun(browser.apiKey, browserId, demo.prompt, runData(demo));
     this.remember(run.id, { userId, apiKey: browser.apiKey });
     return run;
+  }
+
+  /** Run an allowlisted example on the desktop connected by this project key. */
+  async showcase(key: string, browserId: string, example: string) {
+    const browser = [...this.deps.browsers()].find(([id]) => id === browserId)?.[1];
+    if (browser?.provider !== DESKTOP_PROVIDER || this.deps.digest(browser.apiKey) !== this.deps.digest(key))
+      throw new HttpError(Status.NOT_FOUND, 'Connect Oya Desktop to this project to run a showcase.');
+    const { prompt, data, origin } = showcaseTask(example);
+    return this.deps.startRun(browser.apiKey, browserId, prompt, data, origin);
   }
 
   /** A run this admin started, or 404. */

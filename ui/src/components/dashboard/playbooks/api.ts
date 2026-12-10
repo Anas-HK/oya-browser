@@ -91,15 +91,25 @@ export interface RunRequest {
 }
 
 /** Replays a playbook on a browser. */
-export const startRun = (key: string, browserId: string, body: RunRequest) =>
-  api<RunInfo>(`/browsers/${seg(browserId)}/runs`, { key, method: 'POST', body });
+export const startRun = (
+  key: string,
+  browserId: string,
+  body: RunRequest | { /** Task supplied by the project user. */ prompt: string },
+  signal?: AbortSignal,
+) => api<RunInfo>(`/browsers/${seg(browserId)}/runs`, { key, method: 'POST', body, signal });
 
 /** A run's current state. */
-export const getRun = (key: string, runId: string) => api<RunInfo>(`/runs/${seg(runId)}`, { key });
+export const getRun = (key: string, runId: string, signal?: AbortSignal) =>
+  api<RunInfo>(`/runs/${seg(runId)}`, { key, signal });
 
 /** Answers a run that stopped for a person. */
-export const respondToRun = (key: string, runId: string, response: string) =>
-  api(`/runs/${seg(runId)}/respond`, { key, method: 'POST', body: { response } });
+export const respondToRun = (
+  key: string,
+  runId: string,
+  response: string,
+  attentionId?: string,
+  signal?: AbortSignal,
+) => api(`/runs/${seg(runId)}/respond`, { key, method: 'POST', body: { response, attentionId }, signal });
 
 /** Starts a browser on a profile. */
 export const startBrowser = (key: string, persona: string) =>
@@ -108,3 +118,7 @@ export const startBrowser = (key: string, persona: string) =>
 /** A playbook's newest finished runs, newest first. */
 export const getPlaybookRuns = (key: string, name: string) =>
   api<{ /** The runs. */ runs: PlaybookRunRecord[] }>(`/playbooks/${seg(name)}/runs`, { key });
+
+/** Launch the named public example on a project desktop in a visible tab. */
+export const startShowcase = (key: string, browser: string, example: string, signal: AbortSignal) =>
+  api<RunInfo>(`/browsers/${seg(browser)}/showcase/${seg(example)}/runs`, { key, method: 'POST', signal });

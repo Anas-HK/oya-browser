@@ -1,10 +1,9 @@
 /**
  * The toolbar's right-hand actions: stop, code, pair a desktop, start a browser.
  */
-import { Code2, MonitorSmartphone, Square } from 'lucide-react';
-import Kbd from '@/components/ui/kbd';
+import { Code2, Square } from 'lucide-react';
 import type { BrowserRow } from '../types';
-import { useDesktopPairing } from './use-desktop-pairing';
+import DesktopButton from './desktop-button';
 
 /** What the actions act on and call. */
 export interface ToolbarActionsProps {
@@ -23,10 +22,9 @@ export interface ToolbarActionsProps {
 }
 
 /** Stop checked (or all), Code, Connect desktop browser, Start browser. */
-export default function ToolbarActions({ rows, checked, onStop, onStart, onCode, apiKey }: ToolbarActionsProps) {
-  const { pairing, connectDesktop } = useDesktopPairing(apiKey);
+export default function ToolbarActions({ rows, checked, onStop, onCode, apiKey }: ToolbarActionsProps) {
   return (
-    <div className="ml-auto flex shrink-0 flex-wrap items-center gap-2">
+    <div className="flex min-w-0 flex-wrap items-center gap-2">
       {checked.size > 0 && (
         <button className="btn-danger h-9" onClick={() => onStop([...checked])}>
           <Square className="h-3 w-3" /> Stop {checked.size}
@@ -40,17 +38,7 @@ export default function ToolbarActions({ rows, checked, onStop, onStart, onCode,
       <button className="btn-ghost h-9" onClick={onCode} title="Code that starts browsers here">
         <Code2 className="h-3.5 w-3.5" /> Code
       </button>
-      <button
-        className="btn-ghost h-9"
-        onClick={connectDesktop}
-        disabled={pairing}
-        title="Pair the browser on this machine, so cloud browsers inherit its logins"
-      >
-        <MonitorSmartphone className="h-3.5 w-3.5" /> Connect desktop browser
-      </button>
-      <button className="btn-primary h-9" onClick={onStart}>
-        Start browser <Kbd>N</Kbd>
-      </button>
+      {rows.length > 0 && <DesktopButton apiKey={apiKey} />}
     </div>
   );
 }

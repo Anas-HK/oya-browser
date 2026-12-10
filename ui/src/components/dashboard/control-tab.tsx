@@ -4,6 +4,8 @@
  */
 'use client';
 
+import PageHeading from './page-heading';
+import { RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 import ControlBanner from './control/control-banner';
 import ControlView from './control/control-view';
@@ -19,10 +21,15 @@ export default function ControlTab({ apiKey }: { /** The connected API key. */ a
   const [player, setPlayer] = useState<string | null>(null);
   const ctl = useControl(apiKey);
   return (
-    <div className="control-workspace flex min-w-0 flex-col h-full overflow-hidden">
-      <ViewTabs view={view} onView={setView} onRefresh={() => void ctl.refresh()} />
+    <div className="project-frame">
+      <PageHeading title="Project activity">
+        <button className="btn-ghost" onClick={() => void ctl.refresh()}>
+          <RefreshCw size={16} /> Refresh
+        </button>
+      </PageHeading>
+      <ViewTabs view={view} onView={setView} />
       <ControlBanner error={ctl.actionError || ctl.error} notice={ctl.notice} />
-      <div className="control-content min-w-0 flex-1 overflow-y-auto p-4 lg:p-8">
+      <div className="min-w-0" id="activity-panel" role="tabpanel" aria-labelledby={'activity-tab-' + view}>
         <ViewHeading view={view} />
         <ControlView view={view} ctl={ctl} onPlay={setPlayer} />
       </div>

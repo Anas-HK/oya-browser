@@ -45,15 +45,15 @@ function setup(over: Partial<ComponentProps<typeof FleetTable>> = {}) {
 }
 
 describe('FleetTable', () => {
-  it('hides each minor column on phones in its heading and its cells alike', () => {
+  it('identifies every session by browser, health, current page and provider', () => {
     setup();
-    const [head, first] = screen.getAllByRole('row');
-    const hidden = (r: HTMLElement, cls: string) =>
-      [...r.children].filter((cell) => cell.classList.contains(cls)).length;
-    expect(hidden(head, 'max-md:hidden')).toBe(4);
-    expect(hidden(first, 'max-md:hidden')).toBe(4);
-    expect(hidden(head, 'max-sm:hidden')).toBe(1);
-    expect(hidden(first, 'max-sm:hidden')).toBe(1);
+    expect(
+      screen
+        .getAllByRole('columnheader')
+        .map((cell) => cell.textContent)
+        .filter(Boolean),
+    ).toEqual(['Browser', 'Health', 'Current page', 'Provider']);
+    expect(screen.getByText('healthy')).toBeTruthy();
   });
 
   it('lists browsers needing attention first', () => {
@@ -93,7 +93,7 @@ describe('FleetTable', () => {
 
   it('invites the first browser when none are running', async () => {
     const p = setup({ rows: [] });
-    await userEvent.click(screen.getByRole('button', { name: 'Start a browser' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Start browser' }));
     expect(p.onStart).toHaveBeenCalled();
   });
 
@@ -114,7 +114,7 @@ describe('FleetTable', () => {
     vi.mocked(desktopSignInUrl).mockRejectedValueOnce(new Error('no pairing'));
     setup();
     await userEvent.click(screen.getByRole('button', { name: /Connect desktop browser/ }));
-    expect(toast).toHaveBeenCalledWith('no pairing', 'error');
+    expect(toast).toHaveBeenCalledWith('Try connecting again. no pairing', 'error');
   });
 
   it('closes the blank stream tab when the token cannot be minted', async () => {

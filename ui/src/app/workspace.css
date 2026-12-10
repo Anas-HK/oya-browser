@@ -66,3 +66,408 @@
     padding-bottom: env(safe-area-inset-bottom);
   }
 }
+
+/* Project pages share Home's measure, including when the inspector narrows the fleet. */
+.project-scroll {
+  height: 100%;
+  min-width: 0;
+  overflow: auto;
+  container-type: inline-size;
+}
+.project-frame {
+  width: 100%;
+  padding: 2rem 2.5rem;
+  min-width: 0;
+}
+.project-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+.project-heading h1 {
+  font-size: 2rem;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  overflow-wrap: anywhere;
+}
+.project-heading h1 span {
+  display: inline-block;
+  vertical-align: middle;
+  margin-inline-start: 0.65rem;
+  padding: 0.15rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font: 500 0.875rem/1.4 var(--font-mono);
+  color: var(--muted);
+}
+.project-heading p {
+  margin-top: 0.55rem;
+  max-width: 64ch;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: var(--muted);
+}
+.project-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.project-frame :is(.btn-primary, .btn-ghost, .btn-danger),
+.project-editor :is(.btn-primary, .btn-ghost) {
+  border-radius: 8px;
+}
+.project-frame .data-scroll {
+  border-radius: 10px;
+  max-height: 72dvh;
+  margin-inline: 0;
+  scrollbar-gutter: auto;
+}
+.project-frame .data-table th {
+  text-transform: none;
+  font-size: 0.8125rem;
+  letter-spacing: 0;
+  font-weight: 600;
+}
+.project-frame .data-table td {
+  font-size: 0.875rem;
+}
+.project-frame .data-table[aria-label='Playbooks'] {
+  min-width: 52rem;
+}
+.project-metrics {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+}
+.project-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 1px;
+  border: 1px solid var(--border);
+  background: var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.project-stats > div {
+  border: 0;
+  border-radius: 0;
+  background: var(--card);
+}
+
+.work-card {
+  min-width: 0;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: clamp(1rem, 2vw, 1.75rem);
+}
+.work-card h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+.work-card p {
+  color: var(--muted);
+  line-height: 1.55;
+  font-size: 0.9rem;
+}
+.work-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(16rem, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+.work-card video {
+  aspect-ratio: 16/9;
+  width: 100%;
+  background: var(--sunken);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+}
+@container (max-width:52rem) {
+  .work-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 767px) {
+  .project-frame {
+    padding: 1.5rem 1rem;
+  }
+  .project-heading {
+    margin-bottom: 1.25rem;
+  }
+  .project-actions {
+    width: 100%;
+  }
+  .project-frame .data-scroll {
+    max-height: 70dvh;
+  }
+}
+
+/* Assistant selection stays in place while the conversation or definition changes. */
+.assistant-workspace {
+  display: grid;
+  grid-template-columns: 13rem minmax(0, 1fr);
+  gap: clamp(1.25rem, 3vw, 3rem);
+}
+.assistant-picker {
+  min-width: 0;
+  border-inline-end: 1px solid var(--border);
+}
+.assistant-roster {
+  display: grid;
+  gap: 0.25rem;
+  padding-inline-end: 1rem;
+}
+.assistant-select {
+  display: none;
+}
+.assistant-conversation,
+.assistant-options {
+  display: grid;
+  gap: 1rem;
+}
+.assistant-conversation {
+  max-width: 48rem;
+}
+.assistant-editor {
+  max-width: 36rem;
+  padding-block: 0.5rem;
+}
+.assistant-fold {
+  border-block: 1px solid var(--border);
+}
+.assistant-fold > summary {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding-block: 0.875rem;
+}
+.assistant-options {
+  padding: 0.5rem 0 1.25rem;
+}
+@container (max-width: 48rem) {
+  .assistant-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .assistant-picker {
+    border-inline: 0;
+  }
+  .assistant-roster {
+    display: none;
+  }
+  .assistant-select {
+    display: grid;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+  .assistant-select select {
+    min-height: 44px;
+    width: 100%;
+    min-width: 0;
+    font: inherit;
+  }
+}
+
+/* Keep every Settings section and its form within the available project width. */
+.settings-rerun {
+  min-height: 44px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.settings-rerun:hover {
+  color: var(--foreground);
+  text-decoration: underline;
+}
+.settings-rerun:disabled {
+  opacity: 0.5;
+}
+.peer-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 clamp(0.75rem, 1.8vw, 1.5rem);
+  border-bottom: 1px solid var(--border);
+}
+.peer-tabs button {
+  flex: none;
+  min-height: 48px;
+  padding-inline: 0.125rem;
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+.peer-tabs button:hover,
+.peer-tabs [aria-selected='true'] {
+  color: var(--foreground);
+}
+.peer-tabs [aria-selected='true'] {
+  border-bottom-color: currentColor;
+  font-weight: 600;
+}
+.peer-tabs button:focus-visible {
+  outline-offset: -3px;
+}
+.settings-fields {
+  width: 100%;
+  margin-top: 1.5rem;
+}
+.settings-notice {
+  border-inline-start: 2px solid var(--primary);
+  padding: 0.5rem 1rem;
+  margin-bottom: 1.5rem;
+  font-size: 0.875rem;
+}
+.settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding-block: 1rem;
+  margin-top: 1.5rem;
+  border-top: 1px solid var(--border);
+}
+.settings-actions button {
+  min-height: 44px;
+}
+
+.fleet-page .fleet-summary {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+  border-top: 1px solid var(--border);
+  padding-block: 0.5rem;
+}
+.fleet-summary details {
+  flex: 1;
+}
+.fleet-summary summary {
+  cursor: pointer;
+  width: fit-content;
+  padding-block: 0.7rem;
+  font-size: 0.875rem;
+  font-weight: 550;
+}
+.fleet-summary > div {
+  min-height: 44px;
+  align-self: flex-start;
+}
+.fleet-filter-options {
+  display: grid;
+  gap: 0.6rem;
+  padding-bottom: 1rem;
+}
+.fleet-empty {
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  text-align: center;
+  padding: clamp(2.5rem, 7vw, 5rem) 1rem;
+}
+.fleet-empty h2 {
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+.fleet-empty p {
+  color: var(--muted);
+  max-width: 38ch;
+  font-size: 0.9rem;
+}
+.fleet-empty button {
+  margin-top: 0.5rem;
+}
+.fleet-page .fleet-data {
+  min-width: 0;
+}
+.fleet-health {
+  text-transform: capitalize;
+}
+.fleet-page .btn-icon {
+  min-width: 44px;
+  min-height: 44px;
+}
+.fleet-page .fleet-data th:last-child {
+  width: 7rem;
+}
+@container (max-width: 48rem) {
+  .fleet-data,
+  .fleet-data thead,
+  .fleet-data tbody {
+    display: block;
+  }
+  .fleet-data thead tr {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .fleet-data thead th {
+    width: auto;
+  }
+  .fleet-data thead th:last-child {
+    display: none;
+  }
+  .fleet-data tbody tr {
+    display: grid;
+    height: auto;
+    padding: 0.75rem;
+    gap: 0.15rem 0.5rem;
+    align-items: center;
+    grid-template-columns: 1.25rem minmax(0, 1fr) auto;
+    grid-template-areas: 'check name actions' '. url url' '. health provider';
+  }
+  .fleet-data tbody td {
+    padding: 0.15rem 0;
+    min-width: 0;
+  }
+  .fleet-data tbody td:first-child {
+    grid-area: check;
+  }
+  .fleet-data tbody td:nth-child(2) {
+    grid-area: name;
+  }
+  .fleet-data tbody td:last-child {
+    grid-area: actions;
+  }
+  .fleet-data .fleet-health {
+    grid-area: health;
+  }
+  .fleet-data .fleet-provider {
+    grid-area: provider;
+    justify-self: end;
+  }
+  .fleet-data .fleet-url {
+    grid-area: url;
+  }
+}
+
+@container (min-width: 48rem) and (max-width: 64rem) {
+  .project-frame {
+    padding-inline: 1.5rem;
+  }
+}
+@container (max-width: 48rem) {
+  .project-frame {
+    padding: 1.5rem 1rem;
+  }
+  .fleet-page .project-actions {
+    width: auto;
+  }
+}
+.sdk-code .peer-tabs {
+  padding-inline: 0.8rem;
+}
+@container (max-width: 27rem) {
+  .sdk-code .peer-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

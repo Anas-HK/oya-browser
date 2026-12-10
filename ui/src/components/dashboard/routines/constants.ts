@@ -23,11 +23,11 @@ export const SECONDS_PER_MINUTE = 60;
 
 /** The words the tab shows. */
 export const ROUTINES_TEXT = {
-  title: 'Routines',
-  empty: 'No routines yet',
-  hint: 'Run a prompt or a saved playbook every hour, or every day at a set time. Routines belong to this project.',
+  title: 'Scheduled tasks',
+  empty: 'No scheduled tasks yet',
+  hint: 'Schedule a prompt or saved playbook to run on a desktop or cloud browser.',
   loadError: (why: string) => `Could not reach this project’s routines: ${why}`,
-  create: 'New routine',
+  create: 'New task',
   off: 'Off',
   dueNow: 'Due now',
   runningCloud: 'Running in the cloud',

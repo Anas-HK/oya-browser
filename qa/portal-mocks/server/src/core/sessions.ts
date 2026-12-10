@@ -4,12 +4,15 @@ import type { Portal, Request, Response, Session } from '../types/index.ts';
 import { SESSION_MIN } from './config.ts';
 import { MAX_SESSIONS, SESSION_TOKEN_BYTES } from './constants.ts';
 import { cookies } from './http.ts';
+import { trainingSession } from './training.ts';
 import { sessions } from './state.ts';
 
 /** Convert configured minutes to expiry timestamps. */
 const MINUTE_MS = 60000;
 /** The session a request carries for this portal, extended on use; null when none or expired. */
 export function sessionOf(req: Request, portal: Portal) {
+  const trial = trainingSession();
+  if (trial) return trial.portal === portal ? trial : null;
   const sid = cookies(req)[`mock_${portal}`];
   const s = sid && sessions.get(sid);
   if (!s || s.portal !== portal) return null;

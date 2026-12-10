@@ -1,82 +1,104 @@
-/**
- * One settings editing session: the dialog, its section tabs, and the open
- * panel. State and saving live in useSettingsEditor.
- */
+/** Project settings use the same dashboard shell as browsers, assistants and workflows. */
 'use client';
-
 import { useState } from 'react';
-import Dialog from '@/components/ui/dialog';
-import type { Section } from './constants';
+import PageHeading from '../page-heading';
+import { SECTIONS, type Section } from './constants';
 import EditorFooter from './editor-footer';
 import { ErrorNote, Loading } from './heading';
 import { PANELS } from './panels';
 import SectionTabs from './section-tabs';
-import { useSettingsEditor } from './use-settings-editor';
+import { useSettingsEditor, type SettingsEditorState } from './use-settings-editor';
 
-/** What the dashboard passes the settings dialog. */
+/** Settings entry context stays scoped to the current project. */
 export interface SettingsProps {
-  /** Whether the dialog is showing. */
-  open: boolean;
-  /** Closes it. */
-  onClose: () => void;
-  /** The key whose settings are edited. */
-  apiKey: string;
-  /** The open project, whose API key the API keys section shows. */
-  projectId?: string | null;
-  /** Restarts onboarding; offers a "Run setup again" link when given. */
-  onRerunSetup?: () => void;
-  /** The section to open on. */
-  initialSection?: Section;
-  /** Provider previewed by the assistant builder before opening settings. */
-  initialProvider?: string;
+  /** Credential in effect. */ apiKey: string;
+  /** Project whose API key may be revealed. */ projectId?: string | null;
+  /** Refresh the shell after a confirmed write. */ onSaved: () => void;
+  /** Return to project setup. */ onRerunSetup?: () => void;
+  /** The requested section. */ initialSection?: Section;
+  /** Provider previewed by the assistant builder. */ initialProvider?: string;
+  /** Where the user was when opening settings for a specific task. */ back?: {
+    /** Visible destination. */ label: string;
+    /** Resume task. */ go: () => void;
+  };
 }
 
-const PROVIDER_NOTICE =
-  'Project-wide settings. Switching providers changes the default for other assistants and may require updating their pinned models.';
-/** The dialog for one session. */
-export default function SettingsEditor(props: SettingsProps) {
-  const { onClose, apiKey, projectId, onRerunSetup, initialSection, initialProvider } = props;
-  const [section, setSection] = useState<Section>(initialSection || 'model');
-  const editor = useSettingsEditor(apiKey, onClose, initialProvider);
-  const { config, error, saving } = editor;
-  const rerun = onRerunSetup && (() => (editor.close(), onRerunSetup()));
-  return (
-    <Dialog
-      open
-      onClose={editor.close}
-      title="Settings"
-      description={initialProvider ? PROVIDER_NOTICE : 'Your defaults. Every browser, ready to work.'}
-      size="lg"
-      footer={<EditorFooter editor={editor} />}
+/** Keep independent integration drafts while switching sections. Secret key reveals close on navigation. */
+function panels(section: Section, visited: Section[], editor: SettingsEditorState, props: SettingsProps) {
+  if (!editor.config) return null;
+  const args = { editor, config: editor.config, apiKey: props.apiKey, projectId: props.projectId ?? null };
+  return SECTIONS.filter(
+    ({ id }) => id === section || (['alerts', 'webhooks'].includes(id) && visited.includes(id)),
+  ).map(({ id }) => (
+    <fieldset
+      key={id}
+      hidden={id !== section}
+      disabled={editor.saving}
+      role="tabpanel"
+      id={'settings-panel-' + id}
+      aria-labelledby={'settings-tab-' + id}
+      className="min-w-0"
     >
-      <div className="-mx-5 -my-4 grid min-h-[390px] min-w-0 md:grid-cols-[156px_minmax(0,1fr)]">
-        <SectionTabs section={section} onSelect={setSection} onRerun={rerun} saving={saving} />
-        <div className="min-w-0 px-5 py-6 sm:px-7">
-          {error && (
-            <ErrorNote>
-              {error}
-              {!config && (
-                <button className="ml-3 underline" onClick={editor.retry}>
-                  Retry
-                </button>
-              )}
-            </ErrorNote>
-          )}
-          {!config ? (
-            <Loading>Loading your preferences…</Loading>
-          ) : (
-            <fieldset
-              disabled={saving}
-              role="tabpanel"
-              id={`settings-panel-${section}`}
-              aria-labelledby={`settings-tab-${section}`}
-              className="min-w-0"
-            >
-              {PANELS[section]({ editor, config, apiKey, projectId: projectId ?? null })}
-            </fieldset>
-          )}
-        </div>
+      {PANELS[id](args)}
+    </fieldset>
+  ));
+}
+
+/** Use an inline alert with a retry for the first load and preserve a failed save's fields. */
+function Failure({ editor }: { /** Project editor. */ editor: SettingsEditorState }) {
+  return (
+    editor.error && (
+      <ErrorNote>
+        {editor.error}
+        {!editor.config && (
+          <button className="ml-3 underline" onClick={editor.retry}>
+            Retry
+          </button>
+        )}
+      </ErrorNote>
+    )
+  );
+}
+
+/** Native page navigation surrounds the same provider, integration and credential controls. */
+export default function SettingsEditor(props: SettingsProps) {
+  const [section, setSection] = useState<Section>(props.initialSection || 'model');
+  const [visited, visit] = useState<Section[]>([section]);
+  const select = (id: Section) => {
+    setSection(id);
+    visit((prev) => (prev.includes(id) ? prev : [...prev, id]));
+  };
+  const editor = useSettingsEditor(props.apiKey, props.onSaved, props.initialProvider);
+  return (
+    <section className="project-frame settings-page" aria-label="Project settings">
+      <PageHeading title="Settings">
+        {props.back && (
+          <button className="btn-ghost" onClick={props.back.go}>
+            {props.back.label}
+          </button>
+        )}
+        {props.onRerunSetup && (
+          <button type="button" className="settings-rerun" disabled={editor.saving} onClick={props.onRerunSetup}>
+            Run setup again
+          </button>
+        )}
+      </PageHeading>
+      <SectionTabs section={section} onSelect={select} />
+      <div className="settings-fields">
+        {props.initialProvider && section === 'model' && (
+          <p className="settings-notice">
+            Changing providers updates the project default. Assistants with pinned models may also need an update.
+          </p>
+        )}
+        {!editor.config && (editor.error ? <Failure editor={editor} /> : <Loading>Loading settings…</Loading>)}
+        {panels(section, visited, editor, props)}
+        {editor.config && <Failure editor={editor} />}
+        {editor.form.dirty && (
+          <footer className="settings-actions">
+            <EditorFooter editor={editor} />
+          </footer>
+        )}
       </div>
-    </Dialog>
+    </section>
   );
 }

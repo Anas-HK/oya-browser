@@ -4,6 +4,7 @@
  */
 'use client';
 
+import { DataRegion } from '../data-region';
 import { CalendarClock } from 'lucide-react';
 import { Fragment, useState } from 'react';
 import RoutineRow from './routine-row';
@@ -30,7 +31,7 @@ function TableHead() {
   return (
     <thead className="sticky top-0 z-10 bg-bg-elevated">
       <tr className="border-b border-border text-left text-[11px] font-medium uppercase tracking-[0.1em] text-text-muted">
-        <th className="w-[22%] px-4 py-3">Routine</th>
+        <th className="w-[22%] px-4 py-3">Task</th>
         <th className={`w-[130px] ${th}`}>Schedule</th>
         <th className={`w-[80px] ${th}`}>Where</th>
         <th className={`w-[60px] ${th}`}>On</th>
@@ -60,7 +61,7 @@ export default function RoutineTable({ routines, now, actions, onEdit }: Props) 
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const list = routines || [];
   return (
-    <div className="data-scroll mx-4 mb-4 min-h-0 flex-initial overflow-auto rounded-xl border border-border bg-bg-card/25 lg:mx-6 lg:mb-6">
+    <DataRegion label="Scheduled tasks table">
       <table className="data-table routine-data w-full table-fixed border-collapse text-[13px]" aria-label="Routines">
         <TableHead />
         <tbody>
@@ -86,6 +87,6 @@ export default function RoutineTable({ routines, now, actions, onEdit }: Props) 
         </tbody>
       </table>
       {routines && list.length === 0 && <EmptyRoutines />}
-    </div>
+    </DataRegion>
   );
 }

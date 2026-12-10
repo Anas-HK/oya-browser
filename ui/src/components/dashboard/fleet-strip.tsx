@@ -41,20 +41,24 @@ export default function FleetStrip({ fleet, rate, filter, onFilter }: Props) {
   const b = fleet?.browsers;
   const { providers, topPersonas, restPersonas } = useStripCounts(b);
   return (
-    <div className="border-b border-border bg-bg-card/40">
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-2.5 lg:px-6">
-        <div className="flex items-baseline gap-2">
-          <span className="font-display text-2xl font-bold num text-text">{b?.total ?? '—'}</span>
-          <span className="text-[12px] uppercase tracking-[0.12em] text-text-muted">browsers</span>
+    <div className="fleet-summary">
+      <details>
+        <summary>
+          Filters
+          {[filter.health, filter.provider, filter.persona]
+            .filter(Boolean)
+            .map((v) => ' · ' + v)
+            .join('')}
+        </summary>
+        <div className="fleet-filter-options">
+          <HealthChips b={b} filter={filter} onFilter={onFilter} />
+          {providers.length > 0 && <ProviderChips entries={providers} filter={filter} onFilter={onFilter} />}
+          {topPersonas.length > 0 && (
+            <PersonaChips entries={topPersonas} rest={restPersonas} filter={filter} onFilter={onFilter} />
+          )}
         </div>
-        <HealthChips b={b} filter={filter} onFilter={onFilter} />
-        <Throughput rate={rate} b={b} />
-        <div className="ml-auto" />
-        {providers.length > 0 && <ProviderChips entries={providers} filter={filter} onFilter={onFilter} />}
-        {topPersonas.length > 0 && (
-          <PersonaChips entries={topPersonas} rest={restPersonas} filter={filter} onFilter={onFilter} />
-        )}
-      </div>
+      </details>
+      <Throughput rate={rate} b={b} />
     </div>
   );
 }

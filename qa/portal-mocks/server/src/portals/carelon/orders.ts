@@ -1,5 +1,6 @@
 /** Carelon order entry: new order, clinical questions, documents and submission. */
-import { bodyOf, esc, html, pick, redirect, submitted } from '../../core/index.ts';
+import { MAX_UPLOAD_BYTES } from '../../core/constants.ts';
+import { boundedBody, bodyOf, esc, html, pick, redirect, caseRecords, saveCase } from '../../core/index.ts';
 import { CPTS, PAYERS } from '../../fixtures/index.ts';
 import type { Attachment, Request, Response } from '../../types/index.ts';
 import { findMembers, normDate } from '../../views/index.ts';
@@ -93,8 +94,7 @@ export async function questionsPost(req: Request, res: Response) {
 export async function documentsPost(req: Request, res: Response) {
   const s = signedIn(req, res);
   if (!s?.data.order) return;
-  let raw = '';
-  for await (const chunk of req) raw += (chunk as Buffer).toString('latin1');
+  const raw = (await boundedBody(req, MAX_UPLOAD_BYTES)).toString('latin1');
   s.data.order.attachment = uploadedFile(raw);
   s.data.order.docsDone = true;
   redirect(res, '/Order/Questions');
@@ -107,10 +107,10 @@ export function submitOrder(req: Request, res: Response) {
   const o = s.data.order;
   const meets =
     o.answers?.duration === 'More than 12 weeks' && o.answers.conservative === 'Yes' && o.answers.surgical === 'Yes';
-  const ref = `CMB-${REFERENCE_BASE + submitted.length}`;
+  const ref = `CMB-${REFERENCE_BASE + caseRecords().length}`;
   const date = normDate(o.serviceDate);
   const status = meets ? 'Approved' : 'Pended - Clinical Review';
-  submitted.push({
+  saveCase({
     ref,
     portal: PORTAL,
     member: o.member,

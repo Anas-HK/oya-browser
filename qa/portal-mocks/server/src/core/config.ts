@@ -54,3 +54,6 @@ export const HOSTS = Object.fromEntries(
 
 /** A portal's origin without a trailing slash, for links and hand-offs. */
 export const origin = (portal: Portal) => ORIGINS[portal].replace(/\/$/, '');
+
+/** Enable only behind an ingress that overwrites X-Real-IP and owns the service's incoming traffic. */
+export const TRUST_INGRESS_IP = process.env.MOCK_TRUST_INGRESS_IP === '1';

@@ -116,9 +116,7 @@ export default function BrowsersSection({ config, form, pairing, openDesktop }: 
   const provider = config.providers.find((p) => p.id === form.value('browser_provider'));
   return (
     <>
-      <SectionHeading eyebrow="Execution" title="A home for your browsers.">
-        Choose where new browser sessions run.
-      </SectionHeading>
+      <SectionHeading title="Browser provider">Choose where new browser sessions run.</SectionHeading>
       <div className="space-y-5">
         <ProviderRow config={config} form={form} provider={provider} />
         <CredentialRows form={form} provider={provider} />

@@ -8,9 +8,7 @@ const MOVES: Record<string, (index: number, count: number) => number> = {
   Home: () => 0,
   End: (_index, count) => count - 1,
   ArrowRight: (index, count) => (index + 1) % count,
-  ArrowDown: (index, count) => (index + 1) % count,
   ArrowLeft: (index, count) => (index + count - 1) % count,
-  ArrowUp: (index, count) => (index + count - 1) % count,
 };
 
 /** The tab `key` moves to from `index`, or null when the key is not a navigation key. */

@@ -116,7 +116,7 @@ describe('handleSlackReturn', () => {
     const patch = vi.fn();
     const toast = vi.fn();
     handleSlackReturn(patch, toast);
-    expect(patch).toHaveBeenCalledWith({ settingsSection: 'alerts', showSettings: true });
+    expect(patch).toHaveBeenCalledWith({ settingsSection: 'alerts', tab: 'settings' });
     expect(toast).toHaveBeenCalledWith('Slack connected, choose a channel', 'success');
     expect(window.location.search).toBe('');
   });

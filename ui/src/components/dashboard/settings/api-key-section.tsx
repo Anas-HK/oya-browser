@@ -11,13 +11,13 @@ import { SectionHeading } from './heading';
 export default function ApiKeySection({ projectId }: { /** The open project. */ projectId: string | null }) {
   return (
     <>
-      <SectionHeading eyebrow="API key" title="Connect your code.">
+      <SectionHeading title="Project API key">
         This project&apos;s key signs in the SDK, the CLI and MCP clients. Keep it private: it can start browsers and
         read everything in this project.
       </SectionHeading>
       <ProjectKey projectId={projectId} />
       <p className="mt-4 text-xs text-text-muted">
-        Other projects&apos; keys are in the project menu at the top of the page, under each project&apos;s ⋯ button.
+        Other projects&apos; keys are in the project menu, under each project&apos;s ⋯ button.
       </p>
     </>
   );

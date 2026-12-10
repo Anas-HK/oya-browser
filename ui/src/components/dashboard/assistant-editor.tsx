@@ -75,9 +75,31 @@ function EditorSkills({ apiKey, list, row }: EditorProps) {
     />
   );
 }
+/** Keep optional controls mounted so collapsed fields are included in FormData. */
+function Advanced(props: EditorProps & { /** Prevent changes during save. */ busy: boolean }) {
+  const { apiKey, list, row, busy } = props;
+  return (
+    <details className="assistant-fold">
+      <summary>Advanced settings</summary>
+      <div className="assistant-options">
+        <ModelField
+          assistantName={row?.name}
+          apiKey={apiKey}
+          catalog={list.catalog}
+          refresh={list.retry}
+          pin={row?.model}
+          disabled={busy}
+        />
+        <BrowserProfileField profiles={list.profiles} saved={row?.browserProfileId} />
+        <EditorSkills {...props} />
+        <CapabilityFields apiKey={apiKey} row={row} configured={list.configured} />
+      </div>
+    </details>
+  );
+}
 /** Direct labels and a single save action work for keyboard, touch and desktop. */
 export default function AssistantEditor(props: EditorProps) {
-  const { apiKey, row, first, list, cancel } = props;
+  const { row, first, list, cancel } = props;
   const { error, busy, submit } = useDefinitionSave(props);
   const title = editorTitle(props);
   return (
@@ -105,10 +127,7 @@ export default function AssistantEditor(props: EditorProps) {
             placeholder="How should your assistant help people?"
           />
         </label>
-        <ModelField apiKey={apiKey} catalog={list.catalog} refresh={list.retry} pin={row?.model} disabled={busy} />
-        <BrowserProfileField profiles={list.profiles} saved={row?.browserProfileId} />
-        <EditorSkills {...props} />
-        <CapabilityFields apiKey={apiKey} row={row} configured={list.configured} />
+        <Advanced {...props} busy={busy} />
         {error && <p role="alert">{error}</p>}
         <div className="flex gap-3 border-t border-border pt-4">
           <button className="btn-primary h-11" disabled={!!list.error}>
@@ -127,4 +146,4 @@ export default function AssistantEditor(props: EditorProps) {
 
 const editorTitle = ({ row, first }: EditorProps) =>
   row ? 'Edit assistant' : first ? 'Create your first assistant' : 'New assistant';
-const editorClass = 'max-w-xl rounded-2xl border border-border bg-bg-card p-5 sm:p-7';
+const editorClass = 'assistant-editor';

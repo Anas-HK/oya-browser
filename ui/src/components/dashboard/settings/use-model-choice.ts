@@ -18,7 +18,7 @@ function chosen(config: KeyConfig | null, form: SettingsForm) {
 }
 
 /** Choosing another provider resets the model to its default and leaves custom-id mode. */
-function chooseProvider(next: string, current: string, form: SettingsForm, setCustom: (on: boolean) => void) {
+function applyProvider(next: string, current: string, form: SettingsForm, setCustom: (on: boolean) => void) {
   if (current === next) return;
   setCustom(false);
   form.setDraft((draft) => switchProvider(form.config, draft, next));
@@ -36,9 +36,10 @@ export function useModelChoice(config: KeyConfig | null, form: SettingsForm) {
   const state = chosen(config, form);
   const models = presetModels(config, state.provider);
   const custom = customModel || !models.some((m) => m.id === state.model);
-  const onProvider = (next: string) => chooseProvider(next, state.provider, form, setCustomModel);
-  const onModel = (next: string) => pickModel(next, form, setCustomModel);
-  return { ...state, models, custom, chooseProvider: onProvider, pickModel: onModel };
+  const chooseProvider = (next: string) => applyProvider(next, state.provider, form, setCustomModel);
+  const pick = (next: string) => pickModel(next, form, setCustomModel);
+  const reset = () => setCustomModel(false);
+  return { ...state, models, custom, reset, chooseProvider, pickModel: pick };
 }
 
 /** The model section's state and controls. */

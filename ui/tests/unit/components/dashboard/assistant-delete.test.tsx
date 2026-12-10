@@ -15,6 +15,7 @@ afterEach(() => {
 });
 function workspace(items = rows, readOnly = false, erase = async () => null) {
   vi.mocked(api).mockImplementation(async (path, options) => {
+    if (path.startsWith('/assistants/connections/catalog')) return { apps: [], nextCursor: null };
     if (options.method === 'DELETE') return erase();
     if (path === '/assistants') return { assistants: items, readOnly };
     return { state: 'disconnected', qr: null };
@@ -89,6 +90,7 @@ it('ignores an older overview after deletion during a credential refresh', async
   let finishOld!: () => void;
   let fetching = 0;
   vi.mocked(api).mockImplementation(async (path, options) => {
+    if (path.startsWith('/assistants/connections/catalog')) return { apps: [], nextCursor: null };
     if (options.method === 'DELETE') {
       items.pop();
       return null;

@@ -4,18 +4,17 @@
 'use client';
 
 import { useState } from 'react';
-import { Check } from 'lucide-react';
-import { consoleCredential } from '@/lib/api';
+import { useProjectSignal } from './use-project-signal';
 import { errorMessage } from '@/lib/api-client';
 import { llmCatalog, startChatgptSignIn, type KeyConfig } from '../config';
 import { CUSTOM_MODEL, SAVED_PLACEHOLDER } from './constants';
 import { Row, Secret, Select } from './fields';
-import { SectionHeading } from './heading';
 import type { SettingsForm } from './use-draft';
 import type { ModelChoice } from './use-model-choice';
 
 /** What the model panel edits. */
 interface Props {
+  /** Project credential used for account sign-in. */ apiKey: string;
   /** The saved settings. */
   config: KeyConfig;
   /** The draft. */
@@ -24,36 +23,29 @@ interface Props {
   choice: ModelChoice;
 }
 
-/** One button per provider the server offers; the chosen one is ticked. */
-function ProviderPicker({ config, choice }: Omit<Props, 'form'>) {
+/** Keep the saved provider visible even if the server no longer lists it. */
+function ProviderPicker({ config, choice }: Pick<Props, 'config' | 'choice'>) {
+  const providers = llmCatalog(config);
   return (
-    <div role="group" aria-label="AI provider" className="grid grid-cols-3 gap-2">
-      {llmCatalog(config).map((p) => {
-        const on = choice.provider === p.id;
-        const tone = on
-          ? 'border-accent/50 bg-accent-soft text-text'
-          : 'border-border bg-bg-sunken text-text-muted hover:border-text-dim';
-        return (
-          <button
-            key={p.id}
-            type="button"
-            aria-pressed={on}
-            onClick={() => choice.chooseProvider(p.id)}
-            className={`flex h-11 items-center justify-between rounded-lg border px-3.5 text-[13px] font-medium ${tone}`}
-          >
-            <span>{p.label}</span>
-            {on && <Check className="h-3.5 w-3.5 text-accent" />}
-          </button>
-        );
-      })}
-    </div>
+    <Row id="settings-provider" label="AI provider">
+      <Select id="settings-provider" value={choice.provider} onChange={choice.chooseProvider}>
+        {!providers.some(({ id }) => id === choice.provider) && (
+          <option value={choice.provider}>{choice.provider}</option>
+        )}
+        {providers.map(({ id, label }) => (
+          <option key={id} value={id}>
+            {label}
+          </option>
+        ))}
+      </Select>
+    </Row>
   );
 }
 
 /** The model select, with a free-text id when "Custom model…" is chosen. */
-function ModelPicker({ form, choice }: Omit<Props, 'config'>) {
+function ModelPicker({ form, choice }: Pick<Props, 'form' | 'choice'>) {
   return (
-    <Row id="settings-model" label="Model" hint="Use a preset or your own model ID.">
+    <Row id="settings-model" label="Model">
       <Select id="settings-model" value={choice.custom ? CUSTOM_MODEL : choice.model} onChange={choice.pickModel}>
         {choice.models.map((m) => (
           <option key={m.id} value={m.id}>
@@ -76,22 +68,26 @@ function ModelPicker({ form, choice }: Omit<Props, 'config'>) {
 }
 
 /** Opens Sign in with ChatGPT in a new tab; the server finishes it and saves the provider itself. */
-function useChatgptSignIn() {
+function useChatgptSignIn(apiKey: string) {
   const [error, setError] = useState('');
-  const start = () =>
-    startChatgptSignIn(consoleCredential()).then(
-      ({ url }) => void window.open(url, '_blank', 'noopener'),
-      (e: unknown) => setError(errorMessage(e, 'Could not start sign-in')),
-    );
+  const getSignal = useProjectSignal(apiKey);
+  const start = async () => {
+    const signal = getSignal();
+    try {
+      const { url } = await startChatgptSignIn(apiKey, signal);
+      if (!signal.aborted) window.open(url, '_blank', 'noopener');
+    } catch (e) {
+      if (!signal.aborted) setError(errorMessage(e, 'Could not start sign-in'));
+    }
+  };
   return { error, start };
 }
 
 /** In place of the key for a provider signed in to: the sign-in button, and why it failed. */
-function SignInKey() {
-  const { error, start } = useChatgptSignIn();
+function SignInKey({ apiKey }: Pick<Props, 'apiKey'>) {
+  const { error, start } = useChatgptSignIn(apiKey);
   return (
     <Row
-      id="settings-model-signin"
       label="Account"
       hint="Runs on your ChatGPT Plus or Pro plan, no API key. Sign in on the computer running this server, then reload."
     >
@@ -108,19 +104,15 @@ function SignInKey() {
 }
 
 /** The API key for the chosen provider. A switched provider needs a new one. */
-function ModelKey({ config, form, choice }: Props) {
+function ModelKey({ config, form, choice, apiKey }: Props) {
   const preset = llmCatalog(config).find((p) => p.id === choice.provider);
-  if (preset?.signIn) return <SignInKey />;
+  if (preset?.signIn) return <SignInKey apiKey={apiKey} />;
   const kept = !choice.providerChanged && config.openai_api_key;
   return (
     <Row
       id="settings-model-key"
-      label="API key"
-      hint={
-        config.inherited && !choice.providerChanged
-          ? 'Using the server’s shared key.'
-          : 'Your credential stays private.'
-      }
+      label="Provider API key"
+      hint={config.inherited && !choice.providerChanged ? 'Using the server’s shared key.' : undefined}
     >
       <Secret
         id="settings-model-key"
@@ -163,13 +155,8 @@ function AdvancedConnection({ form }: { /** The draft. */ form: SettingsForm }) 
 export default function ModelSection(props: Props) {
   return (
     <>
-      <SectionHeading eyebrow="Intelligence" title="Choose how Oya thinks.">
-        The model behind your browser conversations.
-      </SectionHeading>
       <div className="space-y-5">
-        <Row label="Provider" hint="Connect your AI account.">
-          <ProviderPicker config={props.config} choice={props.choice} />
-        </Row>
+        <ProviderPicker config={props.config} choice={props.choice} />
         <ModelPicker form={props.form} choice={props.choice} />
         <ModelKey {...props} />
       </div>

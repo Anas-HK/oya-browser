@@ -90,8 +90,8 @@ function RedirectHelp({ uri }: { /** The redirect URI. */ uri: string }) {
       <p className="mt-2">
         Add this to the Slack app’s <span className="text-text">OAuth &amp; Permissions → Redirect URLs</span>:
       </p>
-      <div className="mt-1.5 flex items-center gap-2">
-        <code className="min-w-0 flex-1 truncate rounded-md border border-border bg-bg-sunken px-2 py-1.5 font-mono text-[11px] text-text">
+      <div className="mt-1.5 flex flex-wrap items-center gap-2">
+        <code className="min-w-0 flex-[1_1_12rem] wrap-anywhere rounded-md border border-border bg-bg-sunken px-2 py-1.5 font-mono text-[11px] text-text">
           {uri}
         </code>
         <button

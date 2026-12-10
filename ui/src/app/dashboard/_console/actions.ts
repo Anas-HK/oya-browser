@@ -114,7 +114,7 @@ export function handleSlackReturn(patch: Patch<ConsoleView>, toast: Toast) {
   if (!outcome) return;
   history.replaceState(null, '', window.location.pathname);
   if (outcome === 'pick-channel') {
-    patch({ settingsSection: 'alerts', showSettings: true });
+    patch({ settingsSection: 'alerts', tab: 'settings' });
     toast('Slack connected, choose a channel', 'success');
   } else if (outcome === 'connected') toast('Slack connected', 'success');
   else toast(`Slack install failed: ${outcome.replace(/_/g, ' ')}`, 'error');

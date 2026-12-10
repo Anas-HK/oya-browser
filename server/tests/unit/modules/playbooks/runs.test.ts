@@ -99,6 +99,23 @@ describe('background runs', () => {
     assert.equal(runs.get(OWNER, id).status, 'succeeded');
   });
 
+  it('keeps the current handoff waiting when a client answers an older handoff', async () => {
+    const { id } = runs.start(KEY, 'b-1', async ({ requestHuman }) => {
+      await requestHuman({ reason: 'login' });
+      return requestHuman({ reason: 'agent' });
+    });
+    const first = runs.get(OWNER, id).attention.id;
+    assert.equal(runs.respond(OWNER, id, 'ready', first), true);
+    await settle();
+    const second = runs.get(OWNER, id).attention.id;
+    assert.notEqual(first, second);
+    assert.equal(runs.respond(OWNER, id, 'previous answer', first), false);
+    assert.equal(runs.get(OWNER, id).attention.id, second);
+    assert.equal(runs.respond(OWNER, id, 'current answer', second), true);
+    await settle();
+    assert.equal(runs.get(OWNER, id).result, 'current answer');
+  });
+
   it('announces the whole lifecycle: started, needs attention, resumed, completed', async () => {
     const { id } = runs.start(KEY, 'b-1', async ({ requestHuman }) => requestHuman({ reason: 'mfa' }));
     runs.respond(OWNER, id);

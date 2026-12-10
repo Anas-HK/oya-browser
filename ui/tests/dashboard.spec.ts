@@ -2,6 +2,12 @@ import { test, expect, type Page } from '@playwright/test';
 
 test.use({ reducedMotion: 'reduce' });
 
+async function navigate(page: Page, name: string) {
+  const menu = page.getByRole('button', { name: 'Menu', exact: true });
+  if (await menu.isVisible()) await menu.click();
+  await page.getByRole('navigation', { name: 'Project navigation' }).getByRole('button', { name, exact: true }).click();
+}
+
 async function dashboard(page: Page, cloudReady = false, signedIn = false) {
   let mode = 'agent';
   const commands: Array<{ action: string; params: Record<string, unknown> }> = [];
@@ -83,6 +89,14 @@ async function dashboard(page: Page, cloudReady = false, signedIn = false) {
         credentials: [],
         webhooks: [],
         deliveries: [],
+      };
+    if (path === '/control/webhook')
+      body = {
+        hook: { id: 'qa-hook', url: 'https://example.test/events', types: [], enabled: true },
+        events: ['webhook.test'],
+        deliveries: [
+          { id: 'qa-delivery', state: 'delivered', attempts: 1, at: Date.now(), type: 'event.' + 'long'.repeat(24) },
+        ],
       };
     if (path === '/control/members') body = { owner: null, members: [{ userId: 'member-test', role: 'operator' }] };
     if (path === '/control/sessions/qa-browser') body = { ...browser, state: 'ready', control: { mode } };
@@ -191,6 +205,8 @@ async function dashboard(page: Page, cloudReady = false, signedIn = false) {
     await route.fulfill({ json: body });
   });
   await page.goto('/dashboard');
+  await expect(page.getByRole('heading', { name: 'Project home' })).toBeVisible();
+  await navigate(page, 'Browsers');
   await expect(page.getByRole('button', { name: /^Start browser/ }).first()).toBeVisible();
   return commands;
 }
@@ -387,25 +403,18 @@ test('live input completes each command before sending the next', async ({ page 
   await expect(page.getByRole('complementary', { name: 'Browser detail' })).toBeVisible();
 });
 
-test('dialog controls stay reachable on a short viewport and shortcuts stay inside the dialog', async ({ page }) => {
+test('settings tabs and model controls stay reachable on a short viewport', async ({ page }) => {
   await dashboard(page, true);
-  await page.setViewportSize({ width: 800, height: 420 });
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: 'Settings' });
-  const save = dialog.getByRole('button', { name: 'Save', exact: true });
-  await expect(save).toBeInViewport();
-  const scrolling = dialog.locator('.overflow-y-auto');
-  expect(await scrolling.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
-  await scrolling.hover();
-  await page.mouse.wheel(0, 250);
-  await expect.poll(() => scrolling.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
-  await expect(save).toBeInViewport();
-  await dialog.getByRole('button', { name: 'Close', exact: true }).focus();
-  await page.keyboard.press('n');
-  await expect(page.getByRole('dialog')).toHaveCount(1);
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect.poll(() => page.evaluate(() => document.body.style.overflow)).toBe('');
+  await page.setViewportSize({ width: 800, height: 420 });
+  const settings = page.getByRole('region', { name: 'Project settings' });
+  const model = settings.getByRole('tab', { name: 'AI model' });
+  await model.focus();
+  await page.keyboard.press('End');
+  await expect(settings.getByRole('tab', { name: 'API key' })).toBeInViewport();
+  await page.keyboard.press('Home');
+  await expect(model).toBeFocused();
+  await expect(settings.getByLabel('AI provider')).toBeVisible();
 });
 
 test('context-menu keyboard selection survives fleet refresh', async ({ page }) => {
@@ -424,15 +433,14 @@ test('settings discards cancelled drafts and saves a provider with its own crede
   await open.click();
   await page.getByLabel('Model', { exact: true }).selectOption('__custom');
   await page.getByLabel('Custom model ID').fill('custom-test');
-  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
-  await open.click();
+  await page.getByRole('button', { name: 'Discard changes', exact: true }).click();
   await expect(page.getByLabel('Model', { exact: true })).toHaveValue('gpt-4o-mini');
-  await page.getByLabel('API key', { exact: true }).fill('fake-openai-draft');
-  await page.getByRole('button', { name: /Claude/ }).click();
-  await expect(page.getByLabel('API key', { exact: true })).toHaveValue('');
+  await page.getByLabel('Provider API key', { exact: true }).fill('fake-openai-draft');
+  await page.getByLabel('AI provider').selectOption('anthropic');
+  await expect(page.getByLabel('Provider API key', { exact: true })).toHaveValue('');
   const save = page.getByRole('button', { name: 'Save', exact: true });
   await expect(save).toBeDisabled();
-  await page.getByLabel('API key', { exact: true }).fill('fake-claude-test-key');
+  await page.getByLabel('Provider API key', { exact: true }).fill('fake-claude-test-key');
   await page.getByLabel('Model', { exact: true }).selectOption('claude-haiku-4-5');
   const posted = page.waitForRequest((req) => req.url().endsWith('/api/config') && req.method() === 'POST');
   await save.click();
@@ -460,7 +468,7 @@ test('code snippets have visible syntax colors and safely render masked keys', a
       .first()
       .evaluate((el) => getComputedStyle(el).color),
   ).not.toBe(await code.evaluate((el) => getComputedStyle(el).color));
-  await page.waitForTimeout(250); // Let dialog and theme transitions settle for visual inspection.
+  await page.waitForTimeout(250); // Let theme transitions settle for visual inspection.
   await page.screenshot({ path: testInfo.outputPath('snippets-dark.png') });
   await dialog.getByRole('tab', { name: 'Agents (MCP)', exact: true }).click();
   await expect(code).toHaveAttribute('data-language', 'json');
@@ -471,7 +479,7 @@ test('code snippets have visible syntax colors and safely render masked keys', a
   await expect(code).toHaveAttribute('data-language', 'bash');
   await expect(code.locator('.token.string').first()).toBeVisible();
   await page.evaluate(() => (document.documentElement.dataset.theme = 'light'));
-  await page.waitForTimeout(250); // Let dialog and theme transitions settle for visual inspection.
+  await page.waitForTimeout(250); // Let theme transitions settle for visual inspection.
   await page.screenshot({ path: testInfo.outputPath('snippets-light.png') });
 });
 
@@ -479,18 +487,27 @@ test('settings fits desktop and mobile with aligned controls', async ({ page }, 
   await dashboard(page, true);
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await expect(page.getByLabel('Model', { exact: true })).toHaveValue('gpt-4o-mini');
-  await page.waitForTimeout(250); // Let dialog and theme transitions settle for visual inspection.
+  await page.waitForTimeout(250); // Let theme transitions settle for visual inspection.
   await page.screenshot({ path: testInfo.outputPath('settings-desktop.png') });
+  const settings = page.getByRole('region', { name: 'Project settings' });
+  const geometry = await settings.evaluate((el) => ({
+    form: el.querySelector('.settings-fields')?.clientWidth,
+    menu: el.querySelector('[role="tablist"]')?.clientWidth,
+  }));
+  expect(geometry.form).toBe(geometry.menu);
   await page.setViewportSize({ width: 375, height: 812 });
-  const dialog = page.getByRole('dialog', { name: 'Settings' });
-  expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
-  await expect(dialog.getByRole('tab', { name: 'Verification' })).toBeInViewport();
-  await expect(dialog.getByRole('button', { name: 'Save', exact: true })).toBeInViewport();
-  await page.waitForTimeout(250); // Let dialog and theme transitions settle for visual inspection.
+  expect(await settings.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  const tabs = settings.getByRole('tab');
+  await expect(tabs).toHaveCount(6);
+  for (const tab of await tabs.all()) await expect(tab).toBeInViewport({ ratio: 1 });
+  await page.waitForTimeout(250); // Let theme transitions settle for visual inspection.
   await page.screenshot({ path: testInfo.outputPath('settings-mobile.png') });
   await page.evaluate(() => (document.documentElement.dataset.theme = 'light'));
-  await page.waitForTimeout(250); // Let dialog and theme transitions settle for visual inspection.
+  await page.waitForTimeout(250); // Let theme transitions settle for visual inspection.
   await page.screenshot({ path: testInfo.outputPath('settings-light.png') });
+  await settings.getByRole('tab', { name: 'Webhooks' }).click();
+  await expect(settings.getByRole('button', { name: 'Replay' })).toBeVisible();
+  expect(await settings.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
 });
 
 test('browser list contains long content and keeps actions reachable', async ({ page }, testInfo) => {
@@ -525,8 +542,8 @@ test('browser list contains long content and keeps actions reachable', async ({ 
   const row = table.locator('tbody tr').first();
   expect((await row.boundingBox())!.height).toBeLessThanOrEqual(70);
   await page.screenshot({ path: testInfo.outputPath('browsers-desktop.png') });
-  await page.getByLabel('Filter browsers').fill('nothing matches this');
-  await expect(page.getByText('No browsers match these filters.')).toBeVisible();
+  await page.getByLabel('Search browsers').fill('nothing matches this');
+  await expect(page.getByText('No browsers match your filters')).toBeVisible();
   await page.getByRole('button', { name: 'Clear filters', exact: true }).click();
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -540,11 +557,11 @@ test('browser list contains long content and keeps actions reachable', async ({ 
 
 test('profiles and control have bounded layouts and explain CDP sessions', async ({ page }, testInfo) => {
   await dashboard(page, true);
-  await page.getByRole('button', { name: 'Profiles', exact: true }).click();
+  await navigate(page, 'Profiles');
   const profiles = page.getByRole('table', { name: 'Profiles' });
   await expect(profiles).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('profiles-desktop.png') });
-  await page.getByRole('button', { name: 'Control', exact: true }).click();
+  await navigate(page, 'Project activity');
   await expect(page.getByRole('heading', { name: 'Overview', exact: true })).toBeVisible();
   await expect(page.getByText('Your browsers', { exact: true })).toBeVisible();
   await page.waitForTimeout(200);
@@ -554,7 +571,7 @@ test('profiles and control have bounded layouts and explain CDP sessions', async
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: testInfo.outputPath('control-mobile.png') });
-  await page.getByRole('button', { name: 'Profiles', exact: true }).click();
+  await navigate(page, 'Profiles');
   await expect(profiles).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: testInfo.outputPath('profiles-mobile.png') });
@@ -569,7 +586,7 @@ test('adding providers preserves priority zero and clears credentials when switc
     submitted = route.request().postDataJSON();
     await route.fulfill({ json: { name: submitted?.name } });
   });
-  await page.getByRole('button', { name: 'Control', exact: true }).click();
+  await navigate(page, 'Project activity');
   await page.getByRole('tab', { name: 'Providers', exact: true }).click();
   await page.getByRole('button', { name: 'Add provider', exact: true }).click();
   const form = page.getByRole('form', { name: 'Add provider' });
@@ -602,7 +619,7 @@ test('provider errors remain visible across refresh and cancel clears the creden
   await page.route('**/api/gateway/providers', (route) =>
     route.fulfill({ status: 409, json: { error: 'A provider with this name already exists.' } }),
   );
-  await page.getByRole('button', { name: 'Control', exact: true }).click();
+  await navigate(page, 'Project activity');
   await page.getByRole('tab', { name: 'Providers', exact: true }).click();
   const add = page.getByRole('button', { name: 'Add provider', exact: true }).first();
   await add.click();
@@ -647,7 +664,7 @@ test('opening a stream in a tab renders live frames and accepts browser input', 
 
 test('durable operations renders members, filters sessions, and fits a mobile viewport', async ({ page }, testInfo) => {
   await dashboard(page);
-  await page.getByRole('button', { name: 'Control', exact: true }).click();
+  await navigate(page, 'Project activity');
   await page.getByRole('tab', { name: 'Project operations', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Test project' })).toBeVisible();
   await expect(page.getByText('member-test · operator')).toBeVisible();
@@ -712,7 +729,7 @@ test('profiles manage proxies: add, check, and remove after confirming', async (
     return route.fulfill({ json: { proxies } });
   });
 
-  await page.getByRole('button', { name: 'Profiles', exact: true }).click();
+  await navigate(page, 'Profiles');
   await page.getByRole('button', { name: 'Proxies' }).click();
   const dialog = page.getByRole('dialog', { name: 'Proxies' });
   await expect(dialog.getByText('No proxies yet')).toBeVisible();
@@ -752,7 +769,7 @@ test('a mailbox second factor is configurable from the profile drawer', async ({
     return route.fulfill({ json: { configured: true, type: 'gmail', domain: 'portal.example.com' } });
   });
 
-  await page.getByRole('button', { name: 'Profiles', exact: true }).click();
+  await navigate(page, 'Profiles');
   await page.getByRole('button', { name: 'Research workspace' }).click();
   const drawer = page.getByRole('dialog', { name: 'Research workspace' });
   await drawer.getByLabel('MFA type').selectOption('gmail');
@@ -800,7 +817,7 @@ test('recording ignores a late poll, hands back control, and closes an active fl
     }
     await route.fulfill({ json: response });
   });
-  await page.getByRole('button', { name: 'Playbooks', exact: true }).click();
+  await navigate(page, 'Recorded workflows (Playbooks)');
   await page.getByRole('button', { name: 'Record a flow', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Record a flow' });
   await dialog.getByRole('button', { name: 'Start recording', exact: true }).click();

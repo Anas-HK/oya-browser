@@ -9,11 +9,12 @@
 
 import { useEffect, useRef } from 'react';
 import { basicSetup } from 'codemirror';
-import { Compartment, EditorState, type Extension } from '@codemirror/state';
+import { Compartment, EditorState, Transaction, type Extension } from '@codemirror/state';
 import { EditorView, keymap } from '@codemirror/view';
 import { json, jsonParseLinter } from '@codemirror/lang-json';
 import { javascript } from '@codemirror/lang-javascript';
 import { linter, lintGutter } from '@codemirror/lint';
+import { editableRange, type EditableRange } from './editable-range';
 import { editorLook } from './cm-theme';
 
 /** Props for the editor. */
@@ -30,6 +31,8 @@ export interface CodeEditorProps {
   describedBy?: string;
   /** Shown only: no typing. */
   readOnly?: boolean;
+  /** Optional task body inside a read-only source file. */
+  editableRange?: EditableRange;
   /** The text changed. */
   onChange?: (text: string) => void;
   /** The cursor moved: its line and column, from 1. */
@@ -63,7 +66,13 @@ function listener(props: Latest): Extension {
 }
 
 /** Contenteditable needs an explicit keyboard and accessibility contract in viewer mode. */
-function permissions({ label, labelledBy, describedBy, readOnly }: CodeEditorProps): Extension {
+function permissions({
+  label,
+  labelledBy,
+  describedBy,
+  readOnly,
+  editableRange: argumentsRange,
+}: CodeEditorProps): Extension {
   const attrs = {
     'aria-label': label,
     'aria-readonly': String(!!readOnly),
@@ -72,6 +81,7 @@ function permissions({ label, labelledBy, describedBy, readOnly }: CodeEditorPro
     ...(describedBy && { 'aria-describedby': describedBy }),
   };
   return [
+    editableRange(argumentsRange),
     EditorState.readOnly.of(!!readOnly),
     EditorView.editable.of(!readOnly),
     EditorView.contentAttributes.of(attrs),
@@ -92,7 +102,23 @@ function stateFor(props: Latest, lock: Compartment) {
     lock.of(permissions(props.current)),
     listener(props),
   ];
-  return EditorState.create({ doc: value, extensions });
+  return EditorState.create({ doc: value, selection: { anchor: props.current.editableRange?.from ?? 0 }, extensions });
+}
+
+/** Updating generated helpers should preserve the task body, cursor position and undo history. */
+function updateFooter(v: EditorView, p: CodeEditorProps, old: EditableRange | undefined, lock: Compartment) {
+  const range = p.editableRange;
+  if (!range || !old || range.from !== old.from) return false;
+  const end = v.state.doc.length - old.tail,
+    next = p.value.length - range.tail;
+  if (v.state.sliceDoc(0, end) !== p.value.slice(0, next)) return false;
+  v.dispatch({
+    changes: { from: end, to: v.state.doc.length, insert: p.value.slice(next) },
+    filter: false,
+    effects: lock.reconfigure(permissions(p)),
+    annotations: Transaction.addToHistory.of(false),
+  });
+  return true;
 }
 
 /** The editor, made once per language; outside changes to `value` are put in place. */
@@ -101,6 +127,7 @@ export default function CodeEditor(props: CodeEditorProps) {
   const view = useRef<EditorView | null>(null);
   const latest = useRef(props);
   const lock = useRef(new Compartment());
+  const previousRange = useRef(props.editableRange);
   useEffect(() => void (latest.current = props));
   useEffect(() => {
     const state = stateFor(latest, lock.current);
@@ -112,7 +139,9 @@ export default function CodeEditor(props: CodeEditorProps) {
   }, [props.language, props.readOnly, props.label, props.labelledBy, props.describedBy]);
   useEffect(() => {
     const v = view.current;
-    if (!v || v.state.doc.toString() === props.value) return;
+    const old = previousRange.current;
+    previousRange.current = latest.current.editableRange;
+    if (!v || v.state.doc.toString() === props.value || updateFooter(v, latest.current, old, lock.current)) return;
     if (props.language === 'javascript') v.setState(stateFor(latest, lock.current));
     else v.dispatch({ changes: { from: 0, to: v.state.doc.length, insert: props.value } });
   }, [props.value, props.language]);

@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, errorMessage } from '@/lib/api-client';
 import { useToast } from '../toast';
+import { useProjectSignal } from './use-project-signal';
 import { withBusy } from './busy';
 import type { Channel, ChannelList, InstallLink, SlackConfig, SlackSave } from './slack-types';
 
@@ -84,6 +85,7 @@ interface ActionContext {
   setToken: (t: string) => void;
   /** The channel list and its loader. */
   channels: ReturnType<typeof useChannels>;
+  /** Capture current project lifetime at click time. */ signal: () => AbortSignal;
   /** Confirmation toasts. */
   toast: ReturnType<typeof useToast>;
 }
@@ -105,11 +107,13 @@ async function applyDisconnect(ctx: ActionContext) {
 }
 
 /** Sends the browser to Slack's install page. */
-async function install(apiKey: string, setError: (e: string) => void) {
+async function install(ctx: ActionContext) {
+  const signal = ctx.signal();
   try {
-    window.location.href = (await api<InstallLink>('/slack/install?json=1', { key: apiKey })).url;
+    const { url } = await api<InstallLink>('/slack/install?json=1', { key: ctx.apiKey, signal });
+    if (!signal.aborted) window.location.href = url;
   } catch (err) {
-    setError(errorMessage(err));
+    if (!signal.aborted) ctx.setError(errorMessage(err));
   }
 }
 
@@ -120,16 +124,17 @@ function slackActions(ctx: ActionContext, setBusy: (busy: boolean) => void) {
   return {
     save: (body: SlackSave) => run(() => applySave(body, ctx)),
     disconnect: () => run(() => applyDisconnect(ctx)),
-    install: () => install(ctx.apiKey, ctx.setError),
+    install: () => install(ctx),
   };
 }
 
 /** Token field, busy flag, and the actions. */
-function useSlackActions(ctx: Omit<ActionContext, 'setToken' | 'toast'>) {
+function useSlackActions(ctx: Omit<ActionContext, 'setToken' | 'toast' | 'signal'>) {
   const [token, setToken] = useState('');
   const [busy, setBusy] = useState(false);
   const toast = useToast();
-  return { token, setToken, busy, ...slackActions({ ...ctx, setToken, toast }, setBusy) };
+  const signal = useProjectSignal(ctx.apiKey);
+  return { token, setToken, busy, ...slackActions({ ...ctx, setToken, toast, signal }, setBusy) };
 }
 
 /** Everything the Slack panel renders from. */

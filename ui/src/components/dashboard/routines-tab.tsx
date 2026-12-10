@@ -28,8 +28,8 @@ export default function RoutinesTab({ apiKey, now, personas = [] }: Props) {
   const { list, actions, editing, setEditing, saved } = useRoutinesTab(apiKey);
   const confirming = actions.state.confirming;
   return (
-    <div className="workspace-list flex h-full min-h-0 min-w-0 flex-col">
-      <TabHeader count={(list.routines || []).length} onCreate={() => setEditing('new')} />
+    <div className="project-frame">
+      <TabHeader count={list.routines?.length} onCreate={() => setEditing('new')} />
       {list.loadError && (
         <div
           role="alert"
@@ -38,7 +38,8 @@ export default function RoutinesTab({ apiKey, now, personas = [] }: Props) {
           {ROUTINES_TEXT.loadError(list.loadError)}
         </div>
       )}
-      <RoutineTable routines={list.routines} now={now} actions={actions} onEdit={setEditing} />
+      {!list.routines && !list.loadError && <p role="status">Loading scheduled tasks…</p>}
+      {list.routines && <RoutineTable routines={list.routines} now={now} actions={actions} onEdit={setEditing} />}
       {editing && (
         <RoutineDialog
           apiKey={apiKey}

@@ -29,9 +29,9 @@ interface Props {
 export default function PlaybooksTab({ apiKey, browsers, personas, now }: Props) {
   const tab = usePlaybooksTab(apiKey);
   return (
-    <div className="workspace-list flex h-full min-h-0 min-w-0 flex-col">
+    <div className="project-frame">
       <TabHeader
-        count={(tab.playbooks || []).length}
+        count={tab.playbooks?.length}
         onRecord={() => tab.dialogs.setRecording(true)}
         onImport={tab.actions.importFile}
       />
@@ -43,7 +43,8 @@ export default function PlaybooksTab({ apiKey, browsers, personas, now }: Props)
           Could not load playbooks: {tab.loadError}
         </div>
       )}
-      <PlaybookTable apiKey={apiKey} playbooks={tab.playbooks} now={now} on={tab.on} />
+      {!tab.playbooks && !tab.loadError && <p role="status">Loading workflows…</p>}
+      {tab.playbooks && <PlaybookTable apiKey={apiKey} playbooks={tab.playbooks} now={now} on={tab.on} />}
       <PlaybookDialogs tab={tab} apiKey={apiKey} browsers={browsers} personas={personas} />
     </div>
   );

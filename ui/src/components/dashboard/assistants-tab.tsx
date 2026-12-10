@@ -2,6 +2,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { Code2, Plus, Pencil } from 'lucide-react';
+import PageHeading from './page-heading';
 import { DraftCache } from './assistant-program/cache';
 import { ProgramTabs } from './assistant-program/tabs';
 import type { BrowserProfile } from './assistant-profile';
@@ -116,35 +117,38 @@ function useList(apiKey: string) {
 }
 
 /** Visible navigation also works when names wrap on small screens. */
-function AssistantList({
-  list,
-  create,
-}: {
-  /** Project assistants. */ list: ReturnType<typeof useList>;
-  /** Start a new draft. */ create: () => void;
-}) {
+function AssistantList({ list }: { /** Project assistants. */ list: ReturnType<typeof useList> }) {
   return (
-    <nav
-      aria-label="Your assistants"
-      className="grid min-w-0 content-start gap-1 border-b border-border pb-4 md:border-r md:border-b-0 md:pr-4"
-    >
-      {!list.readOnly && (
-        <button type="button" className="btn-ghost mb-2 h-11" onClick={create}>
-          <Plus size={16} aria-hidden /> New assistant
-        </button>
-      )}
-      {list.items?.map((a) => (
-        <button
-          type="button"
-          key={a.id}
-          aria-current={list.current?.id === a.id ? 'true' : undefined}
-          onClick={() => list.select(a.id)}
-          className="min-h-11 break-words rounded-r-lg border-l-2 border-transparent px-3 py-2 text-left hover:bg-bg-elevated aria-current:border-accent aria-current:bg-bg-elevated aria-current:font-semibold"
-        >
-          {a.name}
-        </button>
-      ))}
-    </nav>
+    <div className="assistant-picker">
+      <label className="assistant-select">
+        Assistant
+        <select className="field" value={list.current?.id ?? ''} onChange={(event) => list.select(event.target.value)}>
+          {!list.current && (
+            <option value="" disabled>
+              New assistant
+            </option>
+          )}
+          {list.items?.map((a) => (
+            <option key={a.id} value={a.id}>
+              {a.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <nav aria-label="Your assistants" className="assistant-roster">
+        {list.items?.map((a) => (
+          <button
+            type="button"
+            key={a.id}
+            aria-current={list.current?.id === a.id ? 'true' : undefined}
+            onClick={() => list.select(a.id)}
+            className="min-h-11 break-words rounded-r-lg border-l-2 border-transparent px-3 py-2 text-left hover:bg-bg-elevated aria-current:border-accent aria-current:bg-bg-elevated aria-current:font-semibold"
+          >
+            {a.name}
+          </button>
+        ))}
+      </nav>
+    </div>
   );
 }
 /** SDK identifiers are selectable without competing with the conversation. */
@@ -253,30 +257,39 @@ function AssistantTools({
   /** New assistant ID. */ fresh: string;
 }) {
   const row = list.current!;
+  const [expanded, reveal] = useState(false);
   return (
     <div className="grid gap-5">
       {list.readOnly ? (
         <p className="whitespace-pre-wrap">{row.instructions}</p>
       ) : (
-        <>
-          <AssistantTester id={row.id} apiKey={apiKey} focus={fresh === row.id} />
-          <AssistantWhatsApp id={row.id} apiKey={apiKey} />
-          <ModelSettings
-            apiKey={apiKey}
-            id={row.id}
-            pin={row.model}
-            catalog={list.catalog}
-            refresh={list.retry}
-            onSave={list.updateModel}
-          />
-        </>
+        <AssistantTester id={row.id} apiKey={apiKey} focus={fresh === row.id} />
       )}
-      <section className="grid gap-3 border-t border-border pt-4">
-        <h4 className="font-semibold">Configuration</h4>
-        <ProfileSummary row={row} profiles={list.profiles} />
-        <Configuration row={row} skills={list.skills} model={list.catalog.defaultModel} />
-        <Identifier id={row.id} />
-      </section>
+      <details
+        className="assistant-fold"
+        onToggle={(event) => {
+          if (event.currentTarget.open) reveal(true);
+        }}
+      >
+        <summary>Settings and connections</summary>
+        <div className="assistant-options">
+          <ProfileSummary row={row} profiles={list.profiles} />
+          {!list.readOnly && (
+            <ModelSettings
+              assistantName={row.name}
+              apiKey={apiKey}
+              id={row.id}
+              pin={row.model}
+              catalog={list.catalog}
+              refresh={list.retry}
+              onSave={list.updateModel}
+            />
+          )}
+          <Configuration row={row} skills={list.skills} model={list.catalog.defaultModel} />
+          {!list.readOnly && expanded && <AssistantWhatsApp apiKey={apiKey} id={row.id} />}
+          <Identifier id={row.id} />
+        </div>
+      </details>
     </div>
   );
 }
@@ -312,7 +325,11 @@ function useDeleteFocus(removed: ReturnType<typeof useList>['removed']) {
   const container = useRef<HTMLElement>(null);
   const [last, announce] = useState<Assistant | null>(null);
   useEffect(() => {
-    if (last) container.current?.querySelector<HTMLElement>('nav [aria-current="true"], input[name="name"]')?.focus();
+    if (!last) return;
+    const target = container.current?.querySelector<HTMLElement>('nav [aria-current="true"], input[name="name"]');
+    target?.focus();
+    if (document.activeElement !== target)
+      container.current?.querySelector<HTMLElement>('.assistant-select select')?.focus();
   }, [last]);
   const deleted = (row: Assistant, latest?: Assistant[]) => {
     removed(row, latest);
@@ -326,9 +343,18 @@ export default function AssistantsTab({ apiKey }: { /** Active project credentia
   const { container, announcement, deleted } = useDeleteFocus(list.removed);
   return (
     <DraftCache scope={apiKey}>
-      <section ref={container} aria-label="Assistants" className="h-full min-w-0 overflow-y-auto">
-        <div className="mx-auto grid max-w-6xl gap-6 px-4 pt-6 pb-12 sm:px-8 lg:pt-9">
-          <h2 className="text-2xl font-semibold tracking-tight">Assistants</h2>
+      <section ref={container} aria-label="Assistants" className="project-frame">
+        <div className="min-w-0">
+          <PageHeading
+            title="Assistants"
+            description="Give an assistant instructions, then try a private conversation."
+          >
+            {!!list.items?.length && !list.readOnly && (
+              <button className="btn-ghost" onClick={create}>
+                <Plus size={16} /> New assistant
+              </button>
+            )}
+          </PageHeading>
           <span className="sr-only" aria-live="polite">
             {announcement}
           </span>
@@ -336,8 +362,8 @@ export default function AssistantsTab({ apiKey }: { /** Active project credentia
           {list.items === null ? (
             !list.error && <p role="status">Loading assistants…</p>
           ) : (
-            <div className={list.items.length ? 'grid min-w-0 gap-5 md:grid-cols-[224px_minmax(0,1fr)]' : 'min-w-0'}>
-              {list.items.length > 0 && <AssistantList list={list} create={create} />}
+            <div className={list.items.length ? 'assistant-workspace' : 'min-w-0'}>
+              {list.items.length > 0 && <AssistantList list={list} />}
               {current ? (
                 <Detail deleted={deleted} key={current.id} list={list} apiKey={apiKey} fresh={fresh} />
               ) : list.readOnly ? (

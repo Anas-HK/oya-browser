@@ -3,11 +3,32 @@
  * checked, the filter, and which dialogs are open. One object, changed by
  * patches.
  */
-import { Monitor, Users, Activity, Workflow, CalendarClock, MessageCircle } from 'lucide-react';
+import {
+  House,
+  Settings,
+  FlaskConical,
+  GalleryHorizontalEnd,
+  Monitor,
+  Users,
+  Activity,
+  Workflow,
+  CalendarClock,
+  MessageCircle,
+} from 'lucide-react';
 import type { FleetFilter } from '@/components/dashboard/fleet-strip';
 
 /** The console's tabs. */
-export type MainTab = 'browsers' | 'personas' | 'playbooks' | 'routines' | 'assistants' | 'control';
+export type MainTab =
+  | 'home'
+  | 'demos'
+  | 'playground'
+  | 'browsers'
+  | 'personas'
+  | 'playbooks'
+  | 'routines'
+  | 'assistants'
+  | 'control'
+  | 'settings';
 
 /** A tab's key, label and icon. */
 export interface TabSpec {
@@ -21,12 +42,16 @@ export interface TabSpec {
 
 /** The tabs in order. */
 export const TABS: TabSpec[] = [
+  { key: 'home', label: 'Home', icon: House },
+  { key: 'demos', label: 'Showcase', icon: GalleryHorizontalEnd },
+  { key: 'playground', label: 'SDK Playground', icon: FlaskConical },
   { key: 'browsers', label: 'Browsers', icon: Monitor },
   { key: 'personas', label: 'Profiles', icon: Users },
-  { key: 'playbooks', label: 'Playbooks', icon: Workflow },
-  { key: 'routines', label: 'Routines', icon: CalendarClock },
+  { key: 'playbooks', label: 'Recorded workflows (Playbooks)', icon: Workflow },
+  { key: 'routines', label: 'Scheduled tasks', icon: CalendarClock },
   { key: 'assistants', label: 'Assistants', icon: MessageCircle },
-  { key: 'control', label: 'Control', icon: Activity },
+  { key: 'control', label: 'Project activity', icon: Activity },
+  { key: 'settings', label: 'Settings', icon: Settings },
 ];
 
 /** The unfiltered fleet. */
@@ -54,8 +79,13 @@ export interface ConsoleView {
   openPersona: string | null;
   /** Whether the setup wizard is showing. */
   showOnboarding: boolean;
-  /** Whether settings are open. */
-  showSettings: boolean;
+  /** Context kept in memory while configuring an assistant's provider. */
+  settingsOrigin?: {
+    /** Original control label. */ label: string;
+    /** Refresh catalog and restore focus. */ resume: () => void;
+  };
+  /** Dashboard location behind the first-run wizard when settings was requested. */ setupFrom?: MainTab;
+  /** Provider requested from an assistant form. */ settingsProvider?: string;
   /** The settings section to open at. */
   settingsSection: 'alerts' | undefined;
   /** Whether the start-a-browser dialog is open. */
@@ -78,13 +108,15 @@ export interface ConsoleView {
 
 /** The view on first load. */
 export const INITIAL_VIEW: ConsoleView = {
-  tab: 'browsers',
+  tab: 'home',
   selected: null,
   checked: new Set(),
   filter: NO_FILTER,
   openPersona: null,
   showOnboarding: false,
-  showSettings: false,
+  settingsOrigin: undefined,
+  settingsProvider: undefined,
+  setupFrom: undefined,
   settingsSection: undefined,
   showStart: false,
   showHelp: false,
@@ -99,6 +131,10 @@ export const INITIAL_VIEW: ConsoleView = {
 /** Scalar fields cleared when switching to another project. */
 const PROJECT_CLEAR: Partial<ConsoleView> = {
   selected: null,
+  settingsOrigin: undefined,
+  settingsProvider: undefined,
+  setupFrom: undefined,
+  settingsSection: undefined,
   filter: NO_FILTER,
   openPersona: null,
   stopIds: null,

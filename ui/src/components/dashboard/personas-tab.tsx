@@ -4,6 +4,7 @@
  */
 'use client';
 
+import PageHeading from './page-heading';
 import { DataRegion } from './data-region';
 import { useState } from 'react';
 import { Globe, Layers, Plus, Users } from 'lucide-react';
@@ -62,7 +63,7 @@ function Empty({ onCreate }: { /** Opens the new-profile form. */ onCreate: () =
         <Users className="h-5 w-5 text-text-muted" />
       </div>
       <p className="text-[15px] font-medium text-text">No profiles yet</p>
-      <button className="btn-primary" onClick={onCreate}>
+      <button className="btn-ghost" onClick={onCreate}>
         Create one
       </button>
     </div>
@@ -94,7 +95,7 @@ function NotLoaded({
 /** The heading with the profile count, and the Groups, Proxies and New profile buttons. */
 function Toolbar(props: {
   /** Profiles this key owns. */
-  count: number;
+  count?: number;
   /** Opens the proxies or groups dialog. */
   onTool: (tool: 'proxies' | 'groups') => void;
   /** Opens the new-profile form. */
@@ -102,15 +103,7 @@ function Toolbar(props: {
 }) {
   const { count, onTool, onCreate } = props;
   return (
-    <div className="flex shrink-0 flex-wrap items-center gap-3 px-4 py-5 lg:px-6">
-      <div className="mr-auto">
-        <h2 className="text-[22px] font-medium tracking-tight text-text">
-          Profiles <span className="ml-2 text-[14px] text-text-dim">{count}</span>
-        </h2>
-        <p className="text-[12px] text-text-muted">
-          Saved account sessions, a consistent device, and an optional second factor.
-        </p>
-      </div>
+    <PageHeading title="Profiles" count={count} description="Reuse saved sessions and device settings across browsers.">
       <button className="btn-ghost h-9" onClick={() => onTool('groups')}>
         <Layers className="h-3.5 w-3.5" /> Groups
       </button>
@@ -120,7 +113,7 @@ function Toolbar(props: {
       <button className="btn-primary h-9" onClick={onCreate}>
         <Plus className="h-3.5 w-3.5" /> New profile
       </button>
-    </div>
+    </PageHeading>
   );
 }
 
@@ -161,24 +154,19 @@ function ToolDialogs(props: {
  * Every identity this key owns. One identity = one device, stable for its
  * life; rotation means choosing a different row here, never editing one.
  */
-export default function PersonasTab({
-  apiKey,
-  browsers,
-  personas,
-  status,
-  refresh,
-  openId,
-  onOpen,
-  onShowBrowsers,
-  now,
-}: Props) {
+export default function PersonasTab(props: Props) {
+  const { apiKey, browsers, personas, status, refresh, openId, onOpen, onShowBrowsers, now } = props;
   const [creating, setCreating] = useState(false);
   const [tool, setTool] = useState<Tool>(null);
   const open = personas.find((p) => p.id === openId) || null;
 
   return (
-    <div className="workspace-list flex h-full min-h-0 min-w-0 flex-col">
-      <Toolbar count={personas.length} onTool={setTool} onCreate={() => setCreating(true)} />
+    <div className="project-frame">
+      <Toolbar
+        count={status === 'ready' ? personas.length : undefined}
+        onTool={setTool}
+        onCreate={() => setCreating(true)}
+      />
       <DataRegion label="Profiles table">
         <table className="data-table profile-data w-full table-fixed border-collapse text-[13px]" aria-label="Profiles">
           <Head />

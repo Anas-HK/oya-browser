@@ -60,6 +60,12 @@ describe('useConsole', () => {
     expect(result.current.browsers).toHaveLength(2);
   });
 
+  it('opens Home when there is no browser deep link', async () => {
+    history.replaceState(null, '', '/dashboard');
+    const { result } = await setup();
+    expect(result.current.view.tab).toBe('home');
+  });
+
   it('polls each feed on its own interval', async () => {
     await setup();
     const start = { browsers: calls('/browsers'), fleet: calls('/fleet'), personas: calls('/personas') };
@@ -118,6 +124,7 @@ describe('useConsole', () => {
     );
     const { result } = renderHook(() => useConsole());
     expect(result.current.view.selected).toBe('a');
+    expect(result.current.view.tab).toBe('browsers');
     act(() => result.current.openProject('cred-1', 'prj-1'));
     expect(result.current.view.selected).toBe('a');
     await act(async () => resolveBrowsers(new Response(JSON.stringify([{ id: 'a' }]))));
@@ -140,4 +147,20 @@ describe('useConsole', () => {
     expect(result.current.browsers).toEqual([]);
     expect(result.current.view.selected).toBeNull();
   });
+});
+
+it('preserves the initiating setup wizard when browser history returns from Settings', async () => {
+  const { result } = await setup();
+  act(() => result.current.patch({ showOnboarding: true }));
+  act(() => result.current.patch({ tab: 'settings' }));
+  expect(result.current.view.setupFrom).toBe('browsers');
+  act(() => {
+    history.replaceState(null, '', '/dashboard?browser=a');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  });
+  expect(result.current.view.showOnboarding).toBe(true);
+  expect(result.current.view.tab).toBe('browsers');
+  act(() => result.current.patch({ tab: 'settings' }));
+  act(() => result.current.patch({ tab: 'routines' }));
+  expect(result.current.view.showOnboarding).toBe(false);
 });

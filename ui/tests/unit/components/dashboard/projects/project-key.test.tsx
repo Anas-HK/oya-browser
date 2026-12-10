@@ -4,7 +4,7 @@
  * plainly when the person is not the project's owner.
  */
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 vi.mock('@/components/auth-provider', () => ({ useAuth: () => ({ token: 'account-token' }) }));
@@ -39,6 +39,19 @@ describe('ProjectKey', () => {
     render(<ProjectKey projectId="prj_1" />);
     await userEvent.click(screen.getByRole('button', { name: /Show and copy API key/ }));
     expect((await screen.findByRole('alert')).textContent).toBe('Only the project owner can see its API key.');
+  });
+
+  it('discards a late reveal before it reaches the clipboard of another project', async () => {
+    let respond!: (value: Response) => void;
+    vi.stubGlobal('fetch', () => new Promise<Response>((resolve) => (respond = resolve)));
+    const writeText = vi.fn();
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const { rerender } = render(<ProjectKey projectId="first" />);
+    await userEvent.click(screen.getByRole('button', { name: /Show and copy/ }));
+    rerender(<ProjectKey projectId="second" />);
+    await act(async () => respond(Response.json({ key: 'fixture-first' })));
+    expect(writeText).not.toHaveBeenCalled();
+    expect(screen.queryByLabelText('API key')).toBeNull();
   });
 
   it('is disabled without an open project', () => {

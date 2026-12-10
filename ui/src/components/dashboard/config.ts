@@ -109,9 +109,10 @@ interface Pairing {
 }
 
 /** Starts Sign in with ChatGPT for the key; the OpenAI address to open on the server's own machine. */
-export const startChatgptSignIn = (apiKey: string) =>
+export const startChatgptSignIn = (apiKey: string, signal?: AbortSignal) =>
   api<{ /** OpenAI's sign-in address. */ url: string }>('/config/chatgpt/login', {
     key: apiKey,
+    signal,
     method: 'POST',
     body: {},
   });
@@ -132,6 +133,12 @@ export const llmCatalog = (config: KeyConfig | null): LlmPreset[] => config?.llm
 /** Whether a provider runs on our own infrastructure, and so can reuse desktop cookies. */
 export const isOyaProvider = (id: string) => id === 'oya-cloud' || id === 'oya-selfhosted';
 
+/** Point the installed app at the project server that issued its one-use code. */
+function desktopUrl(code: string) {
+  const ws = `${apiOrigin().replace(/^http/, 'ws')}/ws`;
+  return `oya://connect?code=${encodeURIComponent(code)}&server=${encodeURIComponent(ws)}`;
+}
+
 /**
  * One-click desktop sign-in. The installed browser registers `oya://`, so this
  * hands it a single-use pairing code and the server to exchange it with.
@@ -140,10 +147,13 @@ export const isOyaProvider = (id: string) => id === 'oya-cloud' || id === 'oya-s
  * the user visits, and it lands in OS logs on the way. The code expires in
  * minutes, redeems once, and the desktop app still asks before acting on it.
  */
-export async function desktopSignInUrl(apiKey: string, profile = 'default', returnTo?: DesktopReturn): Promise<string> {
+export async function desktopSignInUrl(
+  apiKey: string,
+  profile = 'default',
+  returnTo?: DesktopReturn,
+  signal?: AbortSignal,
+): Promise<string> {
   if (returnTo && !validDesktopReturn(returnTo)) throw Error('Desktop sign-in expired. Start again in Oya.');
-  const { code } = await api<Pairing>('/pairing', { key: apiKey, method: 'POST', body: { profile } });
-  if (returnTo) return desktopReturnUrl(returnTo, code);
-  const ws = `${apiOrigin().replace(/^http/, 'ws')}/ws`;
-  return `oya://connect?code=${encodeURIComponent(code)}&server=${encodeURIComponent(ws)}`;
+  const { code } = await api<Pairing>('/pairing', { key: apiKey, method: 'POST', body: { profile }, signal });
+  return returnTo ? desktopReturnUrl(returnTo, code) : desktopUrl(code);
 }

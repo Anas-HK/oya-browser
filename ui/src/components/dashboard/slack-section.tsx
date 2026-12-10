@@ -30,7 +30,7 @@ export default function SlackSection({
   if (!config) return <Loading>Loading your Slack settings…</Loading>;
   return (
     <>
-      <SectionHeading eyebrow="Alerts" title="Know the moment it stalls.">
+      <SectionHeading title="Slack alerts">
         When a run fails or needs a person, Slack gets the message, with a link that opens the live browser so whoever
         sees it can take over.
       </SectionHeading>

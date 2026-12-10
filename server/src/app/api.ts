@@ -43,6 +43,7 @@ import { whoamiRoutes } from '../modules/auth/whoami.ts';
 import { router as pingRoutes } from '../modules/telemetry/ping-routes.ts';
 import { router as keelPingRoutes } from '../modules/telemetry/keel-routes.ts';
 import { router as adminRoutes, adminTransferRoutes } from '../modules/admin/index.ts';
+import { showcaseRoutes } from '../modules/demos/showcase-routes.ts';
 import { demoRoutes } from '../modules/demos/index.ts';
 
 // Imported by control/routes.js, control/worker.js and the tests.
@@ -160,6 +161,8 @@ router.use(keelPingRoutes);
 router.use(adminRoutes);
 /** The admin page's Demos tab: start a canned demo in an admin's own desktop browser. */
 router.use(demoRoutes(container.demos));
+/** Launch a fixed public example on a desktop belonging to the current project. */
+router.use(showcaseRoutes(container.demos));
 /** POST /admin/projects/:id/transfer, an admin moves a project for support; built with the owner-cache broadcast. */
 router.use(adminTransferRoutes(ownerChanged));
 

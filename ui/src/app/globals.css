@@ -3,6 +3,8 @@
 @import './docs.css';
 @import './motion.css';
 @import './workspace.css';
+@import './showcase.css';
+@import './sdk-playground.css';
 
 /*
  * Oya's five colours (tooling/colours): ink, paper, lime, red and amber, named once here. Every other
@@ -394,7 +396,7 @@ textarea {
   }
 }
 
-/* Settings: one control height, one label column, calm section rhythm. */
+/* Settings: one control height, stacked labels, calm section rhythm. */
 @utility settings-input {
   @apply h-11 w-full min-w-0 rounded-lg border border-border bg-bg-sunken px-3.5 text-[13px] text-text placeholder:text-text-dim focus:border-accent/60 focus:outline-none focus:ring-2 focus:ring-accent/10 disabled:opacity-50;
 }
@@ -402,14 +404,6 @@ textarea {
   display: grid;
   gap: 8px;
 }
-@media (min-width: 640px) {
-  .settings-row {
-    grid-template-columns: 140px minmax(0, 1fr);
-    gap: 20px;
-    align-items: start;
-  }
-}
-
 /* Shared code palette. Keep syntax visible without competing with controls. */
 .syntax-code {
   color: var(--foreground);

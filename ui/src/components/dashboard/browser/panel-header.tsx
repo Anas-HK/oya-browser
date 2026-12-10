@@ -50,11 +50,11 @@ function Meta({ browserId, d, copied, copyId, onOpenPersona }: PanelHeaderProps)
 export default function PanelHeader(p: PanelHeaderProps) {
   const { d, browserId } = p;
   return (
-    <div className="flex items-start gap-3 border-b border-border px-4 py-3">
+    <div className="project-editor flex flex-wrap items-start gap-3 border-b border-border bg-bg-card p-4">
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           {d && <span className={`dot dot-${d.health}`} title={HEALTH_LABEL[d.health]} />}
-          <h2 className="truncate text-[15px] font-semibold text-text">{d?.name || '…'}</h2>
+          <h2 className="break-words text-lg font-semibold text-text">{d?.name || '…'}</h2>
         </div>
         <Meta {...p} />
       </div>

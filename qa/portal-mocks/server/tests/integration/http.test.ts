@@ -10,6 +10,7 @@ import { once } from 'node:events';
 import { request } from 'node:http';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { MAX_UPLOAD_BYTES, TRAINING_STARTS_PER_MINUTE } from '../../src/core/constants.ts';
 import { ACCOUNTS, PASSWORD } from '../../src/fixtures/index.ts';
 import { TOTP_STEP_MS, totpAt } from '../../src/core/index.ts';
 import type { Portal } from '../../src/types/index.ts';
@@ -259,4 +260,75 @@ test('reset: POST /mock/reset clears the lockout', async () => {
       .status,
     302,
   );
+});
+
+test('public training opens each portal without a login cookie or access to staff routes', async () => {
+  for (const portal of Object.keys(HOST) as Portal[]) {
+    const jar: Jar = {};
+    const start = await call(jar, portal, 'GET', '/showcase/start');
+    const prefix = start.location.split('/').slice(0, 3).join('/');
+    assert.match(prefix, /^\/showcase\/[\w-]+$/);
+    assert.equal((await call(jar, portal, 'GET', start.location)).status, 200);
+    assert.deepEqual(jar, {});
+    for (const path of ['/mock/state', '/sso', '/api/login', '/mock/outbox'])
+      assert.equal((await call(jar, portal, 'GET', prefix + path)).status, 404);
+  }
+});
+
+test('simultaneous training requests cannot read each other’s submissions or staff records', async () => {
+  const jar = {};
+  const start = () => call(jar, 'availity', 'GET', '/showcase/start');
+  const [a, b] = await Promise.all([start(), start()]);
+  const prefix = (location: string) => location.split('/').slice(0, 3).join('/');
+  assert.notEqual(a.location, b.location);
+  const item = { member: 'SHOWCASE-FICTIONAL', payer: 'Aetna', cpt: '70450', force: 'yes' };
+  const saved = await call(jar, 'availity', 'POST', prefix(a.location) + '/api/auth/submit', item);
+  assert.ok(saved.json().ref);
+  const detail = '/public/apps/authorizations/inquiry/' + saved.json().ref;
+  assert.match((await call(jar, 'availity', 'GET', prefix(a.location) + detail)).text, /SHOWCASE-FICTIONAL/);
+  assert.doesNotMatch((await call(jar, 'availity', 'GET', prefix(b.location) + detail)).text, /SHOWCASE-FICTIONAL/);
+  assert.doesNotMatch((await call(jar, 'availity', 'GET', '/mock/state')).text, /SHOWCASE-FICTIONAL/);
+});
+
+test('a training workspace accepts only one of two concurrent submissions', async () => {
+  const start = await call({}, 'radmd', 'GET', '/showcase/start');
+  const prefix = start.location.split('/').slice(0, 3).join('/');
+  const submit = () => call({}, 'radmd', 'POST', prefix + '/RadMD/api/submit', { member: 'FICTIONAL' });
+  const replies = await Promise.all([submit(), submit()]);
+  assert.equal(replies.filter((reply) => reply.status === 200).length, 1);
+});
+
+test('refuses oversized training attachments with 413', async () => {
+  const first = await call({}, 'carelon', 'GET', '/showcase/start');
+  const prefix = first.location.split('/').slice(0, 3).join('/');
+  await call({}, 'carelon', 'POST', prefix + '/Order/New', {
+    memberId: 'J123456',
+    dob: '03/08/1988',
+    cpt: '70486',
+    payer: 'Anthem',
+  });
+  const upload = await call(
+    {},
+    'carelon',
+    'POST',
+    prefix + '/Order/Documents',
+    { file: 'a'.repeat(MAX_UPLOAD_BYTES) },
+    'application/x-www-form-urlencoded',
+  );
+  assert.equal(upload.status, 413);
+});
+
+test('excess starts are refused while earlier workspaces remain usable', async () => {
+  const first = await call({}, 'radmd', 'GET', '/showcase/start');
+  for (let i = 0; i < TRAINING_STARTS_PER_MINUTE; i++) await call({}, 'radmd', 'GET', '/showcase/start');
+  assert.equal((await call({}, 'radmd', 'GET', '/showcase/start')).status, 429);
+  assert.equal((await call({}, 'radmd', 'GET', first.location)).status, 200);
+});
+
+test('reset invalidates practice links and restores admission capacity', async () => {
+  await call({}, 'availity', 'POST', '/mock/reset');
+  const start = await call({}, 'availity', 'GET', '/showcase/start');
+  assert.equal((await call({}, 'availity', 'GET', start.location)).status, 200);
+  await call({}, 'availity', 'POST', '/mock/reset');
+  assert.equal((await call({}, 'availity', 'GET', start.location)).status, 404);
 });

@@ -872,6 +872,60 @@
         "operationId": "postBrowsersBrowserIdPlaybooks"
       }
     },
+    "/api/browsers/{browserId}/showcase/{example}/runs": {
+      "post": {
+        "tags": [
+          "Runs"
+        ],
+        "operationId": "startShowcaseRun",
+        "summary": "Start a Showcase example on a connected Oya Desktop",
+        "description": "Opens a foreground tab on the project desktop and starts the fixed example.",
+        "parameters": [
+          {
+            "name": "browserId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "example",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "docs",
+                "amazon",
+                "zillow",
+                "availity",
+                "carelon",
+                "radmd"
+              ]
+            },
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "202": {
+            "description": "Accepted. Poll the project run by its returned id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/browsers/{browserId}/runs": {
       "post": {
         "tags": [

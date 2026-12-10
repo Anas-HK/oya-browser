@@ -1,5 +1,5 @@
 /** RadMD request steps: patient, physician, procedure, CPT and submission. */
-import { bodyOf, esc, html, json, pick, redirect, sessionOf, submitted } from '../../core/index.ts';
+import { bodyOf, esc, html, json, pick, redirect, sessionOf, caseRecords, saveCase } from '../../core/index.ts';
 import { CPTS, ICDS, PAYERS, PROVIDERS } from '../../fixtures/index.ts';
 import type { Fields, Request, Response, Session } from '../../types/index.ts';
 import { normDate } from '../../views/index.ts';
@@ -173,10 +173,10 @@ export async function apiSubmit(req: Request, res: Response) {
     'prior',
     'contact',
   );
-  const ref = `RAD-${REFERENCE_BASE + submitted.length}-2026`;
+  const ref = `RAD-${REFERENCE_BASE + caseRecords().length}-2026`;
   const status = q.conservative === 'Yes' ? 'Approved' : 'In Review';
   const date = normDate(q.serviceDate);
-  submitted.push({
+  saveCase({
     ref,
     portal: PORTAL,
     member: q.member,

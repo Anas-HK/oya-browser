@@ -3,13 +3,14 @@
  */
 'use client';
 
+import PageHeading from '../page-heading';
 import { CircleDot, Upload } from 'lucide-react';
 import { useRef } from 'react';
 
 /** Props for the header. */
 interface Props {
   /** How many playbooks there are. */
-  count: number;
+  count?: number;
   /** Opens the recording dialog. */
   onRecord: () => void;
   /** Imports a playbook export file. */
@@ -49,16 +50,11 @@ function ImportButton({ onImport }: ImportProps) {
 /** The title, count and Record button. */
 export default function TabHeader({ count, onRecord, onImport }: Props) {
   return (
-    <div className="flex shrink-0 flex-wrap items-center gap-3 px-4 py-5 lg:px-6">
-      <div className="mr-auto">
-        <h2 className="text-[22px] font-medium tracking-tight text-text">
-          Playbooks <span className="ml-2 text-[14px] text-text-dim">{count}</span>
-        </h2>
-        <p className="text-[12px] text-text-muted">
-          Flows recorded from an ask() run, or from you doing it yourself. Replayed without the LLM; values you enter or
-          select are variables you can override.
-        </p>
-      </div>
+    <PageHeading
+      title="Recorded workflows (Playbooks)"
+      count={count}
+      description="Record a browser task as a playbook. Replay it with different values whenever you need it."
+    >
       <ImportButton onImport={onImport} />
       <button
         className="btn-primary"
@@ -67,6 +63,6 @@ export default function TabHeader({ count, onRecord, onImport }: Props) {
       >
         <CircleDot className="h-4 w-4" /> Record a flow
       </button>
-    </div>
+    </PageHeading>
   );
 }

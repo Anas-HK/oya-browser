@@ -29,7 +29,9 @@ interface PanelProps {
 
 /** Section → panel. Slack and webhooks save on their own, so they only need the key. */
 export const PANELS: Record<Section, (props: PanelProps) => ReactNode> = {
-  model: ({ editor, config }) => <ModelSection config={config} form={editor.form} choice={editor.choice} />,
+  model: ({ editor, config, apiKey }) => (
+    <ModelSection apiKey={apiKey} config={config} form={editor.form} choice={editor.choice} />
+  ),
   browsers: ({ editor, config }) => (
     <BrowsersSection config={config} form={editor.form} pairing={editor.pairing} openDesktop={editor.openDesktop} />
   ),

@@ -79,6 +79,7 @@ it('saves a model for the selected assistant without remounting its test compose
   const user = userEvent.setup();
   render(<AssistantsTab apiKey="fixture" />);
   await user.type(await screen.findByLabelText('Message'), 'Keep this');
+  await user.click(screen.getByText('Settings and connections'));
   await user.click(screen.getByText('Model settings'));
   await user.selectOptions(screen.getByRole('combobox', { name: 'Model' }), 'fast');
   await user.click(screen.getByRole('button', { name: 'Save model' }));
@@ -100,7 +101,6 @@ it('edits a listed assistant in place and preserves the tester and attached skil
       calendarConfigured: true,
       skills: [{ id: 's', name: 'Compare prices', instructions: 'Use totals.' }],
     })
-    .mockResolvedValueOnce({ state: 'ready', canPair: false })
     .mockResolvedValueOnce(updated);
   const user = userEvent.setup();
   render(<AssistantsTab apiKey="fixture" />);
@@ -108,6 +108,7 @@ it('edits a listed assistant in place and preserves the tester and attached skil
   await user.click(screen.getByRole('button', { name: 'Edit assistant' }));
   await user.clear(screen.getByLabelText('Name'));
   await user.type(screen.getByLabelText('Name'), 'Atlas');
+  await user.click(screen.getByText('Advanced settings'));
   await user.click(screen.getByLabelText('Public web browsing'));
   await user.click(await screen.findByRole('checkbox', { name: 'Google Calendar' }));
   await user.click(screen.getByRole('button', { name: 'Save changes' }));
@@ -140,6 +141,7 @@ it('lets a builder inspect a second provider without sending an assistant or cre
   mockApi.mockResolvedValueOnce({ assistants: [], skills: [], modelChoices });
   render(<AssistantsTab apiKey="fixture" />);
   const user = userEvent.setup();
+  await user.click(await screen.findByText('Advanced settings'));
   await user.selectOptions(await screen.findByLabelText('Provider'), 'openai');
   expect((screen.getByRole('option', { name: /GPT.*Requires provider setup/ }) as HTMLOptionElement).disabled).toBe(
     true,
@@ -159,6 +161,7 @@ it('creates a reusable skill without submitting the assistant and attaches it on
   render(<AssistantsTab apiKey="fixture" />);
   await user.type(await screen.findByLabelText('Name'), agent.name);
   await user.type(screen.getByLabelText('Instructions'), agent.instructions);
+  await user.click(screen.getByText('Advanced settings'));
   await user.click(screen.getByRole('button', { name: 'New skill' }));
   await user.type(screen.getByLabelText('Skill name'), 'Bookings{Enter}');
   expect(mockApi.mock.calls).toHaveLength(1);
@@ -179,6 +182,7 @@ it('shows saved skills and connections to a viewer without edit or pairing contr
     readOnly: true,
   });
   render(<AssistantsTab apiKey="fixture" />);
+  await userEvent.click(await screen.findByText('Settings and connections'));
   await userEvent.click(await screen.findByText('Skills, plugins and connections'));
   expect(screen.getByText('Bookings')).toBeTruthy();
   expect(screen.getByText('Google Calendar via Composio')).toBeTruthy();
@@ -207,6 +211,7 @@ it('confirms shared skill deletion, retries failures, and preserves the draft na
   const name = screen.getByRole('textbox', { name: 'Name' });
   await user.clear(name);
   await user.type(name, 'Draft');
+  await user.click(screen.getByText('Advanced settings'));
   const remove = screen.getByRole('button', { name: 'Delete skill Bookings' });
   await user.click(remove);
   expect(await screen.findByText(/2 saved assistants use this skill/)).toBeTruthy();

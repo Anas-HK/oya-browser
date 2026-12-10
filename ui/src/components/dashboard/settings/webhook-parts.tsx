@@ -100,8 +100,8 @@ export function SigningSecret({ secret }: { /** The secret. */ secret: string })
   return (
     <div className="mt-5 rounded-lg border border-yellow/25 bg-yellow/5 p-3">
       <p className="text-[12px] leading-5 text-text-secondary">Signing secret, copy it now, it won’t be shown again.</p>
-      <div className="mt-2 flex items-center gap-2">
-        <code className="min-w-0 flex-1 truncate rounded-md border border-border bg-bg-sunken px-2 py-1.5 font-mono text-[11px] text-text">
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <code className="min-w-0 flex-[1_1_12rem] wrap-anywhere rounded-md border border-border bg-bg-sunken px-2 py-1.5 font-mono text-[11px] text-text">
           {secret}
         </code>
         <button
@@ -144,14 +144,14 @@ function DeliveryRow({
 }) {
   const dot = Object.hasOwn(DELIVERY_DOT, d.state) ? DELIVERY_DOT[d.state] : 'bg-red';
   return (
-    <li className="flex items-center gap-3 py-2">
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
       <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${dot}`} />
-      <span className="min-w-0 flex-1 truncate font-mono">{d.type ?? 'event'}</span>
+      <span className="min-w-0 flex-[1_1_10rem] font-mono wrap-anywhere">{d.type ?? 'event'}</span>
       <span className="text-text-muted">
         {d.state}
         {d.attempts > 1 ? ` · ${d.attempts} tries` : ''} · {ago(new Date(d.at).toISOString())}
       </span>
-      <button type="button" className="btn-ghost h-7" onClick={onReplay}>
+      <button type="button" className="btn-ghost h-7 shrink-0" onClick={onReplay}>
         Replay
       </button>
     </li>

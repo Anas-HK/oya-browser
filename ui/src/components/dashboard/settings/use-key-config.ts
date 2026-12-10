@@ -28,5 +28,5 @@ export function useKeyConfig(apiKey: string) {
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
   useEffect(() => loadInto(apiKey, { setConfig, setError }), [apiKey, attempt]);
-  return { config, error, setError, retry: () => setAttempt((a) => a + 1) };
+  return { config, setConfig, error, setError, retry: () => setAttempt((a) => a + 1) };
 }

@@ -3,6 +3,7 @@
  */
 'use client';
 
+import { DataRegion } from '../data-region';
 import { Fragment, useState } from 'react';
 import { Workflow } from 'lucide-react';
 import SyntaxCode from '@/components/ui/syntax-code';
@@ -65,7 +66,7 @@ export default function PlaybookTable({ apiKey, playbooks, now, on }: Props) {
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const list = playbooks || [];
   return (
-    <div className="data-scroll mx-4 mb-4 min-h-0 flex-initial overflow-auto rounded-xl border border-border bg-bg-card/25 lg:mx-6 lg:mb-6">
+    <DataRegion label="Recorded workflows table">
       <table className="data-table w-full table-fixed border-collapse text-[13px]" aria-label="Playbooks">
         <TableHead />
         <tbody>
@@ -90,6 +91,6 @@ export default function PlaybookTable({ apiKey, playbooks, now, on }: Props) {
         </tbody>
       </table>
       {playbooks && list.length === 0 && <EmptyPlaybooks />}
-    </div>
+    </DataRegion>
   );
 }

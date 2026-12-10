@@ -22,9 +22,7 @@ export default function VerificationSection({
 }) {
   return (
     <>
-      <SectionHeading eyebrow="Continuity" title="Keep the session moving.">
-        Choose how browsers handle verification prompts.
-      </SectionHeading>
+      <SectionHeading title="Verification settings">Choose how browsers handle verification prompts.</SectionHeading>
       <div className="space-y-5">
         <Row id="settings-captcha" label="CAPTCHA solver" hint="Optional automatic solving.">
           <Select

@@ -116,8 +116,8 @@ function RoutingFailover() {
       {/* ============ ROUTING & FAILOVER ============ */}
       <SectionHeading id="routing-failover">Multi-Provider Routing & Failover</SectionHeading>
       <p className="mb-3 text-[15px] leading-relaxed">
-        Configure providers in the dashboard under <strong>Control → Providers</strong> or via the API. Each provider
-        has a unique route name, vendor type, priority (0 goes first), and session capacity.
+        Configure providers in the dashboard under <strong>Project activity → Providers</strong> or via the API. Each
+        provider has a unique route name, vendor type, priority (0 goes first), and session capacity.
       </p>
       <CodeBlock>{`// Point any CDP client at the Oya Control Plane gateway, key in a header:
 const browser = await chromium.connectOverCDP("wss://oyabrowser.com/connect", {

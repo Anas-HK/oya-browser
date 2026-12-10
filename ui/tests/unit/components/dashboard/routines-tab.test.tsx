@@ -74,14 +74,14 @@ describe('RoutinesTab', () => {
   it('shows what a routine is for when there are none', async () => {
     serve([]);
     await setup();
-    expect(screen.getByText('No routines yet')).toBeTruthy();
+    expect(screen.getByText('No scheduled tasks yet')).toBeTruthy();
   });
 
   it('keeps the last list and says why a refresh failed', async () => {
     apiMock.mockRejectedValueOnce(new Error('forbidden'));
     await setup();
     expect(screen.getByRole('alert').textContent).toBe('Could not reach this project’s routines: forbidden');
-    expect(screen.queryByText('No routines yet')).toBeNull();
+    expect(screen.queryByText('No scheduled tasks yet')).toBeNull();
   });
 
   it('lists a routine with its schedule, where it runs, and when it runs next', async () => {
@@ -91,14 +91,14 @@ describe('RoutinesTab', () => {
     expect(within(row).getByText('Every hour')).toBeTruthy();
     expect(within(row).getByText('Cloud')).toBeTruthy();
     expect(within(row).getByText('Never run')).toBeTruthy();
-    expect(screen.getByRole('heading', { name: /Routines/ }).textContent).toBe('Routines 1');
+    expect(screen.getByRole('heading', { name: /Scheduled tasks/ }).textContent).toBe('Scheduled tasks 1');
   });
 
   it('makes a routine every 2 hours in the cloud, sending the person’s time zone', async () => {
     const made = routine({ id: 'r2', name: 'Inbox', schedule: { kind: 'every', n: 2, unit: 'hours' } });
     serve([], (path, opts) => (path === '/routines' && opts.method === 'POST' ? made : {}));
     await setup();
-    await userEvent.click(screen.getByRole('button', { name: /New routine/ }));
+    await userEvent.click(screen.getByRole('button', { name: /New task/ }));
     await userEvent.type(screen.getByLabelText('Name'), 'Inbox');
     await userEvent.type(screen.getByLabelText('Prompt'), 'Summarize');
     await userEvent.clear(screen.getByLabelText('How often'));
@@ -127,7 +127,7 @@ describe('RoutinesTab', () => {
       return path === '/routines' ? routine({ id: 'r2' }) : {};
     });
     await setup();
-    await userEvent.click(screen.getByRole('button', { name: /New routine/ }));
+    await userEvent.click(screen.getByRole('button', { name: /New task/ }));
     await userEvent.type(screen.getByLabelText('Name'), 'Tea');
     await userEvent.selectOptions(screen.getByLabelText('Does'), 'prices');
     await userEvent.type(screen.getByLabelText('item'), 'tea');
@@ -144,7 +144,7 @@ describe('RoutinesTab', () => {
   it('sends no profile for the default, and no values with a prompt', async () => {
     serve([], (path, opts) => (path === '/routines' && opts.method === 'POST' ? routine({ id: 'r2' }) : {}));
     await setup();
-    await userEvent.click(screen.getByRole('button', { name: /New routine/ }));
+    await userEvent.click(screen.getByRole('button', { name: /New task/ }));
     await userEvent.type(screen.getByLabelText('Name'), 'Inbox');
     await userEvent.type(screen.getByLabelText('Prompt'), 'Summarize');
     await userEvent.click(screen.getByRole('button', { name: 'Save routine' }));
@@ -163,7 +163,7 @@ describe('RoutinesTab', () => {
   it('says what is missing instead of saving an empty routine', async () => {
     serve([]);
     await setup();
-    await userEvent.click(screen.getByRole('button', { name: /New routine/ }));
+    await userEvent.click(screen.getByRole('button', { name: /New task/ }));
     await userEvent.click(screen.getByRole('button', { name: 'Save routine' }));
     expect(screen.getByText('Give the routine a name.')).toBeTruthy();
     expect(screen.getByText('Write the prompt, or pick a playbook.')).toBeTruthy();

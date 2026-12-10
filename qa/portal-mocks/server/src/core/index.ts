@@ -7,3 +7,4 @@ export * from './mfa.ts';
 export * from './page.ts';
 export * from './sessions.ts';
 export * from './state.ts';
+export * from './training.ts';

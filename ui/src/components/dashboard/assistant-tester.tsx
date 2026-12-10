@@ -162,7 +162,7 @@ export default function AssistantTester({
 }) {
   const test = useTester(apiKey, id);
   return (
-    <form onSubmit={test.send} className="grid gap-5 rounded-2xl border border-border bg-bg-card p-5 sm:p-7">
+    <form onSubmit={test.send} className="assistant-conversation">
       <header className="flex items-start gap-3">
         <MessagesSquare aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-text-muted" />
         <div>

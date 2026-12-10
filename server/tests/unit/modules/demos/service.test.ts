@@ -141,3 +141,22 @@ describe('DemoService', () => {
     assert.equal(await refusal(() => demos.status('admin-1', 'run-9')), 404);
   });
 });
+
+it('launches every public showcase without installing account credentials', async () => {
+  const { demos, calls } = harness();
+  for (const id of ['docs', 'amazon', 'zillow', 'availity', 'carelon', 'radmd'])
+    await demos.showcase('my-key', 'desk-1', id);
+  assert.equal(calls.runs.length, 6);
+  assert.deepEqual(calls.logins, []);
+  assert.deepEqual(calls.factors, []);
+  assert.ok(calls.runs.slice(3).every((r) => new URL(r.data.start).pathname === '/showcase/start'));
+});
+
+it('refuses a foreign desktop, a cloud browser and private or inherited example IDs', async () => {
+  const { demos, calls } = harness();
+  for (const id of ['theirs', 'cloud-1', 'missing'])
+    assert.equal(await refusal(() => demos.showcase('my-key', id, 'docs')), 404);
+  for (const id of ['bot-check', 'constructor', 'unknown'])
+    assert.equal(await refusal(() => demos.showcase('my-key', 'desk-1', id)), 404);
+  assert.deepEqual(calls.runs, []);
+});

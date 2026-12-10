@@ -25,7 +25,7 @@ interface Props extends ToolbarActionsProps {
 export default function Toolbar({ filter, onFilter, filterRef, visibleCount, ...actions }: Props) {
   const total = actions.rows.length;
   return (
-    <div className="flex shrink-0 flex-wrap items-center gap-3 px-4 py-4 lg:px-6">
+    <div className="flex shrink-0 flex-wrap items-center gap-3 py-4">
       <FilterInput filter={filter} onFilter={onFilter} filterRef={filterRef} />
       {anyFilter(filter) && (
         <button className="btn-ghost h-9 px-2 text-[12px]" onClick={() => onFilter(NO_FILTER)}>
@@ -33,8 +33,7 @@ export default function Toolbar({ filter, onFilter, filterRef, visibleCount, ...
         </button>
       )}
       <span className="ml-1 text-[12px] num text-text-muted">
-        {visibleCount}
-        {visibleCount !== total ? ` of ${total}` : ''}
+        {visibleCount !== total && `${visibleCount} of ${total}`}
       </span>
       <ToolbarActions {...actions} />
     </div>

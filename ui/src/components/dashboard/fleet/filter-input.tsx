@@ -31,9 +31,9 @@ export default function FilterInput({ filter, onFilter, filterRef }: Props) {
             (e.target as HTMLInputElement).blur();
           }
         }}
-        placeholder="Filter by name, url, persona, provider…"
+        placeholder="Search browsers"
         className="field pl-8 pr-12"
-        aria-label="Filter browsers"
+        aria-label="Search browsers"
       />
       <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2">
         <Kbd>/</Kbd>

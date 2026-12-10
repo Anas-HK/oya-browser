@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { NextConfig } from "next";
 
 /**
@@ -48,6 +50,11 @@ const ALIASES: [string, string][] = [
 const nextConfig: NextConfig = {
   async redirects() {
     return ALIASES.map(([source, destination]) => ({ source, destination, permanent: true }));
+  },
+  // Copy the readable helper source alongside the same module the hosted runner imports.
+  env: {
+    NEXT_PUBLIC_PROTOCOL_EXAMPLE: readFileSync(join(__dirname, "src/components/dashboard/playground/protocol.example.mjs"), "utf8"),
+    NEXT_PUBLIC_REPLAY_EXAMPLE: readFileSync(join(__dirname, "src/components/dashboard/playground/replay.example.mjs"), "utf8"),
   },
   output: "standalone",
   devIndicators: false,

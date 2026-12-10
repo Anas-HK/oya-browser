@@ -2,7 +2,7 @@
  * Unit tests for FleetStrip: every number is a filter.
  */
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { fireEvent, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import FleetStrip from '@/components/dashboard/fleet-strip';
 import type { Fleet } from '@/components/dashboard/types';
@@ -39,6 +39,7 @@ describe('FleetStrip', () => {
 
   it('lists providers busiest first', () => {
     render(<FleetStrip fleet={fleet()} rate={null} filter={noFilter} onFilter={vi.fn()} />);
+    fireEvent.click(screen.getByText('Filters'));
     const group = screen.getByRole('group', { name: 'Filter by provider' });
     expect(group.textContent).toBe('2Steel1Anchor');
   });
@@ -58,6 +59,6 @@ describe('FleetStrip', () => {
 
   it('shows dashes before the first poll', () => {
     render(<FleetStrip fleet={null} rate={null} filter={noFilter} onFilter={vi.fn()} />);
-    expect(screen.getAllByText('—')).toHaveLength(3);
+    expect(screen.getAllByText('—')).toHaveLength(2);
   });
 });

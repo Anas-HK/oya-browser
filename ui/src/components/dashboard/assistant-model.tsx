@@ -1,7 +1,7 @@
 /** Choose a project-supported model without changing other assistants or an existing device connection. */
 'use client';
-import { useRef, useState } from 'react';
-import SettingsDialog from './settings-dialog';
+import { useContext, useRef, useState } from 'react';
+import { ProviderNavigation } from './settings/provider-navigation';
 import { api, errorMessage } from '@/lib/api-client';
 /** Stable provider and model IDs, stored together so changing providers cannot silently reroute a pin. */
 export interface Pin {
@@ -37,6 +37,7 @@ export function pinFor(form: FormData) {
 }
 /** Properties shared by create and edit without tying setup to the conversation lifecycle. */
 interface FieldProps {
+  /** Current assistant name for returning from provider setup. */ assistantName?: string;
   /** Current project catalog. */ catalog: Catalog;
   /** Initial explicit override. */ pin?: Pin | null;
   /** Disable input during save. */ disabled?: boolean;
@@ -45,10 +46,10 @@ interface FieldProps {
 }
 const fieldStyle = 'field h-11 w-full min-w-0 rounded-lg px-3 text-base focus:ring-2';
 /** Inspect a provider without changing credentials or the durable pin. */
-export function ModelField({ catalog, pin, disabled, apiKey, refresh }: FieldProps) {
+export function ModelField({ catalog, pin, disabled, assistantName, refresh }: FieldProps) {
   const [provider, setProvider] = useState(pin?.provider ?? '');
   const [model, setModel] = useState(pin?.model ?? '');
-  const [setup, setSetup] = useState(false);
+  const openSettings = useContext(ProviderNavigation);
   const focus = useRef<HTMLSelectElement>(null);
   const providers = catalog.providers ?? [{ id: catalog.provider, label: catalog.provider, models: catalog.models }];
   const group = providers.find((p) => p.id === (provider || catalog.provider));
@@ -59,10 +60,9 @@ export function ModelField({ catalog, pin, disabled, apiKey, refresh }: FieldPro
     setProvider(p);
     setModel('');
   };
-  const close = () => {
-    setSetup(false);
+  const close = (opener: HTMLButtonElement) => {
     refresh();
-    requestAnimationFrame(() => focus.current?.focus());
+    requestAnimationFrame(() => (opener.isConnected ? opener : focus.current)?.focus());
   };
   return (
     <div className="grid w-full min-w-0 gap-3">
@@ -78,8 +78,12 @@ export function ModelField({ catalog, pin, disabled, apiKey, refresh }: FieldPro
           setProvider(id ? group?.id || '' : '');
         }}
       />
-      <ProviderSetup models={models} allowed={catalog.canConfigure} open={() => setSetup(true)} disabled={disabled} />
-      {setup && group && <SettingsDialog open apiKey={apiKey} initialProvider={group.id} onClose={close} />}
+      <ProviderSetup
+        models={models}
+        allowed={catalog.canConfigure}
+        open={(opener) => group && openSettings?.(group.id, assistantName || 'assistant editor', () => close(opener))}
+        disabled={disabled}
+      />
     </div>
   );
 }
@@ -171,12 +175,17 @@ function ProviderSetup({
 }: {
   /** Available choices. */ models: Choice[];
   /** Can configure the project. */ allowed?: boolean;
-  /** Open the existing settings. */ open: () => void;
+  /** Preserve the opener for keyboard return. */ open: (opener: HTMLButtonElement) => void;
   /** Pending save. */ disabled?: boolean;
 }) {
   if (!models.some((m) => m.reason && m.reason !== 'Restricted by project policy')) return null;
   return allowed ? (
-    <button className="btn-ghost h-11 justify-self-start" type="button" onClick={open} disabled={disabled}>
+    <button
+      className="btn-ghost h-11 justify-self-start"
+      type="button"
+      onClick={(e) => open(e.currentTarget)}
+      disabled={disabled}
+    >
       Set up provider
     </button>
   ) : (
@@ -207,6 +216,7 @@ function useSaveModel(apiKey: string, id: string, catalog: Catalog, onSave: (pin
 }
 /** Save only the model field, preserving all other settings and the active test conversation. */
 interface ModelSettingsProps {
+  /** Display name for returning from provider setup. */ assistantName?: string;
   /** Project credential. */ apiKey: string;
   /** Assistant identifier. */ id: string;
   /** Saved selection. */ pin?: Pin | null;
@@ -234,6 +244,7 @@ export function ModelSettings(props: ModelSettingsProps) {
           <p role="alert">This model is unavailable. Choose another model or use the project default.</p>
         )}
         <ModelField
+          assistantName={props.assistantName}
           key={pin?.provider + '/' + pin?.model}
           catalog={catalog}
           pin={pin}

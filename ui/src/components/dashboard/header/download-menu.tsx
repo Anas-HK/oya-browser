@@ -26,11 +26,11 @@ export default function DownloadMenu() {
   return (
     <details className="relative shrink-0" onKeyDown={closeOnEscape} onBlur={closeOnBlur}>
       <summary
-        className="btn-primary cursor-pointer list-none [&::-webkit-details-marker]:hidden"
+        className="btn-ghost cursor-pointer list-none [&::-webkit-details-marker]:hidden"
         aria-label="Download Oya Browser"
       >
         <Download className="h-4 w-4" aria-hidden="true" />
-        <span>
+        <span className="hidden sm:inline">
           Download<span className="hidden md:inline"> browser</span>
         </span>
       </summary>

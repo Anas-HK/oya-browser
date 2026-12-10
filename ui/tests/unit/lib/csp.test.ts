@@ -26,7 +26,9 @@ describe('contentSecurityPolicy', () => {
 
   it('allows requests to an API on another origin', () => {
     vi.stubEnv('NEXT_PUBLIC_API_URL', 'https://api.example.com/v1');
-    expect(directives(contentSecurityPolicy('n', false))['connect-src']).toBe("'self' https://api.example.com");
+    expect(directives(contentSecurityPolicy('n', false))['connect-src']).toBe(
+      "'self' https://api.example.com wss://api.example.com",
+    );
   });
 
   it('lets the page reach PostHog only when the operator set its host', () => {

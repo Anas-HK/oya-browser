@@ -2,7 +2,7 @@
 import { DATE_PART_WIDTH } from '../core/constants.ts';
 import type { Authorization, Portal } from '../types/index.ts';
 import { markup, renderTemplate } from './template.ts';
-import { esc, submitted } from '../core/index.ts';
+import { esc, caseRecords } from '../core/index.ts';
 import { AUTHS, CPTS, ICDS, MEMBERS, PROVIDERS } from '../fixtures/index.ts';
 
 /** Typeahead sources, all matched on code/NPI or name: GET /lookup/<kind>?q= */
@@ -54,7 +54,7 @@ export function normDate(s: string) {
 /** The authorizations one portal can see: the seeded ones plus what was submitted there. */
 export const authsOn = (portal: Portal) => [
   ...AUTHS.filter((a) => a.portal === portal),
-  ...submitted.filter((a) => a.portal === portal),
+  ...caseRecords().filter((a) => a.portal === portal),
 ];
 
 /** Name lookups for display. */

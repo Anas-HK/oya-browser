@@ -74,8 +74,8 @@ describe('draft rules', () => {
 describe('nextTab', () => {
   it('wraps arrows around both ends', () => {
     expect(nextTab('ArrowRight', 4, 5)).toBe(0);
-    expect(nextTab('ArrowUp', 0, 5)).toBe(4);
-    expect(nextTab('ArrowDown', 1, 5)).toBe(2);
+    expect(nextTab('ArrowLeft', 0, 5)).toBe(4);
+    expect(nextTab('ArrowDown', 1, 5)).toBeNull();
   });
   it('jumps with Home and End', () => {
     expect(nextTab('Home', 3, 5)).toBe(0);

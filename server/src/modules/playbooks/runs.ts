@@ -122,9 +122,10 @@ export function get(owner, id) {
 }
 
 /** Answer the run's open attention request, announcing it resumed. False when it is not waiting for anyone. */
-export function respond(owner, id, response = 'done') {
+export function respond(owner, id, response = 'done', attentionId?: string) {
   const run = runs.get(id);
   if (!run || run.owner !== owner || !run.waiter) return false;
+  if (attentionId !== undefined && run.attention?.id !== attentionId) return false;
   const { waiter } = run;
   Object.assign(run, { waiter: null, attention: null, status: 'running' });
   waiter(String(response));

@@ -28,7 +28,7 @@ import {
   type PersonaRepository,
 } from '../modules/personas/index.ts';
 import { createBilling } from '../modules/billing/index.ts';
-import { DemoService, type RunView } from '../modules/demos/index.ts';
+import { DemoService, type DemoDeps, type RunView } from '../modules/demos/index.ts';
 import {
   OWNER_CACHE_TTL_MS,
   claimUrl,
@@ -179,15 +179,15 @@ const playbooks = () => import('../modules/playbooks/index.ts');
 const DEMO_LANE_PREFIX = 'sdk-demo-';
 
 /** Starts a prompt as a background run on the path POST /browsers/:id/runs takes, in a new tab of the desktop. */
-async function startPromptRun(key: string, browserId: string, prompt: string, data: Record<string, unknown>) {
+const startPromptRun: DemoDeps['startRun'] = async (key, browserId, prompt, data, showcaseOrigin) => {
   const [{ startRun, runJob }, { inLane }] = await Promise.all([
     playbooks(),
     import('../modules/browsers/connection/lane.ts'),
   ]);
-  const job = { key, browserId, pb: null, prompt, data, secrets: {}, autoHeal: true };
+  const job = { key, browserId, pb: null, prompt, data, showcaseOrigin, secrets: {}, autoHeal: true };
   const run = () => startRun(key, browserId, ({ requestHuman, onStep }) => runJob({ ...job, onStep }, requestHuman));
   return inLane(`${DEMO_LANE_PREFIX}${randomUUID()}`, run) as RunView;
-}
+};
 
 /** Account services share composition without sharing provider-owned subscription state. */
 function accountServices(personas: PersonaService) {
