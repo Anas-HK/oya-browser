@@ -6,6 +6,14 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Unreleased
 
+### Fixed
+
+- 1.0.341 never shipped: a release check stopped its build. This release carries its changes, so profiles speak English unless you chose another language, and the language can be changed in settings.
+
+### Changed
+
+- Added a project home with a copyable desktop agent setup prompt and on-demand API key access. The dashboard now has a labeled left menu on desktop and a compact project menu on mobile.
+
 ## [1.0.341](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.341) · 2026-12-10
 
 ### Changed

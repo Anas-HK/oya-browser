@@ -274,10 +274,12 @@ try {
   assert(before === again, 'the same persona yields a byte-identical fingerprint');
 
   // 3. The default persona reproduces the pre-persona fingerprint exactly, so
-  //    a customer running one account sees no change.
+  //    a customer running one account sees no change. A browser before 1.0.341
+  //    gets exactly that; newer ones get it speaking English (personas/language.ts).
   const { getFingerprintForKey } = await import('../../src/modules/personas/fingerprint.ts');
+  const legacy = P.fingerprintFor(P.defaultFor('tenant-key'), { legacyLanguage: true });
   assert(
-    JSON.stringify(P.fingerprintFor(P.defaultFor('tenant-key'))) === JSON.stringify(getFingerprintForKey('tenant-key')),
+    JSON.stringify(legacy) === JSON.stringify(getFingerprintForKey('tenant-key')),
     'the default persona matches the fingerprint that key had before personas',
   );
 
