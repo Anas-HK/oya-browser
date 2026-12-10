@@ -21,6 +21,7 @@ import * as popups from './popup-tabs.ts';
 import { loadInTab, isUnprotected } from './load.ts';
 import { isHome, shownViewOf } from './home.ts';
 import {
+  focusPage,
   initialTab,
   mountTab,
   sessionPreferences,
@@ -363,6 +364,12 @@ export class TabManager {
     this.showInShell(tab);
   }
 
+  /** A person picked this tab (strip click, Cmd/Ctrl+1-9, Ctrl+Tab): show it and give its page the keyboard. */
+  selectTab(id: number): void {
+    this.activateTab(id);
+    if (this.activeTabId === id) focusPage(this.deps, this.find(id)!);
+  }
+
   /** Mounts a tab's view on the shell window (unless an overlay holds it) and tells the strip what is showing. */
   showInShell(tab: Tab): void {
     mountTab(this.deps, tab);
@@ -387,7 +394,7 @@ export class TabManager {
   /** Moves along the strip, independently of the most-recent return order. */
   cycleTab(offset: number): void {
     const target = this.selection.cycle(this.list, this.activeTabId, offset);
-    if (target !== undefined) this.activateTab(target);
+    if (target !== undefined) this.selectTab(target);
   }
 
   /** Closes a tab. `keepOne: false` lets a bulk close empty the list. */

@@ -6,6 +6,7 @@ import { describe, it, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { TabManager } from '../../../../src/main/tabs/tabs.ts';
 import { normalizeAddress } from '../../../../src/main/tabs/navigation.ts';
+import { HOME_URL } from '../../../../src/main/tabs/constants.ts';
 import { mainCtx } from '../../support/main-ctx.cjs';
 import { flush } from '../../support/fakes.cjs';
 import { incognitoSession } from '../../support/incognito.ts';
@@ -74,6 +75,50 @@ describe('address-bar navigation', () => {
     await ctx.tabs.navigateActive('a.test');
     assert.ok(!tab.view.webContents.loaded.includes('https://a.test'));
     assert.equal(tab.navigationPending, false);
+  });
+
+  it('an address-bar load hands the page the keyboard, so Cmd/Ctrl+A selects the page', async () => {
+    tab.view.webContents.calls.length = 0;
+    await ctx.tabs.navigateActive('a.test');
+    assert.ok(tab.view.webContents.calls.includes('focus'));
+  });
+
+  it('an address typed on the start page focuses the page once it starts loading and leaves the start page', async () => {
+    const home = ctx.tabs.find(ctx.tabs.createTab(HOME_URL, true));
+    await home.ready;
+    await ctx.tabs.navigateActive('a.test');
+    assert.ok(!home.view.webContents.calls.includes('focus'), 'not while it is still the start page');
+    home.view.webContents.emit('did-start-navigation', { isMainFrame: true, url: 'https://a.test/' });
+    assert.ok(home.view.webContents.calls.includes('focus'));
+  });
+
+  it('a start-page load refused for want of protection leaves no focus listener behind', async () => {
+    const home = ctx.tabs.find(ctx.tabs.createTab(HOME_URL, true));
+    await home.ready;
+    home.protection = 'failed';
+    const before = home.view.webContents.listenerCount('did-start-navigation');
+    await ctx.tabs.navigateActive('a.test');
+    await ctx.tabs.navigateActive('b.test');
+    await flush();
+    assert.equal(home.view.webContents.listenerCount('did-start-navigation'), before);
+  });
+
+  it('a load that finishes after the person moved to another tab does not focus the hidden page', async () => {
+    let release;
+    ctx.cookies.pullCookiesFor = () => new Promise((resolve) => (release = resolve));
+    const pending = ctx.tabs.navigateActive('a.test');
+    ctx.tabs.createTab('https://other.test/', true);
+    tab.view.webContents.calls.length = 0;
+    release();
+    await pending;
+    assert.ok(!tab.view.webContents.calls.includes('focus'));
+  });
+
+  it('a load refused because an agent took control does not focus the page', async () => {
+    tab.view.webContents.calls.length = 0;
+    ctx.control.state.interactive = false;
+    await ctx.tabs.navigateActive('a.test');
+    assert.ok(!tab.view.webContents.calls.includes('focus'));
   });
 
   it('does nothing without an active tab', async () => {

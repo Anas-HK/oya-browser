@@ -7,10 +7,11 @@ import { isIncognito } from '../incognito/index.ts';
 import type { AppServices } from '../app/services.ts';
 import { WEB_URL, SEARCH_URL } from './constants.ts';
 import { loadInTab, isUnprotected, showUnprotected } from './load.ts';
+import { focusPage } from './tab-lifecycle.ts';
 import type { Tab } from './types.ts';
 
 /** The services the address bar uses. */
-type Deps = Pick<AppServices, 'tabs' | 'control' | 'recorder' | 'cookies' | 'agentTab'>;
+type Deps = Pick<AppServices, 'tabs' | 'control' | 'recorder' | 'cookies' | 'agentTab' | 'overlays'>;
 
 /** A host, with an optional port and path: has a dot, or is localhost, and no spaces. */
 const HOST = /^(localhost|[^\s/:]+\.[^\s/:]+)(:\d+)?(\/\S*)?$/i;
@@ -88,8 +89,35 @@ export class AddressBar {
     const { tabs } = this.deps;
     if (tab.view.webContents.isDestroyed() || tab.navigationRequest !== request) return;
     tab.navigationPending = false;
-    if (this.deps.agentTab.humanMay(tab.id))
-      loadInTab(tab, url).catch((e) => isUnprotected(e) && showUnprotected(tabs, tab));
+    if (this.deps.agentTab.humanMay(tab.id)) this.load(tab, url);
     tabs.sendTabList();
+  }
+
+  /**
+   * Loads the address and hands the page the keyboard, so Cmd/Ctrl+A selects the page rather than the shell;
+   * not when the person moved to another tab during the cookie pull, or their typing would go to a hidden page.
+   */
+  private load(tab: Tab, url: string): void {
+    const stopWaiting = this.focusWhenShown(tab);
+    loadInTab(tab, url).catch((e) => {
+      stopWaiting();
+      if (isUnprotected(e)) showUnprotected(this.deps.tabs, tab);
+    });
+  }
+
+  /**
+   * A web page takes the keyboard at once; a start-page tab only once its load begins, when it stops
+   * being the start page and its view is mounted (wireHome, registered first, has run by then).
+   * Returns how to stop waiting: a refused load never starts, and its listener would otherwise pile up.
+   */
+  private focusWhenShown(tab: Tab): () => void {
+    const contents = tab.view.webContents;
+    const focus = (): void => void (tab.id === this.deps.tabs.activeTabId && focusPage(this.deps, tab));
+    if (!tab.home) {
+      focus();
+      return () => {};
+    }
+    contents.once('did-start-navigation', focus);
+    return () => contents.removeListener('did-start-navigation', focus);
   }
 }

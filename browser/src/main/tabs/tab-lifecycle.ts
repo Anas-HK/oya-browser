@@ -33,6 +33,23 @@ export function initialTab(id: number, view: TabView, url: string): Tab {
 /** What mounting a tab touches: the window, its layout, its strip, and the find bar that must not follow to another page. */
 type MountDeps = Pick<AppServices, 'overlays' | 'shell' | 'layout' | 'tabs' | 'findBar'>;
 
+/** What handing the keyboard to a page checks: whether its view is mounted, and whether the person may use it. */
+type FocusDeps = Pick<AppServices, 'overlays' | 'agentTab'>;
+
+/**
+ * Gives a shown web page the keyboard, as Chrome does when a person switches tabs or loads an address.
+ * Without it focus stays in the shell, and Cmd/Ctrl+A, copy and page keys land there instead.
+ * Only person-driven paths call it: mounting is shared with agents, whose tabs are claimed only after
+ * they are shown, and focusing there would take the keyboard (or raise the window) from the person.
+ * Skipped under an overlay (the view is off the window), on the start page, for a popup (its own
+ * window is raised instead), and on an agent's tab.
+ */
+export function focusPage(deps: FocusDeps, tab: Tab): void {
+  if (deps.overlays.names.size || tab.home || tab.window || !deps.agentTab.humanMay(tab.id)) return;
+  const contents = tab.view.webContents;
+  if (!contents.isDestroyed()) contents.focus();
+}
+
 /** Mount the owned view without recreating its renderer, cookies or navigation history. */
 export function mountTab(deps: MountDeps, tab: Tab): void {
   const shown = shownViewOf(tab) as BrowserView | null;
