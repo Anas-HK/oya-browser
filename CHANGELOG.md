@@ -6,6 +6,8 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Unreleased
 
+## [1.0.341](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.341) · 2026-12-10
+
 ### Changed
 
 - Every profile now speaks English (US) unless you chose another language. Some profiles had been given German or Japanese at random, so sites like Slack showed up in those languages. Cloud browsers switch on their next start, and the desktop app after its next restart; an Oya older than 1.0.341 keeps the language it has until it updates.
