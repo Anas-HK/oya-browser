@@ -6,6 +6,8 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Unreleased
 
+## [1.0.344](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.344) · 2026-12-10
+
 ### Changed
 
 - Project pages share a layout and tab navigation. Showcase offers six recorded examples and live runs on Oya Desktop. SDK Playground starts a fresh cloud browser for each run, shows the output, and closes the browser afterward.
