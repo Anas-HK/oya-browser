@@ -283,8 +283,9 @@ test('simultaneous training requests cannot read each other’s submissions or s
   assert.notEqual(a.location, b.location);
   const item = { member: 'SHOWCASE-FICTIONAL', payer: 'Aetna', cpt: '70450', force: 'yes' };
   const saved = await call(jar, 'availity', 'POST', prefix(a.location) + '/api/auth/submit', item);
-  assert.ok(saved.json().ref);
-  const detail = '/public/apps/authorizations/inquiry/' + saved.json().ref;
+  const ref: unknown = saved.json().ref;
+  assert.ok(typeof ref === 'string' && ref.length > 0);
+  const detail = '/public/apps/authorizations/inquiry/' + ref;
   assert.match((await call(jar, 'availity', 'GET', prefix(a.location) + detail)).text, /SHOWCASE-FICTIONAL/);
   assert.doesNotMatch((await call(jar, 'availity', 'GET', prefix(b.location) + detail)).text, /SHOWCASE-FICTIONAL/);
   assert.doesNotMatch((await call(jar, 'availity', 'GET', '/mock/state')).text, /SHOWCASE-FICTIONAL/);

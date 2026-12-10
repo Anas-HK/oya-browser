@@ -15,16 +15,19 @@ export function cookies(req: Request): Partial<Record<string, string>> {
 /** A request exceeded the fixture size limit, including on chunked transfers. */
 export class BodyTooLarge extends Error {}
 
+/** Drain the oversized request so the listener can still return its 413 response. */
+function refuseBody(req: Request): never {
+  req.resume();
+  throw new BodyTooLarge();
+}
+
 /** Count incoming bytes before buffering each chunk and leave the socket available to return 413. */
 export async function boundedBody(req: Request, limit: number) {
   const chunks: Buffer[] = [];
   let bytes = 0;
-  for await (const chunk of req.iterator({ destroyOnReturn: false })) {
+  for await (const chunk of req.iterator({ destroyOnReturn: false }) as AsyncIterable<Buffer>) {
     bytes += chunk.length;
-    if (bytes > limit) {
-      req.resume();
-      throw new BodyTooLarge();
-    }
+    if (bytes > limit) refuseBody(req);
     chunks.push(chunk);
   }
   return Buffer.concat(chunks, bytes);

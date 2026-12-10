@@ -6,6 +6,10 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Unreleased
 
+### Fixed
+
+- Fixed the mock portal checks that blocked the 1.0.344 deployment. This release carries its control plane, Showcase recordings, and documentation updates.
+
 ## [1.0.344](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.344) · 2026-12-10
 
 ### Changed

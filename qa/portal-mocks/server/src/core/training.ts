@@ -34,7 +34,15 @@ export function newTraining(portal: Portal, peer: string) {
   const now = Date.now();
   if (!hasRoom(peer, now)) return null;
   const token = randomUUID();
-  const session = {
+  const session = practiceSession(portal, now);
+  const trial = { prefix: '/showcase/' + token, session, records: [], peer, created: now };
+  active.set(token, trial);
+  return trial.prefix;
+}
+
+/** Build the synthetic session without entering the portal login store. */
+function practiceSession(portal: Portal, now: number): Session {
+  return {
     portal,
     user: 'showcase',
     name: 'Showcase Operator',
@@ -42,9 +50,6 @@ export function newTraining(portal: Portal, peer: string) {
     data: {},
     expires: now + SESSION_MIN * MINUTE_MS,
   };
-  const trial = { prefix: '/showcase/' + token, session, records: [], peer, created: now };
-  active.set(token, trial);
-  return trial.prefix;
 }
 
 /** Reclaim expired workspaces and preserve every live run when refusing excess anonymous starts. */

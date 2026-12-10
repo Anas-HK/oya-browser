@@ -33,18 +33,26 @@ export function trainingPeer(req: Request, trusted = TRUST_INGRESS_IP) {
   return trusted && typeof address === 'string' && isIP(address) ? address : req.socket.remoteAddress || 'local';
 }
 
+/** Create a practice workspace or explain that the fixture has reached its limit. */
+function startTraining(req: Request, res: Response, portal: Portal) {
+  const prefix = newTraining(portal, trainingPeer(req));
+  return prefix
+    ? redirect(res, prefix + entries[portal])
+    : res.writeHead(Status.TOO_MANY).end('Training is busy. Try again in a minute.');
+}
+
 /** A practice URL always dispatches under its own identity, ignoring any ordinary login. */
 export async function trainingRequest(req: Request, res: Response, url: URL, dispatch: () => Promise<unknown>) {
   const portal = (Object.keys(HOSTS) as Portal[]).find((p) => HOSTS[p] === url.hostname);
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('Referrer-Policy', 'no-referrer');
   if (!portal) return missing(res);
-  if (url.pathname === '/showcase/start' && req.method === 'GET') {
-    const prefix = newTraining(portal, trainingPeer(req));
-    return prefix
-      ? redirect(res, prefix + entries[portal])
-      : res.writeHead(Status.TOO_MANY).end('Training is busy. Try again in a minute.');
-  }
+  if (url.pathname === '/showcase/start' && req.method === 'GET') return startTraining(req, res, portal);
+  return runTraining(req, res, url, portal, dispatch);
+}
+
+/** Only permitted routes may use an active training identity from the same portal. */
+function runTraining(req: Request, res: Response, url: URL, portal: Portal, dispatch: () => Promise<unknown>) {
   const [, , token = '', ...parts] = url.pathname.split('/');
   const path = '/' + parts.join('/');
   const trial = lookupTraining(token, portal);
