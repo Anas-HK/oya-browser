@@ -6,15 +6,19 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Unreleased
 
+### Fixed
+
+- The desktop app ships the persona language changes: 1.0.342 built only the server, because the release check compared it with 1.0.341, which never built the apps. That check now compares with the version the update feed serves.
+
+### Changed
+
+- Added a project home with a copyable desktop agent setup prompt and on-demand API key access. The dashboard now has a labeled left menu on desktop and a compact project menu on mobile.
+
 ## [1.0.342](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.342) · 2026-12-10
 
 ### Fixed
 
 - 1.0.341 never shipped: a release check stopped its build. This release carries its changes, so profiles speak English unless you chose another language, and the language can be changed in settings.
-
-### Changed
-
-- Added a project home with a copyable desktop agent setup prompt and on-demand API key access. The dashboard now has a labeled left menu on desktop and a compact project menu on mobile.
 
 ## [1.0.341](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.341) · 2026-12-10
 
