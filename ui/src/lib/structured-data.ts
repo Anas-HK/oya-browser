@@ -36,14 +36,31 @@ export const ORGANIZATION_SAME_AS = [
   'https://getoya.ai',
   'https://oya.dev',
   'https://discord.gg/wqSeXJPygn',
-  'https://mcptry.com/servers/io.github.OyadotAI/oya-browser',
+  'https://mcptry.com/servers/io.github.oya-browser/oya-browser',
   'https://glama.ai/mcp/servers/OyadotAI/oya-browser',
   'https://www.youtube.com/@oyaAI',
   'https://x.com/oyadotai',
-  'https://x.com/OyaAgents',
+  'https://x.com/OyaBrowser',
+  'https://www.linkedin.com/company/oya-browser',
+  'https://www.wikidata.org/wiki/Q142416434',
   'https://dev.to/oya-browser',
   'https://oyabrowser.hashnode.dev',
   'https://www.reddit.com/user/OyaAI/',
+] as const;
+
+/** Reference to the founder Person node. */
+const FOUNDER_REF = { '@id': `${SITE_URL}/#founder` } as const;
+
+/**
+ * Public profiles that identify the founder. Search engines and AI assistants
+ * merge a person across sites only when the same profiles are linked from the
+ * company's own site, so this list must match the Wikidata item.
+ */
+export const FOUNDER_SAME_AS = [
+  'https://www.wikidata.org/wiki/Q142450841',
+  'https://www.linkedin.com/in/rhkiswani/',
+  'https://github.com/rhkiswani',
+  'https://huggingface.co/rhkiswani',
 ] as const;
 
 /** Capabilities listed in the root SoftwareApplication schema node. */
@@ -202,12 +219,23 @@ const organizationNode = () => ({
   url: SITE_URL,
   logo: `${SITE_URL}/icon.png`,
   sameAs: [...ORGANIZATION_SAME_AS],
+  founder: FOUNDER_REF,
+});
+
+/** Founder Person node, linked from the Organization so the company and its founder resolve as one graph. */
+const founderNode = () => ({
+  '@type': 'Person',
+  '@id': `${SITE_URL}/#founder`,
+  name: 'Mohamed Alkiswani',
+  jobTitle: 'Founder',
+  worksFor: ORG_REF,
+  sameAs: [...FOUNDER_SAME_AS],
 });
 
 /** Root SoftwareApplication node with OS support, download link and published offers. */
 const softwareNode = () => ({ ...SOFTWARE_BASE, offers: softwareOffers(PUBLIC_PLANS) });
 
-/** The site-wide WebSite, Organization and SoftwareApplication graph emitted in the root layout. */
+/** The site-wide WebSite, Organization, founder and SoftwareApplication graph emitted in the root layout. */
 export function siteStructuredData() {
-  return jsonLdGraph([websiteNode(), organizationNode(), softwareNode()]);
+  return jsonLdGraph([websiteNode(), organizationNode(), founderNode(), softwareNode()]);
 }

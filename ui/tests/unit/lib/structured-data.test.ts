@@ -13,6 +13,7 @@ import { metadata } from '@/app/layout';
 import { PUBLIC_PLANS } from '@/app/_home/pricing-content';
 import { SITE_URL } from '@/lib/site';
 import {
+  FOUNDER_SAME_AS,
   ORGANIZATION_SAME_AS,
   breadcrumbNode,
   jsonLd,
@@ -39,14 +40,15 @@ describe('siteStructuredData', () => {
     const app = graph.find((node) => node['@type'] === 'SoftwareApplication');
     expect(org?.sameAs).toEqual([...ORGANIZATION_SAME_AS]);
     expect(org?.alternateName).toEqual(['Oya Browser']);
-    expect(ORGANIZATION_SAME_AS).toHaveLength(15);
+    expect(ORGANIZATION_SAME_AS).toHaveLength(17);
     expect(new Set(ORGANIZATION_SAME_AS).size).toBe(ORGANIZATION_SAME_AS.length);
     for (const url of [
       'https://oya.dev',
       'https://glama.ai/mcp/servers/OyadotAI/oya-browser',
       'https://www.youtube.com/@oyaAI',
       'https://x.com/oyadotai',
-      'https://x.com/OyaAgents',
+      'https://x.com/OyaBrowser',
+      'https://www.wikidata.org/wiki/Q142416434',
       'https://dev.to/oya-browser',
       'https://oyabrowser.hashnode.dev',
       'https://www.reddit.com/user/OyaAI/',
@@ -58,6 +60,20 @@ describe('siteStructuredData', () => {
       downloadUrl: `${SITE_URL}/#download`,
     });
     expect(app?.offers).toEqual(softwareOffers(PUBLIC_PLANS));
+  });
+
+  it('names the founder as a Person linked to the Organization and to his Wikidata item', () => {
+    const graph = siteStructuredData()['@graph'] as Record<string, unknown>[];
+    const org = graph.find((node) => node['@type'] === 'Organization');
+    const person = graph.find((node) => node['@type'] === 'Person');
+    expect(org?.founder).toEqual({ '@id': `${SITE_URL}/#founder` });
+    expect(person).toMatchObject({
+      '@id': `${SITE_URL}/#founder`,
+      name: 'Mohamed Alkiswani',
+      worksFor: { '@id': `${SITE_URL}/#organization` },
+    });
+    expect(person?.sameAs).toEqual([...FOUNDER_SAME_AS]);
+    expect(FOUNDER_SAME_AS).toContain('https://www.wikidata.org/wiki/Q142450841');
   });
 
   it('derives numeric offers for Free, Developer and Startup and skips Custom Enterprise', () => {
