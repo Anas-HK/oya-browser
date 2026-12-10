@@ -6,6 +6,8 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Unreleased
 
+## [1.0.342](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.342) · 2026-12-10
+
 ### Fixed
 
 - 1.0.341 never shipped: a release check stopped its build. This release carries its changes, so profiles speak English unless you chose another language, and the language can be changed in settings.
