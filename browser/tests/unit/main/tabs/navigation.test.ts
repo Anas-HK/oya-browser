@@ -92,6 +92,17 @@ describe('address-bar navigation', () => {
     assert.ok(home.view.webContents.calls.includes('focus'));
   });
 
+  it('a start-page load refused for want of protection leaves no focus listener behind', async () => {
+    const home = ctx.tabs.find(ctx.tabs.createTab(HOME_URL, true));
+    await home.ready;
+    home.protection = 'failed';
+    const before = home.view.webContents.listenerCount('did-start-navigation');
+    await ctx.tabs.navigateActive('a.test');
+    await ctx.tabs.navigateActive('b.test');
+    await flush();
+    assert.equal(home.view.webContents.listenerCount('did-start-navigation'), before);
+  });
+
   it('a load that finishes after the person moved to another tab does not focus the hidden page', async () => {
     let release;
     ctx.cookies.pullCookiesFor = () => new Promise((resolve) => (release = resolve));

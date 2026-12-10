@@ -98,18 +98,26 @@ export class AddressBar {
    * not when the person moved to another tab during the cookie pull, or their typing would go to a hidden page.
    */
   private load(tab: Tab, url: string): void {
-    const home = tab.home;
-    loadInTab(tab, url).catch((e) => isUnprotected(e) && showUnprotected(this.deps.tabs, tab));
-    this.focusWhenShown(tab, home);
+    const stopWaiting = this.focusWhenShown(tab);
+    loadInTab(tab, url).catch((e) => {
+      stopWaiting();
+      if (isUnprotected(e)) showUnprotected(this.deps.tabs, tab);
+    });
   }
 
   /**
    * A web page takes the keyboard at once; a start-page tab only once its load begins, when it stops
    * being the start page and its view is mounted (wireHome, registered first, has run by then).
+   * Returns how to stop waiting: a refused load never starts, and its listener would otherwise pile up.
    */
-  private focusWhenShown(tab: Tab, home: boolean | undefined): void {
+  private focusWhenShown(tab: Tab): () => void {
+    const contents = tab.view.webContents;
     const focus = (): void => void (tab.id === this.deps.tabs.activeTabId && focusPage(this.deps, tab));
-    if (home) tab.view.webContents.once('did-start-navigation', focus);
-    else focus();
+    if (!tab.home) {
+      focus();
+      return () => {};
+    }
+    contents.once('did-start-navigation', focus);
+    return () => contents.removeListener('did-start-navigation', focus);
   }
 }
