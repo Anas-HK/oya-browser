@@ -6,6 +6,10 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Unreleased
 
+### Fixed
+
+- Kept the agent discovery file within its 10 KiB limit with the enterprise Trust Center link. This patch carries the dashboard and accessibility updates from 1.0.347.
+
 ## [1.0.347](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.347) · 2026-12-11
 
 ### Fixed
