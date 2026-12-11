@@ -6,6 +6,8 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Unreleased
 
+## [1.0.346](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.346) · 2026-12-11
+
 ### Fixed
 
 - Fixed the bookmarks and history importer’s warning when macOS denies access to Chrome files. Oya now shows the Full Disk Access instructions once and imports any entries it can read.
