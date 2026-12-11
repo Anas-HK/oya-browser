@@ -33,7 +33,11 @@ function Progress({ done }: { /** Steps done, in order. */ done: boolean[] }) {
   return (
     <div className="flex items-center gap-3">
       <span className="font-mono text-[11px] uppercase tracking-[0.22em] text-accent">Pre-flight</span>
-      <span className="flex gap-1.5" aria-label={`${done.filter(Boolean).length} of ${done.length} steps done`}>
+      <span
+        className="flex gap-1.5"
+        role="img"
+        aria-label={`${done.filter(Boolean).length} of ${done.length} steps done`}
+      >
         {done.map((on, i) => (
           <span key={i} className={`${styles.tick} ${on ? styles.tickOn : ''}`} />
         ))}
@@ -47,7 +51,7 @@ export default function Onboarding({ apiKey, projectId, config, personas, browse
   const s = useOnboarding({ apiKey, config, personas, browsers, onDone });
   return (
     <div className="flex-1 overflow-y-auto">
-      <main
+      <div
         className={`${styles.stage} mx-auto grid max-w-6xl items-start gap-12 px-5 py-12 sm:px-8 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:gap-16 lg:py-20`}
       >
         <div>
@@ -76,7 +80,7 @@ export default function Onboarding({ apiKey, projectId, config, personas, browse
         <div className={styles.rise}>
           <StepPreview step={s.step} />
         </div>
-      </main>
+      </div>
     </div>
   );
 }

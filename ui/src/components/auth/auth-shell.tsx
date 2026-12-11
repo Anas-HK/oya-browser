@@ -16,21 +16,21 @@ interface ShellProps {
   pitch?: ReactNode;
 }
 
-/** A solid panel keeps validation and credentials readable in either saved theme. */
+/** A solid panel keeps validation and credentials readable in either saved theme; header and main landmarks let screen readers jump to the form. */
 export function AuthShell({ glow, children, footer, pitch }: ShellProps) {
   return (
     <div className={styles.shell} data-accent={glow}>
       <div className={styles.frame} data-wide={Boolean(pitch)}>
-        <div className={styles.brand}>
+        <header className={styles.brand}>
           <OyaWordmark />
-        </div>
-        <div className={styles.columns}>
+        </header>
+        <main className={styles.columns}>
           <div className={styles.form}>
             <div className={styles.card}>{children}</div>
             <p className={styles.footer}>{footer}</p>
           </div>
           {pitch && <div className={styles.pitch}>{pitch}</div>}
-        </div>
+        </main>
       </div>
     </div>
   );

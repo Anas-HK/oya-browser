@@ -69,7 +69,7 @@ export function CompareTable({
             <tr>
               {columns.map((column) => (
                 <th key={column} scope="col" data-oya={column === OYA_COLUMN ? 'true' : undefined}>
-                  {column}
+                  {column || <span className="sr-only">Compared</span>}
                 </th>
               ))}
             </tr>

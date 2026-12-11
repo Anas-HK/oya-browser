@@ -37,7 +37,9 @@ function TableHead() {
         <th className={`w-[60px] ${th}`}>On</th>
         <th className={`w-[140px] ${th}`}>Last run</th>
         <th className={`w-[150px] ${th}`}>Next run</th>
-        <th className="w-[230px] px-2 py-3" aria-label="Actions" />
+        <th className="w-[230px] px-2 py-3">
+          <span className="sr-only">Actions</span>
+        </th>
       </tr>
     </thead>
   );

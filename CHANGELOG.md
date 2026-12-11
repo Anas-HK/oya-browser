@@ -6,6 +6,10 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Unreleased
 
+### Fixed
+
+- The site and the console pass an automated WCAG 2.1 AA check: sign-in and console pages have main landmarks, notices have headings, table header cells and progress ticks have names, wide code blocks scroll from the keyboard, and search inputs show the focus ring again.
+
 ## [1.0.346](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.346) · 2026-12-11
 
 ### Fixed

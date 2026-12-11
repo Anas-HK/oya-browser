@@ -32,7 +32,7 @@ export function SearchBox({
     void l.search();
   };
   return (
-    <div className="flex h-9 w-full max-w-md items-center gap-2 rounded-md border border-border bg-bg-card px-2.5 focus-within:border-accent">
+    <div className="flex h-9 w-full max-w-md items-center gap-2 rounded-md border border-border bg-bg-card px-2.5 focus-within:border-accent focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent">
       <Search className="h-3.5 w-3.5 shrink-0 text-text-dim" aria-hidden />
       <input
         value={l.email}

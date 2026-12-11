@@ -54,7 +54,7 @@ export default function DashboardPage() {
         }
       />
       {!inSetup && <Navigation c={c} />}
-      <div id="console-destination" tabIndex={-1} role="region" aria-label={destination} className={styles.content}>
+      <main id="console-destination" tabIndex={-1} aria-label={destination} className={styles.content}>
         {onboarding && (
           <div hidden={!inSetup} className="min-h-0 overflow-auto">
             <Onboarding
@@ -72,7 +72,7 @@ export default function DashboardPage() {
           </div>
         )}
         {!inSetup && <ConsoleBody c={c} />}
-      </div>
+      </main>
       <ConsoleDialogs c={c} />
     </div>
   );

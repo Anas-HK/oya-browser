@@ -36,6 +36,7 @@
 .group {
   margin-top: 24px;
 }
+.group h2,
 .group h3 {
   color: var(--primary);
   font-size: 13px;

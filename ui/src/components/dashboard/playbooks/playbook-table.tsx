@@ -34,7 +34,9 @@ function TableHead() {
         <th className="w-[70px] px-2 py-3 text-right">Steps</th>
         <th className="w-[28%] px-3 py-3">Healed draft</th>
         <th className="w-[90px] px-2 py-3 text-right">Created</th>
-        <th className="w-[190px] px-2 py-3" aria-label="Actions" />
+        <th className="w-[190px] px-2 py-3">
+          <span className="sr-only">Actions</span>
+        </th>
       </tr>
     </thead>
   );

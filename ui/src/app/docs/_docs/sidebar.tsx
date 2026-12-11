@@ -288,7 +288,7 @@ function SearchBox({ search, inputRef }: SearchBoxProps) {
         type="text"
         placeholder="Search docs…"
         aria-label="Search documentation"
-        className="w-full bg-bg-sunken border border-border rounded-lg py-2.5 pl-8 pr-8 text-text text-sm outline-none placeholder:text-text-dim focus:border-border-focus transition-colors"
+        className="w-full bg-bg-sunken border border-border rounded-lg py-2.5 pl-8 pr-8 text-text text-sm placeholder:text-text-dim focus:border-border-focus transition-colors"
         value={search.query}
         onChange={(e) => search.onInput(e.target.value)}
         onKeyDown={search.onKeyDown}

@@ -59,12 +59,12 @@ function Body({ post }: { /** The post. */ post: ResearchPost }) {
   return (
     <section className={notes.release}>
       <div className={notes.group}>
-        <h3>Method</h3>
+        <h2>Method</h2>
         <p>{post.method}</p>
       </div>
       <Table {...post.table} />
       <div className={notes.group}>
-        <h3>Reading the numbers</h3>
+        <h2>Reading the numbers</h2>
         <ul>
           {post.notes.map((note) => (
             <li key={note}>{note}</li>

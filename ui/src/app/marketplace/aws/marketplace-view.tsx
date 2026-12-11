@@ -46,7 +46,7 @@ export function MarketplaceView() {
         </a>
       }
     >
-      <main>
+      <div>
         <p className="mb-3 text-xs font-medium text-text-muted">AWS Marketplace</p>
         <h1 ref={heading} tabIndex={-1} className="mb-2 font-display text-2xl text-text">
           {title}
@@ -58,7 +58,7 @@ export function MarketplaceView() {
         <div className="mt-6 flex flex-col gap-3" aria-busy={state.busy}>
           <SetupActions {...model} />
         </div>
-      </main>
+      </div>
     </AuthShell>
   );
 }

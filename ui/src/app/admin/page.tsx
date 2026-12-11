@@ -16,7 +16,10 @@ import type { TabId } from '@/components/admin/constants';
 
 /** Access notices reveal no previous protected snapshot. */
 const Notice = ({ children }: { /** Authentication or permission message. */ children: React.ReactNode }) => (
-  <main className="flex min-h-screen items-center justify-center bg-bg p-6 text-sm text-text-muted">{children}</main>
+  <main className="flex min-h-screen flex-col items-center justify-center gap-2 bg-bg p-6 text-sm text-text-muted">
+    <h1 className="text-lg font-medium text-text">Admin</h1>
+    {children}
+  </main>
 );
 
 /** Tab bodies can display independent data even when core activity is unavailable. */
@@ -94,7 +97,7 @@ export default function AdminPage() {
       <Notice>
         <span>
           Sign in with your getoya.ai account.{' '}
-          <Link className="text-accent" href="/login">
+          <Link className="text-accent underline" href="/login">
             Sign in
           </Link>
         </span>

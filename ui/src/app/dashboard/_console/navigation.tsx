@@ -53,7 +53,7 @@ function NavigationLinks({ c, close }: Props & { /** Dismisses the mobile menu. 
   return (
     <>
       <Destinations c={c} select={select} />
-      <div className={styles.utilities}>
+      <nav aria-label="Help" className={styles.utilities}>
         <Link href="/docs">
           <BookOpen aria-hidden="true" />
           Documentation
@@ -68,7 +68,7 @@ function NavigationLinks({ c, close }: Props & { /** Dismisses the mobile menu. 
           <Keyboard aria-hidden="true" />
           Keyboard shortcuts
         </button>
-      </div>
+      </nav>
     </>
   );
 }

@@ -28,9 +28,9 @@ export default function Header({ apiKey, setApiKey, destination, onOpenSettings 
   const [showProfile, setShowProfile] = useState(false);
   return (
     <>
-      <div className="console-brand">
+      <nav aria-label="Console home" className="console-brand">
         <OyaWordmark href="/dashboard" />
-      </div>
+      </nav>
       <header className="console-toolbar">
         <div className="console-path">
           <span>Workspace</span>

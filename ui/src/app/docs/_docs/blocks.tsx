@@ -84,7 +84,7 @@ export function CodeBlock({ children, label = 'Example', plain }: CodeBlockProps
           {copied ? <Check size={12} /> : <Copy size={12} />} {copied ? 'Copied' : 'Copy'}
         </button>
       </div>
-      <pre className="overflow-x-auto p-5 text-[13.5px] font-mono leading-[1.75]">
+      <pre tabIndex={0} className="overflow-x-auto p-5 text-[13.5px] font-mono leading-[1.75]">
         <SyntaxCode code={children} language={plain ? 'plain' : undefined} />
       </pre>
       {error && (

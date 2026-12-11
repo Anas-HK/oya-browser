@@ -30,17 +30,18 @@ function panels(section: Section, visited: Section[], editor: SettingsEditorStat
   return SECTIONS.filter(
     ({ id }) => id === section || (['alerts', 'webhooks'].includes(id) && visited.includes(id)),
   ).map(({ id }) => (
-    <fieldset
+    <div
       key={id}
       hidden={id !== section}
-      disabled={editor.saving}
       role="tabpanel"
       id={'settings-panel-' + id}
       aria-labelledby={'settings-tab-' + id}
       className="min-w-0"
     >
-      {PANELS[id](args)}
-    </fieldset>
+      <fieldset disabled={editor.saving} className="min-w-0">
+        {PANELS[id](args)}
+      </fieldset>
+    </div>
   ));
 }
 

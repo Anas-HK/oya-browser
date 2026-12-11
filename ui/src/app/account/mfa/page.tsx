@@ -33,7 +33,8 @@ export default function MfaPage() {
   if (s.signedOut)
     return (
       <AuthShell glow="accent" footer={footer}>
-        <Link className="text-accent" href="/login">
+        <h1 className="mb-6 text-xl font-semibold text-text">Two-factor authentication</h1>
+        <Link className="text-accent underline" href="/login">
           Sign in
         </Link>{' '}
         to set up two-factor authentication.

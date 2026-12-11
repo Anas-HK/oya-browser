@@ -33,7 +33,7 @@ export function CodeForm({ s }: ViewProps) {
           maxLength={TOTP_CODE_LENGTH}
           pattern="[0-9]*"
           autoFocus
-          className="h-10 rounded-lg border border-border bg-bg px-3 text-center font-mono text-lg tracking-[0.4em] text-text outline-none focus:border-accent"
+          className="h-10 rounded-lg border border-border bg-bg px-3 text-center font-mono text-lg tracking-[0.4em] text-text focus:border-accent"
         />
       </label>
       <FormError error={s.error} />
