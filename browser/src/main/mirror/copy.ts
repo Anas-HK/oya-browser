@@ -13,6 +13,13 @@ export function copyIfPresent(from: string, to: string): void {
   if (fs.existsSync(from)) fs.cpSync(from, to, { recursive: true, filter: (s) => !isLock(s) });
 }
 
+/** Source-file permission codes, or the annotated refusal from a private database copy, need macOS guidance. */
+export function macAccessDenied(error: unknown, platform = process.platform): boolean {
+  if (platform !== 'darwin' || !(error instanceof Error)) return false;
+  const { code } = error as NodeJS.ErrnoException;
+  return code === 'EPERM' || code === 'EACCES' || error.message === FULL_DISK_ACCESS;
+}
+
 /**
  * `read()`, with a macOS privacy refusal explained as Full Disk Access instead of a raw EPERM. macOS
  * only: on Windows the same EPERM means the source browser has the file open, which Full Disk
@@ -22,8 +29,8 @@ export function privately<T>(read: () => T, platform = process.platform): T {
   try {
     return read();
   } catch (error) {
-    if (platform === 'darwin' && /EPERM|EACCES|not permitted/i.test(String((error as Error).message)))
-      throw new Error(FULL_DISK_ACCESS, { cause: error });
+    const denied = platform === 'darwin' && /EPERM|EACCES|not permitted/i.test(String((error as Error).message));
+    if (denied || macAccessDenied(error, platform)) throw new Error(FULL_DISK_ACCESS, { cause: error });
     throw error;
   }
 }

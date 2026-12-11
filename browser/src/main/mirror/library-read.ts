@@ -8,11 +8,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { sqliteRows } from './sqlite.ts';
+import { macAccessDenied } from './copy.ts';
 import { firefoxProfile } from './firefox.ts';
 import { plistJson } from './safari.ts';
 import type { LibraryEntry } from '../library/index.ts';
 import { reportError } from '../app/sentry.ts';
 import {
+  FULL_DISK_ACCESS,
   IMPORTED_HISTORY_LIMIT,
   MAC_EPOCH_OFFSET_S,
   MS_PER_SECOND,
@@ -53,8 +55,10 @@ const ENCRYPTED_BOOKMARK_FILES = ['EncryptedBookmarks2', 'EncryptedAccountBookma
 export const ENCRYPTED_BOOKMARKS_WARNING =
   'Bookmarks were not imported. This browser keeps them encrypted, and Oya cannot read them yet.';
 
-/** How one part of a profile is read: tolerantly for a full import, guarded and warned about for a library import. */
-type Part = (file: string, label: string, read: () => LibraryEntry[]) => LibraryEntry[];
+/** Reads bookmarks or history from one source file. */
+type ReadFile = (file: string) => LibraryEntry[];
+/** An absent file is empty. A failed read leaves its contents unknown. */
+type Part = (file: string, label: string, read: ReadFile) => LibraryEntry[] | null;
 
 /** A node of Chromium's Bookmarks file: a folder with children, or a URL. */
 interface ChromiumNode {
@@ -130,11 +134,8 @@ function tolerant(read: () => LibraryEntry[], part?: string): LibraryEntry[] {
 }
 
 /** Every clear-text bookmark file of the profile, each read as its own part so one bad file keeps the other's. */
-function profileBookmarks(folder: string, part: Part): LibraryEntry[] {
-  return BOOKMARK_FILES.flatMap(([name, label]) => {
-    const file = path.join(folder, name);
-    return part(file, label, () => readChromiumBookmarks(file));
-  });
+function profileBookmarks(folder: string, part: Part): (LibraryEntry[] | null)[] {
+  return BOOKMARK_FILES.map(([name, label]) => part(path.join(folder, name), label, readChromiumBookmarks));
 }
 
 /** Bookmarks that exist only encrypted are said so and counted, instead of importing none in silence. */
@@ -168,33 +169,42 @@ function openedBookmarks(sealed: Buffer, open: (sealed: Buffer) => string): Libr
  * One Chromium profile's library for both imports, so they cannot drift on which files hold
  * bookmarks. `opened` are bookmarks the caller already took out of the encrypted files.
  */
-function chromiumRead(folder: string, part: Part, warnings: string[], opened: LibraryEntry[] = []): LibraryReadResult {
-  const bookmarks = [...profileBookmarks(folder, part), ...opened];
-  const historyFile = path.join(folder, 'History');
-  const history = part(historyFile, 'History', () => readChromiumHistory(historyFile));
+function chromiumRead(folder: string, detailed: boolean, opened: LibraryEntry[] = []): LibraryReadResult {
+  const warnings: string[] = [];
+  const part = chromiumReader(warnings, detailed);
+  const files = profileBookmarks(folder, part);
+  const bookmarks = files.flatMap((entries) => entries ?? []).concat(opened);
+  const history = part(path.join(folder, 'History'), 'History', readChromiumHistory) ?? [];
   const failed = warnings.length > 0;
-  if (!bookmarks.length) noteEncrypted(folder, warnings);
+  if (!bookmarks.length && !files.includes(null)) noteEncrypted(folder, warnings);
   return { bookmarks, history, warnings, failed };
 }
 
-/** A Chromium profile's bookmarks and history for a full import: an unreadable part is left empty, never a warning. */
-const chromiumLibrary = (profileDir: string, opened?: LibraryEntry[]): ImportedLibrary =>
-  chromiumRead(profileDir, (_file, _label, read) => tolerant(read), [], opened);
-
-/** A part that exists but could not be read: report the real cause, and warn the person in plain words. */
-function unreadable(error: unknown, label: string, warnings: string[]): void {
-  reportError(error, { area: 'import-library', part: label });
-  warnings.push(`${label} could not be read. Check this profile’s file permissions and try again.`);
+/** Both imports explain macOS privacy once. Detailed imports additionally name each unexpected read failure. */
+function unreadable(error: unknown, label: string, warnings: string[], detailed: boolean): void {
+  if (macAccessDenied(error)) {
+    if (!warnings.includes(FULL_DISK_ACCESS)) warnings.push(FULL_DISK_ACCESS);
+    return;
+  }
+  reportError(error, { area: 'import-library', ...(detailed ? { part: label } : {}) });
+  if (detailed) warnings.push(`${label} could not be read. Check this profile’s file permissions and try again.`);
 }
 
-/** Reads one part without allowing file symlinks to escape the selected profile. */
-function libraryPart(file: string, label: string, read: () => LibraryEntry[], warnings: string[]): LibraryEntry[] {
+/** Each file shares the import's warning list and the source checks for its entry point. */
+function chromiumReader(warnings: string[], detailed: boolean): Part {
+  return (file, label, read) =>
+    libraryPart(file, read, detailed, (error) => unreadable(error, label, warnings, detailed));
+}
+
+/** The library-only path checks the source before reading. A failed part cannot rule out clear-text bookmarks. */
+function libraryPart(file: string, read: ReadFile, detailed: boolean, warn: (error: unknown) => void) {
   try {
-    requireSourceFile(file);
-    return read();
+    if (detailed) requireSourceFile(file);
+    return read(file);
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') unreadable(error, label, warnings);
-    return [];
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return [];
+    warn(error);
+    return null;
   }
 }
 
@@ -206,9 +216,7 @@ function requireSourceFile(file: string): void {
 
 /** Chromium's readable library is independent of its encrypted cookies and executable. */
 export function readLibraryDetailed(userDataDir: string, profile: string): LibraryReadResult {
-  const warnings: string[] = [];
-  const part: Part = (file, label, read) => libraryPart(file, label, read, warnings);
-  return chromiumRead(path.join(userDataDir, profile), part, warnings);
+  return chromiumRead(path.join(userDataDir, profile), true);
 }
 
 /** Flatten the selected profile's saved folders without exposing unreadable file details. */
@@ -272,7 +280,7 @@ export function readLibrary(
 ): ImportedLibrary {
   if (source === 'safari') return safariLibrary(userDataDir);
   if (source === 'firefox') return firefoxAt(userDataDir);
-  return chromiumLibrary(path.join(userDataDir, profile), opened);
+  return chromiumRead(path.join(userDataDir, profile), false, opened);
 }
 
 /** Firefox's library from whichever profile profiles.ini names, or nothing when it names none. */

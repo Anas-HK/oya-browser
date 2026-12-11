@@ -101,7 +101,8 @@ export class LibraryImport {
   private readInto(source: ChromiumSource, profile: string, partition: string): LibraryImportResult {
     const result = this.seams.read(source.userDataDir, profile);
     // Only a part that could not be read fails the import; a notice about encrypted bookmarks is shown with the counts.
-    if (result.failed && !result.bookmarks.length && !result.history.length) throw Error(result.warnings.join(' '));
+    if (result.failed && !result.bookmarks.length && !result.history.length)
+      return { bookmarks: 0, history: 0, warnings: result.warnings, unreadable: true };
     const counts = this.deps.library.importInto(partition, result);
     return { ...counts, warnings: result.warnings };
   }

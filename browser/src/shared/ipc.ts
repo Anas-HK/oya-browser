@@ -28,6 +28,8 @@ export interface LibraryImportSource {
 
 /** Local library additions and safe warnings; cookie transfer is never implied. */
 export interface LibraryImportResult {
+  /** A read failure left no entries to import. Show the safe warnings as an alert. */
+  unreadable?: true;
   /** New bookmarks retained after validation and deduplication. */
   bookmarks: number;
   /** New history addresses retained under the local history limit. */

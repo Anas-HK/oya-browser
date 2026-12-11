@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { LibraryImportViewModel } from '../../../../../../src/renderer/features/connection/view-models/library-import-view-model.ts';
 import { fakeBridge } from '../../../support/bridge.ts';
 import { settle } from '../harness.ts';
+import { FULL_DISK_ACCESS } from '../../../../../../src/main/mirror/constants.ts';
 const sources = [
   {
     id: 'edge',
@@ -48,4 +49,28 @@ it('distinguishes discovery failure and permits a read retry without exposing ra
   await vm.start();
   assert.equal(vm.state.error, '');
   assert.match(vm.state.note, /1 bookmarks/);
+});
+
+it('shows the permission alert once and keeps the same profile selected for retry', async () => {
+  let denied = true;
+  const fake = fakeBridge({
+    libraryImportSources: sources,
+    importLibrary: () =>
+      denied
+        ? { bookmarks: 0, history: 0, warnings: [FULL_DISK_ACCESS], unreadable: true }
+        : { bookmarks: 1, history: 0, warnings: [] },
+  });
+  const vm = new LibraryImportViewModel(fake.bridge);
+  await settle();
+  vm.chooseProfile('Default');
+  await vm.start();
+  assert.deepEqual([vm.state.error, vm.state.note], [FULL_DISK_ACCESS, '']);
+  denied = false;
+  await vm.start();
+  assert.deepEqual(fake.called('importLibrary'), [
+    ['edge', 'Default'],
+    ['edge', 'Default'],
+  ]);
+  assert.equal(vm.state.error, '');
+  assert.match(vm.state.note, /Imported 1 bookmarks/);
 });

@@ -7,6 +7,8 @@ import path from 'node:path';
 import { LibraryImport } from '../../../../src/main/mirror/library-import.ts';
 import { readLibraryDetailed } from '../../../../src/main/mirror/library-read.ts';
 import { BrowsingLibrary } from '../../../../src/main/library/index.ts';
+import { FULL_DISK_ACCESS } from '../../../../src/main/mirror/constants.ts';
+import { asPlatform } from '../../support/platform.ts';
 
 /** A scratch source and in-memory destination exercise the public importer contract. */
 function fixture(t: any) {
@@ -105,13 +107,32 @@ it('retains the destination snapshot and partial warnings while leaving other pa
   assert.equal(library.snapshot('current').bookmarks.length, 1);
   assert.equal(library.snapshot('other').bookmarks.length, 0);
 });
-it('fails an entirely unreadable profile and permits a subsequent retry', (t) => {
-  const { seams, importer } = fixture(t);
-  const original = seams.read;
-  seams.read = () => ({ bookmarks: [], history: [], warnings: ['Bookmarks could not be read.'], failed: true });
-  assert.throws(() => importer.import('edge', 'Default'), /could not be read/);
-  seams.read = original;
-  assert.equal(importer.import('edge', 'Default').bookmarks, 1);
+it('retries a denied profile, retains partial additions, and counts only new entries after access is granted', (t) => {
+  asPlatform(t, 'darwin');
+  const { seams, importer, library, root } = fixture(t);
+  const folder = path.join(root, 'Default');
+  const page = (url: string) => JSON.stringify({ roots: { bar: { type: 'url', url } } });
+  const account = path.join(folder, 'AccountBookmarks');
+  fs.writeFileSync(account, page('https://account.test/'));
+  fs.writeFileSync(path.join(folder, 'EncryptedAccountBookmarks2'), 'sealed');
+  const read = fs.readFileSync;
+  const denial = t.mock.method(fs, 'readFileSync', (file: string, enc: BufferEncoding) => {
+    if (file === account) throw Object.assign(Error('permission denied'), { code: 'EACCES' });
+    return read(file, enc);
+  });
+  seams.read = readLibraryDetailed as typeof seams.read;
+  assert.deepEqual(importer.import('edge', 'Default'), {
+    bookmarks: 0,
+    history: 0,
+    warnings: [FULL_DISK_ACCESS],
+    unreadable: true,
+  });
+  assert.equal(library.snapshot().bookmarks.length, 0);
+  fs.writeFileSync(path.join(folder, 'Bookmarks'), page('https://local.test/'));
+  assert.deepEqual(importer.import('edge', 'Default'), { bookmarks: 1, history: 0, warnings: [FULL_DISK_ACCESS] });
+  denial.mock.restore();
+  assert.deepEqual(importer.import('edge', 'Default'), { bookmarks: 1, history: 0, warnings: [] });
+  assert.equal(library.snapshot().bookmarks.length, 2);
 });
 it('counts a page saved in both the profile and the account bookmarks once', (t) => {
   const { seams, importer, root } = fixture(t);

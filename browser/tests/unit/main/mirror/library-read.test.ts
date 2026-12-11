@@ -18,6 +18,8 @@ import {
 import { startSentry } from '../../../../src/main/app/sentry.ts';
 import { createCipheriv } from 'node:crypto';
 import { openValue } from '../../../../src/main/mirror/chromium.ts';
+import { FULL_DISK_ACCESS } from '../../../../src/main/mirror/constants.ts';
+import { asPlatform } from '../../support/platform.ts';
 
 /** 2026-01-01T00:00:00Z in epoch milliseconds. */
 const AT = Date.UTC(2026, 0, 1);
@@ -198,6 +200,64 @@ it('keeps quiet about an encrypted copy when the readable file gave bookmarks', 
   const root = chromeProfile(t, { Bookmarks: bookmarkFile('https://local.test/'), EncryptedBookmarks2: 'v10' });
   assert.deepEqual(readLibraryDetailed(root, 'Default').warnings, []);
   assert.equal(captured.length, 0);
+});
+
+it('gives one permission warning for denied bookmark and history reads on macOS', (t) => {
+  asPlatform(t, 'darwin');
+  const captured = sentryCaptures(t);
+  const root = chromeProfile(t, { AccountBookmarks: '{}', History: '', EncryptedAccountBookmarks2: 'sealed' });
+  const denied = (code: string) => {
+    throw Object.assign(Error('source read failed'), { code });
+  };
+  t.mock.method(fs, 'readFileSync', (file: string) => {
+    if (path.basename(file) === 'Bookmarks') throw Object.assign(Error('missing'), { code: 'ENOENT' });
+    return denied('EPERM');
+  });
+  t.mock.method(fs, 'cpSync', () => denied('EACCES'));
+  for (const read of [readLibraryDetailed(root, 'Default'), readLibrary('chrome', root, 'Default')])
+    assert.deepEqual(read, { ...EMPTY, warnings: [FULL_DISK_ACCESS], failed: true });
+  assert.deepEqual(captured, []);
+});
+
+it('reports an unreadable clear-text bookmark file without diagnosing encryption', (t) => {
+  const captured = sentryCaptures(t);
+  const root = chromeProfile(t, { Bookmarks: 'bad JSON', EncryptedBookmarks2: 'sealed' });
+  const result = readLibraryDetailed(root, 'Default');
+  assert.equal(result.failed, true);
+  assert.deepEqual(result.warnings, [
+    'Bookmarks could not be read. Check this profile’s file permissions and try again.',
+  ]);
+  assert.deepEqual(
+    captured.map(({ hint }) => hint.tags.part),
+    ['Bookmarks'],
+  );
+});
+
+it('retains the encrypted-only notice when a separate history read fails', (t) => {
+  const root = chromeProfile(t, { EncryptedBookmarks2: 'sealed', History: 'not a database' });
+  const result = readLibraryDetailed(root, 'Default');
+  assert.equal(result.failed, true);
+  assert.equal(result.warnings.length, 2);
+  assert.match(result.warnings[0], /History could not be read/);
+  assert.equal(result.warnings[1], ENCRYPTED_BOOKMARKS_WARNING);
+});
+
+it('keeps readable bookmarks and reports a Windows access failure with its part label', (t) => {
+  asPlatform(t, 'win32');
+  const captured = sentryCaptures(t);
+  const root = chromeProfile(t, { Bookmarks: bookmarkFile('https://local.test/'), AccountBookmarks: '{}' });
+  const read = fs.readFileSync;
+  t.mock.method(fs, 'readFileSync', (file: string, enc: BufferEncoding) => {
+    if (path.basename(file) === 'AccountBookmarks') throw Object.assign(Error('denied'), { code: 'EPERM' });
+    return read(file, enc);
+  });
+  const result = readLibraryDetailed(root, 'Default');
+  assert.equal(result.bookmarks.length, 1);
+  assert.match(result.warnings.join(' '), /Account bookmarks could not be read/);
+  assert.deepEqual(
+    captured.map(({ hint }) => hint.tags.part),
+    ['Account bookmarks'],
+  );
 });
 
 it('refuses a linked AccountBookmarks in a library import', (t) => {

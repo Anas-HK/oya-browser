@@ -90,7 +90,8 @@ export class LibraryImportViewModel extends ViewModel<State> {
   /** A failed read keeps the selected profile ready for a deliberate retry. */
   private async perform(): Promise<void> {
     try {
-      this.set({ note: resultNote(await this.bridge.importLibrary(this.state.source, this.state.profile)) });
+      const result = await this.bridge.importLibrary(this.state.source, this.state.profile);
+      this.set(result.unreadable ? { error: result.warnings.join(' ') || READ_ERROR } : { note: resultNote(result) });
     } catch {
       this.set({ error: READ_ERROR });
     }
