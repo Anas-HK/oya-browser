@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "arial",
+        "files": [
+          "qa/portal-mocks/server/public/assets/fidelity.css"
+        ],
+        "createdAt": "2026-12-09T19:18:49.001Z",
+        "reason": "agent decided: QA test fixture that reproduces an observed portal login page's proportions and font; not product design"
+      },
+      {
+        "rule": "overused-font",
+        "value": "arial",
+        "files": [
+          "qa/customer-handoff/portal/public/assets/fidelity.css"
+        ],
+        "createdAt": "2026-12-09T19:18:49.015Z",
+        "reason": "agent decided: QA test fixture that reproduces an observed portal login page's proportions and font; not product design"
+      }
+    ]
+  }
+}
