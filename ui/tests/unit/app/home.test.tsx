@@ -65,7 +65,7 @@ vi.mock('next/font/google', () => ({
 }));
 
 import Home from '@/app/page';
-import { COMPLIANCE_CLAIMS, FAQ, PRODUCT_HUNT_BADGE, REPLAY, foundersCall } from '@/app/_home/content';
+import { FAQ, PRODUCT_HUNT_BADGE, REPLAY, foundersCall } from '@/app/_home/content';
 import { DEMO_LABELS, DEMO_TASKS } from '@/app/_home/demo-content';
 import { PRODUCT_HUNT_BADGE_HEIGHT, PRODUCT_HUNT_BADGE_WIDTH, SHOWCASE_TICK_MS } from '@/app/_home/constants';
 import { browserDownloads } from '@/lib/browser-downloads';
@@ -101,11 +101,16 @@ describe('landing page', () => {
   it('places the linked compliance badge after the actions and keeps small print out of the hero', async () => {
     await page();
     const hero = screen.getByRole('heading', { level: 1 }).closest('section')!;
-    const badge = within(hero).getByRole('link', { name: COMPLIANCE_CLAIMS.join(' · ') });
+    const badge = within(hero).getByRole('link', {
+      name: 'HIPAA compliant · We sign BAAs SOC 2 Type II audit in progress',
+    });
     const action = within(hero).getByRole('link', { name: 'Start building' });
     expect(within(hero).queryByText(/Use synthetic data while developing on desktop/)).toBeNull();
-    expect(badge.getAttribute('href')).toBe('/trust');
-    expect(badge.textContent).toBe(COMPLIANCE_CLAIMS.join(' · '));
+    expect(badge.getAttribute('href')).toBe('https://enterprise.oyabrowser.com/trust');
+    for (const label of ['HIPAA compliant · We sign BAAs', 'SOC 2 Type II audit in progress']) {
+      const group = within(badge).getByText(label).parentElement!;
+      expect(group.querySelectorAll('svg[aria-hidden="true"]')).toHaveLength(1);
+    }
     expect(action.compareDocumentPosition(badge) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
@@ -436,7 +441,7 @@ describe('landing page', () => {
     toggle.focus();
     fireEvent.click(toggle);
     const security = screen.getByRole('link', { name: 'Security HIPAA, BAAs, the audit' });
-    expect(security.getAttribute('href')).toBe('/trust');
+    expect(security.getAttribute('href')).toBe('https://enterprise.oyabrowser.com/trust');
     security.focus();
     fireEvent.keyDown(security, { key: 'Escape' });
     expect(toggle.getAttribute('aria-expanded')).toBe('false');

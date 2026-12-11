@@ -136,10 +136,7 @@ export const MEASURED = { before: '152.7s', after: '14.2s' };
  * SOC 2: the Type I report is issued (owner, 2026-11-18) and the Type II audit is in progress
  * through Rippling. Never "SOC 2 certified", a Type II claim or a Type II mark until that report is issued.
  */
-export const COMPLIANCE_CLAIMS = ['HIPAA compliant', 'We sign BAAs', 'SOC 2 Type I'];
-
-/** The compliance claims as one line, for the footer. */
-export const COMPLIANCE_LINE = COMPLIANCE_CLAIMS.join(' · ');
+export const HIPAA_LABEL = 'HIPAA compliant · We sign BAAs';
 
 /** Who backs Oya and who builds it, named as text: no third-party logos. */
 export const BACKERS = ['AWS Partner', 'AWS Startups', 'Google for Startups', 'Built by engineers from Google'];

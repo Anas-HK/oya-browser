@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { NextConfig } from "next";
+import { TRUST_CENTER_URL } from "./src/lib/site";
 
 /**
  * Headers that do not vary per request. The Content-Security-Policy is NOT
@@ -37,7 +38,8 @@ const DEV_TUNNEL_ORIGINS = ["*.ngrok-free.app", "*.ngrok.app", "*.trycloudflare.
  * competes with the first for the same search.
  */
 const ALIASES: [string, string][] = [
-  ["/security", "/trust"],
+  ["/security", TRUST_CENTER_URL],
+  ["/trust", TRUST_CENTER_URL],
   ["/hipaa", "/baa"],
   ["/healthcare", "/browser-for-healthcare"],
   ["/use-cases/payer-portal-automation", "/payer-portal-automation"],

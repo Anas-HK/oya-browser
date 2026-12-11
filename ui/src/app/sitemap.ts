@@ -33,7 +33,6 @@ const PAGES: Entry[] = [
     priority: PRIORITY.SECTION,
   })),
   { path: '/release-notes', changeFrequency: 'weekly', priority: PRIORITY.SECTION },
-  { path: '/trust', changeFrequency: 'monthly', priority: PRIORITY.DETAIL },
   ...ANSWER_PAGES.map(({ path }): Entry => ({
     path,
     changeFrequency: 'monthly',

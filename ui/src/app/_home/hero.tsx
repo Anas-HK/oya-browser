@@ -1,9 +1,9 @@
 /** The landing story starts with a familiar portal task and explains reuse before deployment terminology. */
+import { SOC_2_LABEL, TRUST_CENTER_URL } from '@/lib/site';
 import Link from 'next/link';
-import { Fragment } from 'react';
 import { preload } from 'react-dom';
-import { COMPLIANCE_CLAIMS, COMPLIANCE_LINE, HERO_POSTER, foundersCall } from './content';
-import { ShieldCheck } from 'lucide-react';
+import { HERO_POSTER, HIPAA_LABEL, foundersCall } from './content';
+import { Clock3, ShieldCheck } from 'lucide-react';
 import { Arrow } from './arrow';
 import { RecordedDemo } from './recorded-demo';
 import styles from './hero.module.css';
@@ -34,21 +34,17 @@ export function Actions({ place }: { /** Where the buttons sit, for analytics. *
   );
 }
 
-/** The linked badge keeps each claim and its trailing dot intact, so a wrapped line never starts with a separator. */
+/** Both statuses share a destination, and each icon stays beside the text that explains it. */
 function TrustBadge() {
   return (
-    <a className={styles.trustLine} href="/trust" aria-label={COMPLIANCE_LINE}>
-      <ShieldCheck size={18} aria-hidden="true" />
-      <span>
-        {COMPLIANCE_CLAIMS.map((claim, index) => (
-          <Fragment key={claim}>
-            {index > 0 && ' '}
-            <span className={styles.trustClaim}>
-              {claim}
-              {index < COMPLIANCE_CLAIMS.length - 1 && ' ·'}
-            </span>
-          </Fragment>
-        ))}
+    <a className={styles.trustLine} href={TRUST_CENTER_URL}>
+      <span className={styles.trustClaim}>
+        <ShieldCheck aria-hidden="true" />
+        <span>{HIPAA_LABEL}</span>
+      </span>{' '}
+      <span className={styles.trustClaim}>
+        <Clock3 aria-hidden="true" />
+        <span>{SOC_2_LABEL}</span>
       </span>
     </a>
   );

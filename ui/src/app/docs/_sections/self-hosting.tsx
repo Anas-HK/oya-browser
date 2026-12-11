@@ -5,6 +5,7 @@
  */
 'use client';
 
+import { TRUST_CENTER_URL } from '@/lib/site';
 import type { ReactNode } from 'react';
 import { CodeBlock, InlineCode, SectionHeading, Table, WarnBox } from '../_docs/blocks';
 
@@ -40,7 +41,7 @@ function Install() {
         The Docker installer requires Git, Docker and Node.js 20 or newer on the host. Running the server directly from
         a checkout requires Node.js 22.18 or newer. For protected health information, HIPAA mode and the BAA come with
         the enterprise edition: see <a href="/baa">the BAA and where PHI flows</a>, the{' '}
-        <a href="/trust">trust center</a>, and <a href="/browser-for-healthcare">Oya for healthcare</a>.
+        <a href={TRUST_CENTER_URL}>trust center</a>, and <a href="/browser-for-healthcare">Oya for healthcare</a>.
       </p>
       <p className="mb-3">
         Self-hosted deployments include up to five concurrent cloud browsers that Oya launches in managed sandboxes or

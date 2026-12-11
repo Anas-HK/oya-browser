@@ -11,5 +11,5 @@ and what an attacker could do with it.
 ## Compliance
 
 How the service is secured, its HIPAA status and its subprocessors are on the
-trust center: https://oyabrowser.com/trust. For a business associate agreement
+trust center: https://enterprise.oyabrowser.com/trust. For a business associate agreement
 or a security questionnaire, write to sales@getoya.ai.

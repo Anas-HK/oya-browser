@@ -1,4 +1,5 @@
 /** Each narrative resolves to one existing product entry point rather than competing conversion paths. */
+import { TRUST_CENTER_URL } from '@/lib/site';
 import { foundersCall } from '../_home/content';
 import type { StoryAction } from './content';
 /** Desktop readers can try the task in the existing application. */
@@ -22,6 +23,6 @@ export const DEMO_ACTION: StoryAction = {
 /** Security review leads to the existing evidence and BAA request destination. */
 export const BAA_ACTION: StoryAction = {
   label: 'Request the BAA',
-  href: 'https://enterprise.oyabrowser.com/trust',
+  href: TRUST_CENTER_URL,
   invitation: 'Review the scope and dated evidence with your security and legal teams before you begin.',
 };

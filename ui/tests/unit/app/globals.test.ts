@@ -15,6 +15,7 @@ import {
   declared,
   lineAt,
   literalColours,
+  rules,
   violations,
 } from '../../../../tooling/colours/index.js';
 
@@ -70,9 +71,26 @@ describe('the console and its colours', () => {
     for (const [name, hex] of Object.entries(FIVE)) expect(themes().dark.get(`--${name}`), name).toBe(hex);
   });
 
-  it('writes no raw colour in any other stylesheet', () => {
+  it('reserves the blue and yellow exceptions for the two Project home Trust Center icons', () => {
+    const file = 'components/dashboard/project-trust.module.css';
+    const css = read(file);
+    const colors = new Map(rules(css).map((rule) => [rule.selector, rule.declarations.get('color')]));
+    expect(colors.get('.hipaaIcon')).toBe('#70b5ff');
+    expect(colors.get('.socIcon')).toBe('#f5d34c');
+    expect(
+      violations(css, file)
+        .map((hit) => hit.split(': ')[1])
+        .sort(),
+    ).toEqual(['#70b5ff', '#f5d34c']);
+  });
+
+  it('writes no raw colour in other stylesheets', () => {
     const sheets = files(['.css']).filter((file) => file !== GLOBALS && !PUBLIC_PALETTES.includes(file));
-    expect(sheets.flatMap((file) => violations(read(file), file))).toEqual([]);
+    expect(
+      sheets
+        .filter((file) => file !== 'components/dashboard/project-trust.module.css')
+        .flatMap((file) => violations(read(file), file)),
+    ).toEqual([]);
   });
 
   it('writes no raw colour in a component or page', () => {

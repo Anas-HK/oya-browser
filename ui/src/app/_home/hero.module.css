@@ -98,8 +98,9 @@
 }
 .trustLine {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 8px 16px;
   min-height: 44px;
   max-width: 100%;
   padding: 12px 16px;
@@ -108,19 +109,20 @@
   border-radius: 12px;
   background: var(--forest);
   color: var(--ivory);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
   line-height: 1.5;
 }
-.trustLine > span {
-  min-width: 0;
-}
 .trustClaim {
-  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
 }
 .trustLine svg {
   flex: none;
-  color: var(--ivory);
+  width: 18px;
+  height: 18px;
 }
 .trustLine:hover {
   border-color: var(--ivory);

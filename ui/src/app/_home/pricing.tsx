@@ -1,4 +1,5 @@
 /** Visible pricing completes the workflow story with capacity choices and an enterprise conversation. */
+import { TRUST_CENTER_URL } from '@/lib/site';
 import Link from 'next/link';
 import { PUBLIC_PLANS, PAID_USAGE_NOTE, type PublicPlan } from './pricing-content';
 import styles from './pricing.module.css';
@@ -52,9 +53,9 @@ export function PricingPlans({
       <p className={styles.note}>
         Use synthetic data while developing on desktop. For protected health information (PHI), use Oya Cloud or the
         enterprise edition under a Business Associate Agreement (BAA).{' '}
-        <Link className="link" href="/trust">
+        <a className="link" href={TRUST_CENTER_URL}>
           Review security and compliance
-        </Link>
+        </a>
       </p>
     </>
   );

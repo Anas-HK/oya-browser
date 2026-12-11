@@ -81,6 +81,13 @@ describe('Header', () => {
     return { onOpenSettings, avatar: screen.getByRole('button', { name: 'Account menu' }) };
   }
 
+  it('shows Oya beside the mark linking to dashboard home', () => {
+    setup();
+    const brand = screen.getByRole('link', { name: 'Oya Browser home' });
+    expect(brand.textContent).toBe('Oya');
+    expect(brand.getAttribute('href')).toBe('/dashboard');
+  });
+
   it('the settings button opens settings', async () => {
     const { onOpenSettings } = setup();
     await userEvent.click(screen.getByRole('button', { name: 'Settings' }));

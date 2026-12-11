@@ -312,7 +312,7 @@ and the [deployment guides](deployments/README.md) for prerequisites, backups an
 ## Security and compliance
 
 Self-hosted deployments include host-level egress rules and a tamper-evident audit trail. See the
-[control evidence](compliance/EVIDENCE.md) and the [trust center](https://oyabrowser.com/trust).
+[control evidence](compliance/EVIDENCE.md) and the [trust center](https://enterprise.oyabrowser.com/trust).
 To report a vulnerability, follow [SECURITY.md](SECURITY.md).
 
 An enterprise edition, including a HIPAA-ready offering, is maintained separately.

@@ -4,8 +4,7 @@
  * the list of subprocessors lives on the trust center so it is kept in one place.
  */
 import type { Metadata } from 'next';
-import { SITE_ALTERNATE_TYPES } from '@/lib/site';
-import Link from 'next/link';
+import { SITE_ALTERNATE_TYPES, TRUST_CENTER_URL } from '@/lib/site';
 import { LegalPage, type LegalSection } from '../_legal/legal-page';
 import { COMPANY, EFFECTIVE_DATE, LEGAL_EMAIL, RECORDING_DAYS } from '../_legal/content';
 
@@ -102,8 +101,8 @@ const SECTIONS: readonly LegalSection[] = [
       <p>
         We use a small set of service providers for hosting, sign-in, cloud browsers, models, billing, error reports and
         analytics. Each receives only what its job needs. The current list, with what each one receives, is on our{' '}
-        <Link href="/trust#subprocessors">trust center</Link>. We disclose data to authorities only when the law
-        requires it, and tell you when we are allowed to.
+        <a href={TRUST_CENTER_URL}>trust center</a>. We disclose data to authorities only when the law requires it, and
+        tell you when we are allowed to.
       </p>
     ),
   },
@@ -113,7 +112,7 @@ const SECTIONS: readonly LegalSection[] = [
       <p>
         Data is encrypted in transit. Credentials, MFA secrets, cookies, proxy credentials and recordings are sealed
         with AES-256-GCM and bound to their project. Privileged actions go to a tamper-evident audit log. The{' '}
-        <Link href="/trust">trust center</Link> describes these controls in detail.
+        <a href={TRUST_CENTER_URL}>trust center</a> describes these controls in detail.
       </p>
     ),
   },

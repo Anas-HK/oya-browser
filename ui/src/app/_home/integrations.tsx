@@ -1,4 +1,5 @@
 /** Deployment is a visual destination choice with complete runtime boundaries available on demand. */
+import { TRUST_CENTER_URL } from '@/lib/site';
 import Link from 'next/link';
 import { Cloud, Server } from 'lucide-react';
 import { Reveal } from '@/components/ui/reveal';
@@ -60,9 +61,9 @@ export function Integrations() {
           <Link className="link" href="/docs#self-hosting">
             Read deployment docs
           </Link>
-          <Link className="link" href="/trust">
+          <a className="link" href={TRUST_CENTER_URL}>
             Security and compliance
-          </Link>
+          </a>
         </div>
         <Disclosure summary="Runtime limits">
           <ul>

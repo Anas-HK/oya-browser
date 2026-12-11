@@ -68,7 +68,7 @@ it('uses existing download, dashboard and sales destinations without starting ch
     ['Choose Developer', '/dashboard'],
     ['Choose Startup', '/dashboard'],
     ['Book a meeting', foundersCall],
-    ['Review security and compliance', '/trust'],
+    ['Review security and compliance', 'https://enterprise.oyabrowser.com/trust'],
   ])
     expect(screen.getByRole('link', { name }).getAttribute('href')).toBe(href);
 });

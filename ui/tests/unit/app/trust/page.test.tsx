@@ -39,6 +39,8 @@ describe('trust center', () => {
   it('is linked from the site footer', () => {
     render(<TrustCenter />);
     const footer = screen.getByRole('contentinfo', { name: 'Site footer' });
-    expect(within(footer).getByRole('link', { name: 'Security' }).getAttribute('href')).toBe('/trust');
+    expect(within(footer).getByRole('link', { name: 'Security' }).getAttribute('href')).toBe(
+      'https://enterprise.oyabrowser.com/trust',
+    );
   });
 });

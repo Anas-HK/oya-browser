@@ -1,0 +1,39 @@
+/** The company marks keep their blue and yellow strokes legible in both dashboard themes. */
+.link {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  min-height: 44px;
+  max-width: 100%;
+  margin-bottom: 1.5rem;
+  color: var(--foreground);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+.title {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.claim {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.claim svg {
+  box-sizing: content-box;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  padding: 4px;
+  border-radius: var(--radius-sm);
+  background: var(--ink);
+}
+.hipaaIcon {
+  color: #70b5ff;
+}
+.socIcon {
+  color: #f5d34c;
+}

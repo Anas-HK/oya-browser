@@ -1,5 +1,6 @@
 /** Project Home pairs a desktop installation prompt with explicit access to the project's API key. */
 import PageHeading from '@/components/dashboard/page-heading';
+import { ProjectTrust } from '@/components/dashboard/project-trust';
 import { useState } from 'react';
 import { Check, Copy, KeyRound, Terminal } from 'lucide-react';
 import { ProjectKey } from '@/components/dashboard/project-switcher';
@@ -45,6 +46,7 @@ export default function ProjectHome({
   return (
     <div className="project-frame">
       <PageHeading title="Project home" />
+      <ProjectTrust />
       <div className={styles.setupGrid}>
         <SetupPrompt />
         <section className={styles.card}>

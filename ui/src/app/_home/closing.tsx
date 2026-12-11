@@ -2,6 +2,7 @@
  * The page's closing footer: a clean bordered CTA card with a standard primary button,
  * followed by the five-column directory and legal row. Carries the #download anchor.
  */
+import { TRUST_CENTER_URL } from '@/lib/site';
 import { Reveal } from '@/components/ui/reveal';
 import Link from 'next/link';
 import { Download } from 'lucide-react';
@@ -42,7 +43,7 @@ const COLUMNS: [string, [string, string][]][] = [
   [
     'Company',
     [
-      ['Security', '/trust'],
+      ['Security', TRUST_CENTER_URL],
       ['Questions', '/#faq'],
       ['Release notes', '/release-notes'],
       ['GitHub', repository],

@@ -74,7 +74,7 @@ describe('public header', () => {
     for (const [name, href] of [
       ['Workflows', '/#workflows'],
       ['Docs', '/docs'],
-      ['Security', '/trust'],
+      ['Security', 'https://enterprise.oyabrowser.com/trust'],
       ['Sign in', '/login'],
     ])
       expect(screen.getByRole('link', { name }).getAttribute('href')).toBe(href);

@@ -27,14 +27,16 @@ export function OyaLogo({ size = 24 }: LogoProps) {
 interface WordmarkProps {
   /** Where the wordmark links. */
   href?: string;
+  /** Brand text displayed beside the ring mark. */
+  label?: string;
 }
 
-/** Mark plus "Browser", linking home. */
-export function OyaWordmark({ href = '/' }: WordmarkProps) {
+/** Pairs the mark with the surface's brand text in one home link. */
+export function OyaWordmark({ href = '/', label = 'Browser' }: WordmarkProps) {
   return (
     <Link href={href} className="inline-flex shrink-0 items-center gap-2.5" aria-label="Oya Browser home">
       <OyaLogo size={26} />
-      <span className="font-display text-[15px] tracking-tight">Browser</span>
+      <span className="font-display text-[15px] tracking-tight">{label}</span>
     </Link>
   );
 }

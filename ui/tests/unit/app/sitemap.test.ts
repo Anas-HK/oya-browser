@@ -21,6 +21,7 @@ describe('sitemap', () => {
     for (const excluded of [
       '/docs/api/reference',
       '/docs/control-plane',
+      '/trust',
       '/llms.txt',
       '/llms-full.txt',
       '/openapi.json',

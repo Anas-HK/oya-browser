@@ -10,6 +10,12 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 - The site and the console pass an automated WCAG 2.1 AA check: sign-in and console pages have main landmarks, notices have headings, table header cells and progress ticks have names, wide code blocks scroll from the keyboard, and search inputs show the focus ring again.
 
+### Changed
+
+- Added separate homepage icons for HIPAA compliance and the SOC 2 Type II audit in progress. The icons and public Trust Center links now open the enterprise Trust Center.
+- Added a blue HIPAA shield and yellow SOC 2 audit status icon to Project home, with a direct link to the enterprise Trust Center.
+- The dashboard header now displays Oya beside the logo.
+
 ## [1.0.346](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.346) · 2026-12-11
 
 ### Fixed

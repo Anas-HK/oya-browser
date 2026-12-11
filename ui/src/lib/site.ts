@@ -8,6 +8,12 @@
 /** The canonical origin, without a trailing slash. */
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://oyabrowser.com').replace(/\/$/, '');
 
+/** Public destination for compliance evidence and BAA requests. */
+export const TRUST_CENTER_URL = 'https://enterprise.oyabrowser.com/trust';
+
+/** Public status of the SOC 2 audit underway, shared by the homepage and project dashboard. */
+export const SOC_2_LABEL = 'SOC 2 Type II audit in progress';
+
 /** The product name shown in titles and structured data. */
 export const SITE_NAME = 'Oya Browser';
 

@@ -29,7 +29,7 @@ export default function Header({ apiKey, setApiKey, destination, onOpenSettings 
   return (
     <>
       <nav aria-label="Console home" className="console-brand">
-        <OyaWordmark href="/dashboard" />
+        <OyaWordmark href="/dashboard" label="Oya" />
       </nav>
       <header className="console-toolbar">
         <div className="console-path">

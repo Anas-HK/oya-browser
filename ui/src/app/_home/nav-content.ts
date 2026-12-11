@@ -1,10 +1,11 @@
 /** Existing navigation destinations, kept separate from disclosure state and presentation. */
+import { TRUST_CENTER_URL } from '@/lib/site';
 /** The main navigation words and their destinations. */
 export const WORDS = [
   { word: 'Workflows', href: '/#workflows' },
   { word: 'Pricing', href: '/pricing' },
   { word: 'Docs', href: '/docs' },
-  { word: 'Security', href: '/trust' },
+  { word: 'Security', href: TRUST_CENTER_URL },
   { word: 'Sign in', href: '/login' },
 ];
 
@@ -33,7 +34,7 @@ export const PRODUCT = [
     links: [
       ['Console', 'Browsers, profiles, playbooks', '/dashboard'],
       ['Docs', 'SDK, MCP and self-hosting', '/docs'],
-      ['Security', 'HIPAA, BAAs, the audit', '/trust'],
+      ['Security', 'HIPAA, BAAs, the audit', TRUST_CENTER_URL],
     ],
   },
 ];
