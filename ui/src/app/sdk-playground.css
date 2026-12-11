@@ -69,7 +69,7 @@
 .sdk-transcript > p {
   font-size: 0.875rem;
   line-height: 1.6;
-  color: var(--muted);
+  color: var(--secondary);
 }
 #sdk-context {
   padding: 0.6rem 1rem;
@@ -201,8 +201,9 @@
   padding: 0.75rem 1rem;
 }
 .sdk-phase {
-  color: var(--muted);
-  font-size: 0.8125rem;
+  color: var(--foreground);
+  font-weight: 500;
+  font-size: 0.875rem;
 }
 .sdk-workspace[data-compact] {
   display: flex;
@@ -258,8 +259,8 @@
   min-width: 0;
 }
 .sdk-output-source {
-  color: var(--muted);
-  font-size: 0.8rem;
+  color: var(--secondary);
+  font-size: 0.875rem;
   padding: 0.6rem 1rem 0;
 }
 .sdk-editor .cm-task-line {

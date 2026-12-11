@@ -47,7 +47,7 @@ export default function ProjectSwitcher({ apiKey, setApiKey }: Props) {
         aria-expanded={open}
         aria-controls="project-picker"
         onClick={() => toggle(c)}
-        className={`flex min-h-10 w-full items-center gap-2 rounded-lg border px-2.5 text-sm transition-colors ${open ? 'border-accent/30 bg-text/5 text-text' : 'border-border text-text-muted hover:bg-text/5 hover:text-text'}`}
+        className={`flex min-h-10 w-full items-center gap-2 rounded-lg border px-2.5 text-sm font-medium text-text transition-colors ${open ? 'border-accent/30 bg-text/5' : 'border-border hover:bg-text/5'}`}
       >
         <Folder className="h-3.5 w-3.5 shrink-0" />
         <span id="active-project-name" className="min-w-0 flex-1 truncate text-left text-sm">

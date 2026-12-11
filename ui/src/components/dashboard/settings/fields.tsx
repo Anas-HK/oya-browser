@@ -40,7 +40,7 @@ export function Row({ id, label, hint, children }: RowProps) {
         <label htmlFor={id} className="text-[13px] font-medium text-text">
           {label}
         </label>
-        {hint && <p className="mt-1 text-[12px] leading-5 text-text-muted">{hint}</p>}
+        {hint && <p className="mt-1 text-[12px] leading-5 text-text-secondary">{hint}</p>}
       </div>
       <div className="min-w-0">{children}</div>
     </div>

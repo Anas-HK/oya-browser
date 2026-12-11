@@ -115,6 +115,15 @@ describe('the console and its colours', () => {
 });
 
 describe('the console can be read', () => {
+  it('uses primary text for navigation and run status, and secondary text for reading instructions', () => {
+    const workspace = read('app/workspace.css');
+    const playground = read('app/sdk-playground.css');
+    expect(workspace).toMatch(/\.peer-tabs button\s*\{[^}]*color:\s*var\(--foreground\)/);
+    expect(workspace).toMatch(/\.project-heading p\s*\{[^}]*color:\s*var\(--secondary\)/);
+    expect(playground).toMatch(/\.sdk-phase\s*\{[^}]*color:\s*var\(--foreground\)/);
+    expect(playground).toMatch(/\.sdk-output-source\s*\{[^}]*color:\s*var\(--secondary\)/);
+  });
+
   const SURFACES = ['--background', '--card', '--elevated', '--sunken'];
   const TEXT = ['--foreground', '--secondary', '--muted', '--dim', '--primary', '--info', '--warning', '--destructive'];
   /** Text, what it sits on, and what that sits on when it is a translucent tint. */

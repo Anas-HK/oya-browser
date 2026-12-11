@@ -2,6 +2,9 @@
 .workspace-page {
   min-width: 0;
 }
+.workspace-page :is(.label, label.text-text-muted, label.text-text-dim, thead th) {
+  color: var(--foreground);
+}
 .workspace-header {
   display: flex;
   flex-wrap: wrap;
@@ -102,14 +105,14 @@
   border: 1px solid var(--border);
   border-radius: 6px;
   font: 500 0.875rem/1.4 var(--font-mono);
-  color: var(--muted);
+  color: var(--foreground);
 }
 .project-heading p {
   margin-top: 0.55rem;
   max-width: 64ch;
   font-size: 0.9375rem;
   line-height: 1.55;
-  color: var(--muted);
+  color: var(--secondary);
 }
 .project-actions {
   display: flex;
@@ -172,7 +175,7 @@
   letter-spacing: -0.025em;
 }
 .work-card p {
-  color: var(--muted);
+  color: var(--secondary);
   line-height: 1.55;
   font-size: 0.9rem;
 }
@@ -278,7 +281,7 @@
 /* Keep every Settings section and its form within the available project width. */
 .settings-rerun {
   min-height: 44px;
-  color: var(--muted);
+  color: var(--foreground);
   font-size: 0.875rem;
 }
 .settings-rerun:hover {
@@ -302,11 +305,11 @@
   white-space: nowrap;
   font-size: 0.875rem;
   font-weight: 500;
-  color: var(--muted);
-}
-.peer-tabs button:hover,
-.peer-tabs [aria-selected='true'] {
   color: var(--foreground);
+}
+.peer-tabs button:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 .peer-tabs [aria-selected='true'] {
   border-bottom-color: currentColor;
@@ -378,7 +381,7 @@
   font-weight: 600;
 }
 .fleet-empty p {
-  color: var(--muted);
+  color: var(--secondary);
   max-width: 38ch;
   font-size: 0.9rem;
 }

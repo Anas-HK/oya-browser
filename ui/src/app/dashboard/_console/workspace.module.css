@@ -40,7 +40,7 @@
   font-size: 0.875rem;
 }
 .shell :global(.console-path span) {
-  color: var(--dim);
+  color: var(--secondary);
 }
 .shell :global(.console-project) {
   grid-area: 2 / 1;
@@ -50,9 +50,9 @@
 .shell :global(.console-project-label) {
   display: block;
   margin-bottom: 0.5rem;
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   font-weight: 500;
-  color: var(--muted);
+  color: var(--foreground);
 }
 .rail {
   grid-area: 3 / 1;
@@ -84,7 +84,8 @@
   gap: 0.75rem;
   min-height: 2.5rem;
   padding: 0.5rem 0.875rem;
-  color: var(--muted);
+  color: var(--foreground);
+  font-weight: 500;
   font-size: 0.875rem;
   text-align: left;
 }
@@ -106,7 +107,7 @@
   background: var(--accent-soft);
   box-shadow: inset 3px 0 var(--primary);
   color: var(--foreground);
-  font-weight: 700;
+  font-weight: 600;
 }
 .menu {
   display: none;
@@ -144,7 +145,7 @@
   margin: 0.5rem 0 1.5rem;
   max-width: 65ch;
   line-height: 1.5;
-  color: var(--muted);
+  color: var(--secondary);
 }
 .symbol {
   width: 2.25rem;
@@ -172,7 +173,7 @@
 }
 .copyRow span {
   font-size: 0.875rem;
-  color: var(--muted);
+  color: var(--foreground);
 }
 @media (max-width: 68rem) {
   .setupGrid {

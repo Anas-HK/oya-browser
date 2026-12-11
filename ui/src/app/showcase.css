@@ -12,7 +12,7 @@
 }
 .showcase-desktop {
   column-gap: 1rem;
-  color: var(--muted);
+  color: var(--foreground);
   font-size: 0.875rem;
 }
 .showcase-desktop > div {
@@ -94,7 +94,7 @@
 }
 .showcase-copy p {
   margin-top: 0.3rem;
-  color: var(--muted);
+  color: var(--secondary);
   font-size: 1rem;
   line-height: 1.5;
 }
