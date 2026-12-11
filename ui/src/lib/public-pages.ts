@@ -8,7 +8,16 @@
  */
 
 /** Path prefixes of pages no third party may see. */
-const PRIVATE_PREFIXES = ['/dashboard', '/live', '/admin', '/claim', '/connect', '/auth/callback', '/account'];
+const PRIVATE_PREFIXES = [
+  '/dashboard',
+  '/live',
+  '/admin',
+  '/claim',
+  '/connect',
+  '/auth/callback',
+  '/account',
+  '/reviewer',
+];
 
 /** Whether `pathname` is a public page. Matches a prefix as a whole segment, so `/dashboards` would still be public. */
 export function isPublicPage(pathname: string) {

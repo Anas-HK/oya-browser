@@ -21,14 +21,14 @@ export const HOME = '/dashboard';
  * connection they were in the middle of, else the console; by way of the code page when the account
  * has an authenticator this session has not passed yet.
  */
-export function afterSignIn() {
+export function afterSignIn(fallback = HOME) {
   const next = pendingClaim()
     ? '/claim'
     : pendingConnect()
       ? '/connect'
       : pendingMarketplace()
         ? MARKETPLACE_PATH
-        : HOME;
+        : fallback;
   return stepUpPending() ? stepUpUrl(next) : next;
 }
 

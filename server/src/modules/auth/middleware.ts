@@ -14,6 +14,7 @@ import { cacheKey, isEnvKey, isFleetToken, keyDigest, noteAgentKey, uncacheKey }
 import { BEARER, IMPERSONATE_HEADER, ISO_DATE_CHARS, KEY_EXPIRED_AUDIT_MS } from './constants.ts';
 import { actingAs, readImpersonation, type Impersonation } from './impersonate.ts';
 import { owesSecondFactor } from './mfa.ts';
+import { checkReviewerAccess } from './reviewer.ts';
 
 /** Methods that only read. */
 const READ_METHODS = ['GET', 'HEAD'];
@@ -89,6 +90,7 @@ async function withUser(req, res, next, token) {
   const user = await verifiedUser(token);
   if (!user) return res.status(Status.UNAUTHORIZED).json({ error: 'Invalid or expired token' });
   if (owesSecondFactor(user, token)) return res.status(Status.UNAUTHORIZED).json(MFA_REQUIRED);
+  await checkReviewerAccess(user);
   Object.assign(req, { user, authAal: claimOf(token, 'aal') });
   // A missing profile is created, never awaited into a refusal: sign-in does not depend on this write.
   await ensureProfile(user).catch((err) => console.error('[auth] could not ensure profile:', err.message));

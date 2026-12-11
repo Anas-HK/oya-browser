@@ -5,7 +5,13 @@
       "url": "https://oyabrowser.com/mcp/pool",
       "extensions": {
         "com.openai": {
-          "auth": { "type": "oauth", "client": { "mode": "dcr" } }
+          "auth": {
+            "type": "oauth",
+            "authorizationUrl": "https://oyabrowser.com/authorize",
+            "tokenUrl": "https://oyabrowser.com/token",
+            "registrationUrl": "https://oyabrowser.com/register",
+            "client": { "mode": "dcr" }
+          }
         }
       }
     }

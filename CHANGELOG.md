@@ -6,6 +6,11 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Unreleased
 
+### Fixed
+
+- Updated the OpenAI plugin package so the publisher imports the reviewer test cases and the OAuth settings for Oya Cloud.
+- Added renewable email sign-in for a designated marketplace reviewer with an isolated demo project.
+
 ## [1.0.348](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.348) · 2026-12-11
 
 ### Fixed

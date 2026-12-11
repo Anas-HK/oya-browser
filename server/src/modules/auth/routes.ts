@@ -24,6 +24,7 @@ import {
 import { track } from '../telemetry/index.ts';
 import { generateKey } from './keys.ts';
 import { mfaRoutes } from './mfa-routes.ts';
+import { reviewerRoutes } from './reviewer.ts';
 import { issueSession, readRefreshCookie, clearSessionCookies } from './session-cookie.ts';
 import { audit } from '../../platform/audit.ts';
 import { control } from '../control/service.ts';
@@ -34,6 +35,7 @@ import { BEARER, KEY_PREFIX_CHARS, MIN_PASSWORD_CHARS } from './constants.ts';
 /** Account and API key routes, mounted by the API. */
 export const router = Router({ caseSensitive: true });
 mfaRoutes(router);
+reviewerRoutes(router);
 
 /**
  * An imported key becomes an administrator credential over a project holding

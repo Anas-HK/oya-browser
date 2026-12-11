@@ -8,6 +8,7 @@ import { findProfile, renameProfile } from './repository.ts';
 import { HttpError } from '../../platform/errors.ts';
 import { Status } from '../../platform/http-status.ts';
 import { owesSecondFactor } from './mfa.ts';
+import { checkReviewerAccess, reservedReviewerEmail } from './reviewer.ts';
 import { MAX_DISPLAY_NAME, NEW_ACCOUNT_MS } from './constants.ts';
 import type { SignupMethod } from '../telemetry/index.ts';
 
@@ -42,6 +43,8 @@ const sessionOf = (data) => ({
 /** Creates a confirmed Supabase user, defaulting the display name to the email's local part. */
 export async function signup(email, password, displayName) {
   requireAuth();
+  if (reservedReviewerEmail(email))
+    throw new HttpError(Status.FORBIDDEN, 'This account is provisioned by its operator.');
   const display_name = displayName || email.split('@')[0];
   const request = { email, password, email_confirm: true, user_metadata: { display_name } };
   const { data, error } = await supabaseAuth.auth.admin.createUser(request);
@@ -54,6 +57,7 @@ export async function login(email, password) {
   requireAuth();
   const { data, error } = await supabaseAuth.auth.signInWithPassword({ email, password });
   if (error) throw error;
+  await checkReviewerAccess(data.user);
   return sessionOf(data);
 }
 
@@ -62,6 +66,7 @@ export async function refreshSession(refreshToken) {
   requireAuth();
   const { data, error } = await supabaseAuth.auth.refreshSession({ refresh_token: refreshToken });
   if (error) throw error;
+  await checkReviewerAccess(data.user);
   return sessionOf(data);
 }
 

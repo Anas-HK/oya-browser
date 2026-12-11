@@ -63,3 +63,29 @@ test('the bundle MCP server signs in with OAuth and reads nothing from the user 
 test('the release script stamps the version into the bundle manifest', () => {
   assert.match(read('k8s/scripts/release.sh'), new RegExp(`${BUNDLE}/\\.claude-plugin/plugin\\.json`));
 });
+
+/** The publisher imports one set of review cases for the bundled Oya Cloud server. */
+const CODEX_BUNDLE = 'plugins/oya-browser-chatgpt';
+
+test('the OpenAI ZIP supplies the required review cases in the publisher import format', () => {
+  const manifest = JSON.parse(read(`${CODEX_BUNDLE}/.codex-plugin/plugin.json`));
+  const cases = manifest.extensions['com.openai'].review.test_cases;
+  assert.equal(cases.positive.length, 5);
+  assert.equal(cases.negative.length, 3);
+  for (const entry of [...cases.positive, ...cases.negative]) {
+    assert.ok(entry.description.trim() && entry.prompt.trim() && entry.expected_behavior.trim());
+  }
+  for (const entry of cases.positive) assert.ok(entry.tools_triggered.trim());
+  for (const entry of cases.negative) assert.ok(entry.description.includes(entry.prompt));
+});
+
+test('the OpenAI ZIP describes the authorization endpoints served by Oya Cloud', () => {
+  const { mcpServers } = JSON.parse(read(`${CODEX_BUNDLE}/.mcp.json`));
+  assert.deepEqual(Object.keys(mcpServers), ['oya-browser']);
+  const { url, extensions } = mcpServers['oya-browser'];
+  const { origin } = new URL(url);
+  assert.deepEqual(extensions['com.openai'].auth, {
+    type: 'oauth', authorizationUrl: `${origin}/authorize`, tokenUrl: `${origin}/token`,
+    registrationUrl: `${origin}/register`, client: { mode: 'dcr' },
+  });
+});

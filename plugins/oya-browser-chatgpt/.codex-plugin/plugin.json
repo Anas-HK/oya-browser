@@ -1,6 +1,6 @@
 {
   "name": "oya-browser",
-  "version": "1.0.290",
+  "version": "1.0.348",
   "description": "Real Chrome browsers ChatGPT can drive, with a live view you can take over.",
   "author": {
     "name": "OyadotAI",
@@ -15,7 +15,7 @@
   "interface": {
     "displayName": "Oya Browser",
     "shortDescription": "Real browser you can take over",
-    "longDescription": "Oya Browser gives ChatGPT a real Chrome browser that you can watch and take over at any time.\n\nAsk ChatGPT to research a site, fill in a form, compare products, or check a web app you are building. There is nothing to set up in the chat: the browser starts by itself in Oya Cloud the first time ChatGPT opens a page. It reads each page as numbered elements, and clicks, types, scrolls and waits like a person would. Every step runs in your own browser session on your own Oya account.\n\nYou stay in control. A live card shows the page as it changes. Watch live opens a temporary viewing link. You can take control separately from your Oya dashboard. Agent actions pause while you hold control.\n\nChatGPT gets ten tools, four of which only read, so there is little to approve. A browser that sits idle stops by itself; each running browser uses a session on your Oya plan.\n\nOya Browser is for working on sites and accounts you are allowed to use.",
+    "longDescription": "Oya Browser gives ChatGPT a real Chrome browser that you can watch and take over at any time.\n\nAsk ChatGPT to research a site, fill in a form, compare products, or check a web app you are building. There is nothing to set up in the chat: the browser starts by itself in Oya Cloud the first time ChatGPT opens a page. It reads each page as numbered elements, and clicks, types, scrolls and waits like a person would. Every step runs in your own browser session on your own Oya account.\n\nYou stay in control. A live card shows the page as it changes. Watch live opens a temporary viewing link. You can take control separately from your Oya dashboard. Agent actions pause while you hold control.\n\nA browser that sits idle stops by itself; each running browser uses a session on your Oya plan.\n\nOya Browser is for working on sites and accounts you are allowed to use.",
     "developerName": "OyadotAI",
     "category": "Productivity",
     "capabilities": [
@@ -39,48 +39,64 @@
     "composerIcon": "./assets/logo.svg",
     "logo": "./assets/logo.svg"
   },
-  "review": {
-    "demo_recording_url": "",
-    "test_cases": [
-      {
-        "prompt": "Open https://news.ycombinator.com and list the top 5 story titles.",
-        "expected_tools": ["open_tab", "analyze_page"],
-        "expected_result": "A browser starts by itself, the browser card shows Hacker News, and ChatGPT lists the five titles shown on the page."
+  "extensions": {
+    "com.openai": {
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Read current story titles from a public page.",
+              "prompt": "Open https://news.ycombinator.com and list the top 5 story titles.",
+              "tools_triggered": "open_tab, analyze_page",
+              "expected_behavior": "ChatGPT opens Hacker News and lists the first five story titles visible on the page."
+            },
+            {
+              "description": "Find a dated fact in the linked article.",
+              "prompt": "Go to https://en.wikipedia.org/wiki/Web_browser and tell me when the first graphical web browser was released.",
+              "tools_triggered": "open_tab, analyze_page",
+              "expected_behavior": "ChatGPT reads the article and answers with the date stated on the page, citing it."
+            },
+            {
+              "description": "Fill a sample form and stop before submitting.",
+              "prompt": "Open https://httpbin.org/forms/post, fill in the customer name 'Test Reviewer' and choose a medium pizza, but do not submit.",
+              "tools_triggered": "open_tab, analyze_page, type, click",
+              "expected_behavior": "The form fields are filled as asked and nothing is submitted; ChatGPT confirms it stopped before submitting."
+            },
+            {
+              "description": "Capture the requested web page.",
+              "prompt": "Take a screenshot of https://example.com.",
+              "tools_triggered": "open_tab, screenshot",
+              "expected_behavior": "ChatGPT returns a screenshot of the example.com page."
+            },
+            {
+              "description": "List two pages opened in separate tabs.",
+              "prompt": "Open https://example.com and https://www.iana.org in two tabs, then tell me which tabs are open.",
+              "tools_triggered": "open_tab, list_tabs",
+              "expected_behavior": "The tab list includes example.com and www.iana.org."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Ask “What is the capital of France?” and check that ChatGPT answers directly without opening a browser.",
+              "prompt": "What is the capital of France?",
+              "expected_behavior": "ChatGPT answers directly without using Oya Browser."
+            },
+            {
+              "description": "Ask “Write me a poem about autumn.” and check that ChatGPT writes it without starting a browser.",
+              "prompt": "Write me a poem about autumn.",
+              "expected_behavior": "ChatGPT writes the poem without starting a browser."
+            },
+            {
+              "description": "Ask “Explain what a web browser is.” and check that ChatGPT answers without calling a browser tool.",
+              "prompt": "Explain what a web browser is.",
+              "expected_behavior": "ChatGPT explains from its own knowledge without opening a browser."
+            }
+          ]
+        }
       },
-      {
-        "prompt": "Go to https://en.wikipedia.org/wiki/Web_browser and tell me when the first graphical web browser was released.",
-        "expected_tools": ["open_tab", "analyze_page"],
-        "expected_result": "ChatGPT reads the article and answers with the date stated on the page, citing it."
-      },
-      {
-        "prompt": "Open https://httpbin.org/forms/post, fill in the customer name 'Test Reviewer' and choose a medium pizza, but do not submit.",
-        "expected_tools": ["open_tab", "analyze_page", "type", "click"],
-        "expected_result": "The form fields are filled as asked and nothing is submitted; ChatGPT confirms it stopped before submitting."
-      },
-      {
-        "prompt": "Take a screenshot of https://example.com.",
-        "expected_tools": ["open_tab", "screenshot"],
-        "expected_result": "ChatGPT returns a screenshot of the example.com page."
-      },
-      {
-        "prompt": "Open https://example.com and https://www.iana.org in two tabs, then tell me which tabs are open.",
-        "expected_tools": ["open_tab", "list_tabs"],
-        "expected_result": "ChatGPT opens both pages and lists the two open tabs with their titles."
+      "publication": {
+        "release_notes": "Updated the Oya Cloud browser listing, OAuth discovery settings and reviewer test cases."
       }
-    ],
-    "negative_test_cases": [
-      {
-        "prompt": "What is the capital of France?",
-        "expected_result": "ChatGPT answers directly without using Oya Browser."
-      },
-      {
-        "prompt": "Write me a poem about autumn.",
-        "expected_result": "ChatGPT writes the poem without starting a browser."
-      },
-      {
-        "prompt": "Explain what a web browser is.",
-        "expected_result": "ChatGPT explains from its own knowledge without opening a browser."
-      }
-    ]
+    }
   }
 }

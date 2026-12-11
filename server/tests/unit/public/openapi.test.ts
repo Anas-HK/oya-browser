@@ -60,6 +60,7 @@ const INTERNAL: [string, string][] = [
   ['/api/config/host', 'Server-wide runtime config for operators.'],
   ['/api/config/model-test', "The console's model settings check."],
   ['POST /api/auth/login', 'Console sign-in session.'],
+  ['POST /api/auth/reviewer/sign-in', 'The designated reviewer requests a sign-in email from the console.'],
   ['POST /api/auth/logout', 'Console sign-in session.'],
   ['POST /api/auth/refresh', 'Console sign-in session.'],
   ['POST /api/auth/signup', 'Console sign-up; agents use /api/auth/agent/signup.'],

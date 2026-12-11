@@ -103,3 +103,9 @@ export const IMPERSONATE_CONTEXT = 'oya-impersonate-token-v1';
 
 /** How many users' profiles a server remembers having ensured before it starts the list over. */
 export const ENSURED_PROFILES_MAX = 10_000;
+/** OpenAI owns this mailbox and receives the private sign-in link directly. */
+export const REVIEWER_EMAIL = 'mcp-review@theaicompany.org';
+/** A fixed callback keeps the session on Oya's production origin. */
+export const REVIEWER_CALLBACK = 'https://oyabrowser.com/auth/callback?reviewer=1';
+/** Minimum interval between delivery attempts for the dedicated mailbox. */
+export const REVIEWER_COOLDOWN_SECONDS = 60;

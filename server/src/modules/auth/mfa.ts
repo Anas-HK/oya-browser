@@ -11,6 +11,7 @@ import { dbAuthClient } from '../../platform/db.ts';
 import { HttpError } from '../../platform/errors.ts';
 import { Status } from '../../platform/http-status.ts';
 import { MFA_AAL, MFA_ISSUER } from './constants.ts';
+import { checkReviewerAccess } from './reviewer.ts';
 
 /** Where the routes get a fresh Supabase Auth client; a test puts a fake here. */
 export const mfaClient = { open: dbAuthClient };
@@ -47,6 +48,7 @@ export async function openMfa(accessToken: string, refreshToken: string) {
   if (!auth) throw new HttpError(Status.UNAVAILABLE, 'Auth not configured');
   const { data, error } = await auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
   if (error || !data?.user) throw new HttpError(Status.UNAUTHORIZED, 'Invalid or expired token');
+  await checkReviewerAccess(data.user);
   return { auth, user: data.user };
 }
 

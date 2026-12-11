@@ -9,7 +9,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { refreshToken } from '@/lib/api';
 import { keepRefreshToken, keepStepUp } from '@/lib/auth/storage';
-import { afterSignIn } from '@/components/auth/use-auth-form';
+import { afterSignIn, HOME } from '@/components/auth/use-auth-form';
 import { metaSignUp } from '@/lib/meta-pixel';
 
 /** The refresh token or the provider's error, from the fragment or the query. */
@@ -26,20 +26,29 @@ function readReturn() {
  * the event off. This page is private, so the pixel loads only here, after
  * finish() has taken the token off the URL.
  */
-async function adopt(token: string) {
+async function adopt(token: string, reviewer: boolean) {
   const data = await refreshToken(token, true);
   keepRefreshToken(data.refresh_token);
   keepStepUp(data.mfa_required);
   if (data.signed_up) await metaSignUp();
-  window.location.replace(afterSignIn());
+  window.location.replace(afterSignIn(reviewer ? '/reviewer/sign-in?complete=1' : HOME));
 }
 
 /** Takes the tokens off the URL, so they are not left in history, and signs in with them. */
-async function finish() {
+async function finish(reviewer: boolean) {
   const { token, error } = readReturn();
   window.history.replaceState(null, '', window.location.pathname);
   if (!token) throw new Error(error || 'Sign-in did not complete');
-  await adopt(token);
+  await adopt(token, reviewer);
+}
+
+/** Expired reviewer links return to the stable request page; ordinary OAuth still shows provider feedback. */
+function complete(setError: (text: string) => void) {
+  const reviewer = new URLSearchParams(window.location.search).get('reviewer') === '1';
+  finish(reviewer).catch((err: Error) => {
+    if (reviewer) window.location.replace('/reviewer/sign-in?retry=1');
+    else setError(err.message);
+  });
 }
 
 /** Runs once (twice-mounted in development); the error to show, if the sign-in fails. */
@@ -49,7 +58,7 @@ export function useOAuthCallback() {
   useEffect(() => {
     if (ran.current) return;
     ran.current = true;
-    finish().catch((err: Error) => setError(err.message));
+    complete(setError);
   }, []);
   return error;
 }

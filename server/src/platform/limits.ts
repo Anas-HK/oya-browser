@@ -54,6 +54,8 @@ const num = (name, fallback) => {
 
 /** perMinute 0 disables the limit. burst defaults to one minute's worth. */
 export const LIMITS = {
+  // One delivery attempt per minute for the mailbox, independent of callers' addresses.
+  reviewerEmail: { perMinute: 1, burst: 1 },
   // Every /api and /mcp request, keyed by caller: the cap a runaway client hits, whatever the route.
   global: {
     perMinute: num('OYA_LIMIT_REQUESTS_PER_MIN', DEFAULT_REQUESTS_PER_MIN),

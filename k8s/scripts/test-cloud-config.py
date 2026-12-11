@@ -48,3 +48,19 @@ for environment, host in [
     # OYA_CONSOLE_URL is unset, so the scheme swap has to land on a real host.
     assert env["OYA_PUBLIC_WS_URL"].startswith("wss://"), f"{environment}: console URL would derive as http"
     print(f"PASS {environment}: public callback, cloud and Slack secrets reach server")
+
+# Both production workflows reconstruct the app secret. Preserve the opt-in reviewer identity on redeploy.
+for filename in ("deploy-prod.yaml", "redeploy-prod.yaml"):
+    workflow = yaml.safe_load((ROOT / ".github/workflows" / filename).read_text())
+    steps = [step for job in workflow["jobs"].values() for step in job.get("steps", [])]
+    apply = next(step for step in steps if "kubectl create secret generic app-secrets" in step.get("run", ""))
+    for key in ("OYA_REVIEWER_USER_ID", "OYA_REVIEWER_PROJECT_ID"):
+        assert "secrets." + key in apply["env"][key], f"{filename}: {key} not sourced"
+        assert f'--from-literal={key}="${{{key}}}"' in apply["run"], f"{filename}: {key} not passed to pod"
+
+hotfix = yaml.safe_load((ROOT / ".github/workflows/deploy-prod.yaml").read_text())["jobs"]["server-only"]["steps"]
+configure = next(i for i, step in enumerate(hotfix) if step.get("name") == "Configure reviewer sign-in for the server rollout")
+rollout = next(i for i, step in enumerate(hotfix) if "kubectl patch deployment/server" in step.get("run", ""))
+assert configure < rollout and "--type=merge" in hotfix[configure]["run"]
+for key in ("OYA_REVIEWER_USER_ID", "OYA_REVIEWER_PROJECT_ID"):
+    assert "secrets." + key in hotfix[configure]["env"][key] and "env." + key in hotfix[configure]["run"]

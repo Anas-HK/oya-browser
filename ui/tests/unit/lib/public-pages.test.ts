@@ -6,6 +6,10 @@ import { describe, it, expect } from 'vitest';
 import { isPublicPage } from '@/lib/public-pages';
 
 describe('isPublicPage', () => {
+  it('keeps reviewer requests and callback completion off marketing trackers', () => {
+    for (const suffix of ['', '?complete=1', '?retry=1'])
+      expect(isPublicPage(new URL('/reviewer/sign-in' + suffix, 'https://oyabrowser.com').pathname)).toBe(false);
+  });
   it('counts the landing page, docs, sign-in and sign-up as public', () => {
     for (const path of ['/', '/docs', '/login', '/signup']) expect(isPublicPage(path)).toBe(true);
   });

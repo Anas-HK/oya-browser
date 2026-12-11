@@ -599,6 +599,8 @@ jobs:
         API_KEYS: ${{ secrets.API_KEYS }}
         SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
         SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        OYA_REVIEWER_USER_ID: ${{ secrets.OYA_REVIEWER_USER_ID }}
+        OYA_REVIEWER_PROJECT_ID: ${{ secrets.OYA_REVIEWER_PROJECT_ID }}
         # Every table lives in Postgres (the Supabase project's own); Supabase itself is sign-in only.
         DATABASE_URL: ${{ secrets.DATABASE_URL }}
         KEEL_DATABASE_URL: ${{ secrets.KEEL_DATABASE_URL }}
@@ -672,6 +674,8 @@ jobs:
           --from-literal=API_KEYS="${API_KEYS}" \
           --from-literal=SUPABASE_URL="${SUPABASE_URL}" \
           --from-literal=SUPABASE_SERVICE_KEY="${SUPABASE_SERVICE_KEY}" \
+          --from-literal=OYA_REVIEWER_USER_ID="${OYA_REVIEWER_USER_ID}" \
+          --from-literal=OYA_REVIEWER_PROJECT_ID="${OYA_REVIEWER_PROJECT_ID}" \
           --from-literal=OYA_STORAGE=postgres \
           --from-literal=DATABASE_URL="${DATABASE_URL}" \
           --from-literal=KEEL_DATABASE_URL="${KEEL_DATABASE_URL}" \
@@ -1187,6 +1191,15 @@ jobs:
           scripts/migrate-in-cluster.sh "$NAMESPACE" app "$PGDATABASE" server/migrations/024_keel_usage.sql server/migrations/025_persona_groups.sql server/migrations/026_keel_activity.sql server/migrations/027_aws_marketplace.sql server/migrations/028_playbook_runs.sql server/migrations/029_self_hosted_licenses.sql
           # Keel has its own database once KEEL_DATABASE_URL is set; until then its tables stay in the main one.
           if [ -n "$KEEL_DATABASE_URL" ]; then scripts/migrate-in-cluster.sh "$NAMESPACE" keel "$KEEL_DATABASE_URL" server/migrations/postgres/000_bootstrap.sql server/migrations/024_keel_usage.sql server/migrations/026_keel_activity.sql; fi
+
+      - name: Configure reviewer sign-in for the server rollout
+        env:
+          OYA_REVIEWER_USER_ID: ${{ secrets.OYA_REVIEWER_USER_ID }}
+          OYA_REVIEWER_PROJECT_ID: ${{ secrets.OYA_REVIEWER_PROJECT_ID }}
+        run: |
+          set -euo pipefail
+          jq -cn '{stringData: {OYA_REVIEWER_USER_ID: env.OYA_REVIEWER_USER_ID, OYA_REVIEWER_PROJECT_ID: env.OYA_REVIEWER_PROJECT_ID}}' |
+            kubectl patch secret app-secrets -n "$NAMESPACE" --type=merge --patch-file=/dev/stdin
 
       - name: Roll out only the server container by immutable digest
         env:

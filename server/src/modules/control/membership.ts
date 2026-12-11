@@ -17,7 +17,7 @@ import {
   type TransferDeps,
 } from './http/project-transfer.ts';
 
-export { AUTO_NAME, inviteMember, removeMember, projectAccess, roleIn };
+export { AUTO_NAME, inviteMember, removeMember, projectAccess, roleIn, listProjects };
 export { adminProjects, type AdminProject } from './http/projects.ts';
 export { forceTransfer, type Recipient, type Move } from './http/project-transfer.ts';
 
