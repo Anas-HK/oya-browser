@@ -6,6 +6,8 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Unreleased
 
+## [1.0.349](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.349) · 2026-12-12
+
 ### Fixed
 
 - The console no longer asks for the profile language list before it has a credential, which sent a refused request on every dashboard load.
