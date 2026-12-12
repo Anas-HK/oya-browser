@@ -116,12 +116,12 @@ it('says an agent is already connected, and asks for no consent', async () => {
   assert.deepEqual(connectedWith, []);
 });
 
-it('says why when connecting fails, and points at the footer', async () => {
+it('says why when connecting fails, and offers the link again', async () => {
   const { link, asked, state } = flow();
   state.fail = 'The config file could not be written';
   await link.open(LINK);
   assert.equal(asked[1].message, 'Could not connect Claude Code');
-  assert.match(asked[1].detail, /could not be written\. Nothing else was changed\. Try Connect next to Claude Code/);
+  assert.match(asked[1].detail, /could not be written\. Nothing else was changed\. Open the connection link again/);
 });
 
 it('waits for the port when the link launched the app, then asks', async () => {

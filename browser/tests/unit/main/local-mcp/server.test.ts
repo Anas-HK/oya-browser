@@ -38,7 +38,8 @@ describe('LocalMcp', () => {
       runLocal: async (...args: unknown[]) => (ran.push(args), { ok: true, data: { page: 'p' }, error: null }),
     },
   };
-  const mcp = new LocalMcp(deps);
+  let verified = false;
+  const mcp = new LocalMcp(deps, async () => verified);
   before(() => mcp.start());
   after(() => (mcp.stop(), fs.rmSync(dir, { recursive: true, force: true })));
 
@@ -59,6 +60,42 @@ describe('LocalMcp', () => {
 
   it('refuses a request without the token', async () => {
     assert.equal((await post(init, { Authorization: 'Bearer nope' })).status, 401);
+  });
+
+  /** One agent and one socket exercise the same transport as the signed desktop daemon. */
+  function signedCall(agent: http.Agent, method: string, nonce = ''): Promise<http.IncomingMessage> {
+    const headers = { Authorization: 'OyaKeel', 'oya-keel-challenge': nonce };
+    return new Promise((resolve, reject) => {
+      const request = http.request(mcp.url, { agent, method, headers }, (response) => {
+        response.on('end', () => resolve(response)).resume();
+      });
+      request.on('error', reject);
+      request.end(method === 'POST' ? JSON.stringify(init) : undefined);
+    });
+  }
+
+  it('requires independent signed process proof for the Keel scheme', async () => {
+    const headers = { Authorization: 'OyaKeel' };
+    assert.equal((await post(init, headers)).status, 401);
+    verified = true;
+    try {
+      assert.equal((await post(init, { ...headers, Origin: 'null' })).status, 403);
+      assert.equal((await post(init, { Authorization: 'Bearer OyaKeel' })).status, 401);
+      assert.equal((await post(init, headers)).status, 401, 'a signed peer alone cannot authorize a queued request');
+      const agent = new http.Agent({ keepAlive: true, maxSockets: 1 });
+      try {
+        const challenge = await signedCall(agent, 'HEAD');
+        assert.equal(challenge.statusCode, 200);
+        const nonce = String(challenge.headers['oya-keel-challenge']);
+        assert.match(nonce, /^[a-f0-9]{64}$/);
+        assert.equal((await signedCall(agent, 'POST', nonce)).statusCode, 200);
+        assert.equal((await signedCall(agent, 'POST', nonce)).statusCode, 401);
+      } finally {
+        agent.destroy();
+      }
+    } finally {
+      verified = false;
+    }
   });
 
   it('refuses a web page, which always sends an Origin, even with the token', async () => {

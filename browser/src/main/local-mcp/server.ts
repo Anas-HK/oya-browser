@@ -4,7 +4,7 @@
  * the agent loop's own commands. Each session is its own agent (lane), so it
  * works in its own tab; Human Mode pauses it as it pauses every agent.
  *
- * Only this machine can reach it, every request needs the token, and a request
+ * Only this machine can reach it, every request needs the token or a verified Keel process, and a request
  * from a web page (it carries an Origin) or for another host name is refused, so
  * a site cannot drive the browser through it.
  */
@@ -14,6 +14,7 @@ import type { AppServices } from '../app/services.ts';
 import { answer } from './protocol.ts';
 import { inLane } from '../control/agent-tab.ts';
 import type { LocalResult } from '../connection/commands.ts';
+import { KeelChallenges, keelVerifier } from './keel.ts';
 import { ensureToken } from './token.ts';
 import * as C from './constants.ts';
 import { releaseViewport, releaseAllViewports } from '../actions/viewport.ts';
@@ -42,8 +43,14 @@ export class LocalMcp {
   /** Whether this process holds the port; a port another program holds must never be handed the token. */
   private bound = false;
 
+  /** Check the actual socket peer, independently of the caller’s headers. */
+  private readonly challenges = new KeelChallenges();
+  /** Both steps verify the live peer, including on a reused connection. */
+  private readonly verifyKeel: ReturnType<typeof keelVerifier>;
+
   /** `deps` is the main-process services. */
-  constructor(deps: Deps) {
+  constructor(deps: Deps, verifyKeel = keelVerifier()) {
+    this.verifyKeel = verifyKeel;
     this.deps = deps;
   }
 
@@ -84,8 +91,10 @@ export class LocalMcp {
 
   /** Checks where the request comes from and that it carries the token, then answers it. */
   private async reply(req: IncomingMessage): Promise<Reply> {
-    const refused = this.refusal(req);
+    const refused = await this.refusal(req);
     if (refused) return { status: refused };
+    if (req.method === 'HEAD' && req.headers.authorization === C.KEEL_SCHEME)
+      return { status: C.Status.OK, headers: this.challenges.issue(req.socket) };
     if (req.method === 'DELETE') return this.endSession(req);
     if (req.method !== 'POST') return { status: C.Status.METHOD_NOT_ALLOWED, headers: { Allow: 'POST, DELETE' } };
     return this.rpc(req);
@@ -102,11 +111,21 @@ export class LocalMcp {
   }
 
   /** The status that refuses this request, or 0 when it may go on. */
-  private refusal(req: IncomingMessage): number {
+  private async refusal(req: IncomingMessage): Promise<number> {
     if (req.headers.origin !== undefined) return C.Status.FORBIDDEN; // a web page, never an agent
     if (!isLocalHost(req.headers.host)) return C.Status.FORBIDDEN; // DNS rebinding
     if (new URL(req.url || '/', 'http://local').pathname !== C.MCP_PATH) return C.Status.NOT_FOUND;
+    if (req.headers.authorization === C.KEEL_SCHEME) return this.keelRefusal(req);
     return this.authorized(req.headers.authorization) ? 0 : C.Status.UNAUTHORIZED;
+  }
+
+  /** A prequeued command cannot answer a challenge issued after signed peer verification. */
+  private async keelRefusal(req: IncomingMessage): Promise<number> {
+    if (req.method !== 'HEAD' && !this.challenges.consume(req.socket, req.headers[C.KEEL_CHALLENGE]))
+      return C.Status.UNAUTHORIZED;
+    const verified = await this.verifyKeel(req.socket);
+    if (verified === 'busy') return C.Status.UNAVAILABLE;
+    return verified && this.bound ? 0 : C.Status.UNAUTHORIZED;
   }
 
   /** Whether the request carries this port's token. */

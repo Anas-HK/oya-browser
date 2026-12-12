@@ -1,6 +1,6 @@
 /**
  * Connecting a coding agent from a link: `oya://agent-connect?agent=<id>`, which the desktop
- * install line opens so a person need not find the footer's Connect button.
+ * install line opens to request consent in Oya.
  *
  * Any page in any browser can open an oya:// link, and connecting hands an agent a browser that
  * is signed in as this person. So the link only ever asks: a dialog of the app's own window, which
@@ -63,7 +63,7 @@ const consent = (name: string): MessageBoxOptions => ({
 
 /** What a person reads when the connection could not be made. */
 const failed = (name: string, why: string): MessageBoxOptions =>
-  told(`Could not connect ${name}`, `${why} Nothing else was changed. Try Connect next to ${name} in the footer.`);
+  told(`Could not connect ${name}`, `${why} Nothing else was changed. Open the connection link again.`);
 
 /** Runs the connect-from-a-link flow, one at a time. */
 export class AgentConnectLink {

@@ -987,14 +987,19 @@ readiness at the destination's first native show call, alongside live page prese
 
 `src/main/local-mcp/` serves MCP (streamable HTTP, JSON replies) on
 `127.0.0.1:47321/mcp` (`OYA_MCP_PORT` moves it) on macOS and Windows desktops,
-never in a governed or cloud runtime (`OYA_LOCAL_MCP=0` turns it off). Every
-request needs the bearer token kept sealed in `local-mcp-token.enc`; a request
+never in a governed or cloud runtime (`OYA_LOCAL_MCP=0` turns it off). Agents
+authenticate with the bearer kept sealed in `local-mcp-token.enc`. On macOS,
+a lane that selected local Oya can instead request `OyaKeel` authentication.
+Oya checks that the same OS user owns the exact reverse loopback socket and
+that its process satisfies the production Keel signing requirement. It checks
+the owner again and requires a fresh single-use challenge from a HEAD request
+on that same socket before admitting each command. No bearer is exported. A request
 with an `Origin` (a web page) or another `Host` (DNS rebinding) is refused.
 Tool calls become the agent loop's own commands through
 `CommandRunner.runLocal`, admitted by `control.beginLocalCommand()` (Human Mode
 pauses them) and run as lane `mcp-<session>`, so each agent works in its own
-tab and closes only tabs it opened. The footer lists Claude Code, Codex, Cursor
-and VS Code when installed; Connect adds only the `oya-browser` entry, through
+tab and closes only tabs it opened. For Claude Code, Codex, Cursor
+and VS Code, Connect adds only the `oya-browser` entry through
 the agent's CLI where it has one, and Disconnect removes only that entry.
 
 ### Experimental native CDP compatibility listener

@@ -64,6 +64,7 @@ export const AGENT_LAUNCH_MODE = 0o700;
 
 /** HTTP statuses the port answers with. */
 export const Status = {
+  UNAVAILABLE: 503,
   OK: 200,
   ACCEPTED: 202,
   BAD_REQUEST: 400,
@@ -99,3 +100,17 @@ export const SAFE_KEYS = [
   'PageUp',
   'PageDown',
 ];
+
+/** The header requests OS verification. It grants no access on its own. */
+export const KEEL_SCHEME = 'OyaKeel';
+/** Only a production Keel sidecar signed by Oya can take this path. */
+export const KEEL_REQUIREMENT =
+  'anchor apple generic and certificate leaf[subject.OU] = "68267DX5UC" and identifier "keel"';
+/** Bound local process inspection even under repeated unauthenticated requests. */
+export const KEEL_CHECK_LIMIT = 8;
+/** A stuck OS utility must release its slot quickly. */
+export const KEEL_CHECK_MS = 2_000;
+/** Two loopback socket records fit comfortably inside this bound. */
+export const KEEL_CHECK_BYTES = 16_384;
+/** Echoing a fresh socket nonce prevents prewritten calls from inheriting signed identity. */
+export const KEEL_CHALLENGE = 'oya-keel-challenge';
