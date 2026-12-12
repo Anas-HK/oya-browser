@@ -6,6 +6,8 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Unreleased
 
+## [1.0.350](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.350) · 2026-12-12
+
 ### Fixed
 
 - On macOS, lanes that choose Oya Browser can connect automatically from an updated, signed Oya Factory without configuring a separate coding agent.
