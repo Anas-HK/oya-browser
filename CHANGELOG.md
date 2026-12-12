@@ -8,6 +8,7 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ### Fixed
 
+- The console no longer asks for the profile language list before it has a credential, which sent a refused request on every dashboard load.
 - Updated the OpenAI plugin package so the publisher imports the reviewer test cases and the OAuth settings for Oya Cloud.
 - Added renewable email sign-in for a designated marketplace reviewer with an isolated demo project.
 

@@ -219,4 +219,22 @@ describe('PersonaDrawer', () => {
     await userEvent.click(screen.getByRole('button', { name: 'and 2 more, show in fleet' }));
     expect(onShowBrowsers).toHaveBeenCalledWith('p1');
   });
+
+  it('asks for nothing before the console has a key, so a keyless 401 cannot sign a HIPAA screen out', () => {
+    mockApi.mockClear();
+    render(
+      <ToastProvider>
+        <PersonaDrawer
+          persona={null}
+          apiKey=""
+          browsers={[]}
+          now={Date.now()}
+          onClose={vi.fn()}
+          onChanged={vi.fn()}
+          onShowBrowsers={vi.fn()}
+        />
+      </ToastProvider>,
+    );
+    expect(mockApi).not.toHaveBeenCalled();
+  });
 });

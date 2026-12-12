@@ -63,14 +63,21 @@ function useProxyChoices(persona: Persona | null, apiKey: string) {
   return proxies;
 }
 
-/** The languages the picker offers, fetched once per key; none on failure. */
+/** Loads the first platform's locales (every platform offers the same languages) into `set`; none on failure. */
+const loadLocales = (apiKey: string, set: (locales: string[]) => void) =>
+  fetchOptions(apiKey).then(
+    (o) => set(Object.values(o?.locales || {})[0] || []),
+    () => set([]),
+  );
+
+/**
+ * The languages the picker offers, fetched once per key; none on failure. Waits for a key: the
+ * drawer is mounted before the console has one, and a keyless call's 401 signs a HIPAA screen out.
+ */
 function useLanguageChoices(apiKey: string) {
   const [locales, setLocales] = useState<string[]>([]);
   useEffect(() => {
-    fetchOptions(apiKey).then(
-      (o) => setLocales(Object.values(o?.locales || {})[0] || []),
-      () => setLocales([]),
-    );
+    if (apiKey) void loadLocales(apiKey, setLocales);
   }, [apiKey]);
   return locales;
 }
