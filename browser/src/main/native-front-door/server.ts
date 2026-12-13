@@ -8,7 +8,7 @@ import { NativeProtocol, ProtocolError } from './protocol.ts';
 import { nativeCommand } from './command.ts';
 import { resolvesRequest } from './request-resolution.ts';
 import { ConcurrentCommands } from './concurrent-commands.ts';
-import { NATIVE_DOOR } from './constants.ts';
+import { browserProduct, NATIVE_DOOR } from './constants.ts';
 import type { NativeCommand, NativeDoorOptions } from './types.ts';
 
 /** Tokens use constant-time comparison and cannot be supplied through page-readable query strings. */
@@ -39,7 +39,7 @@ function discover(req: IncomingMessage, res: ServerResponse, options: NativeDoor
 function discoveryData(req: IncomingMessage, options: NativeDoorOptions): unknown {
   const base = `ws://127.0.0.1:${(req.socket.address() as AddressInfo).port}/devtools`;
   if (req.url === '/json/version')
-    return { Browser: 'Oya/native', 'Protocol-Version': '1.3', webSocketDebuggerUrl: `${base}/browser` };
+    return { Browser: browserProduct(), 'Protocol-Version': '1.3', webSocketDebuggerUrl: `${base}/browser` };
   if (req.url === '/json/list' || req.url === '/json')
     return options.backend
       .targets()

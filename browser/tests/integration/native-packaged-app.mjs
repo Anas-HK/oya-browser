@@ -46,7 +46,7 @@ async function endpoint() {
     }).catch(() => null);
     if (response?.ok) {
       const data = await response.json();
-      assert.equal(data.Browser, 'Oya/native');
+      assert.match(data.Browser, /^Oya\/[1-9]\d*\.\d+\.\d+\.\d+$/);
       return data.webSocketDebuggerUrl;
     }
     await new Promise((resolve) => setTimeout(resolve, 100));

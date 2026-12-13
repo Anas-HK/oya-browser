@@ -31,6 +31,12 @@ import {
 } from '../native-front-door/index.ts';
 import type { CommandParams } from '../actions/types.ts';
 
+/** Shared profiles and sessions outside this connection cannot accept even matching persona requests. */
+function privateRegion(deps: AppServices, browser: AppNativeBrowser, tab: Tab) {
+  const { session } = tab.view.webContents;
+  if (browser.contexts.id(session)) return deps.protection.sessionRegion(session);
+}
+
 /** Native identities are scoped to live tab objects and never obtained from a debugging API. */
 export class AppNativeBackend implements NativeBackend {
   /** Browser-owned tabs and control-plane dependencies. */
@@ -52,6 +58,7 @@ export class AppNativeBackend implements NativeBackend {
   /** Page methods with no native answer go to the exact tab; OYA_CDP_PASSTHROUGH=0 turns this off. */
   private readonly through = new CdpPassthrough({
     view: (target) => this.tab(target).view,
+    privateRegion: (target) => privateRegion(this.deps, this.browser, this.tab(target)),
     allowedURL: (url) => this.deps.governance.allowed(url),
   });
   /** Capture services without changing their authorization or protection rules. */

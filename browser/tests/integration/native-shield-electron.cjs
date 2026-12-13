@@ -65,7 +65,7 @@ async function endpoint() {
     }).catch(() => null);
     if (!response?.ok) continue;
     const data = await response.json().catch(() => null);
-    if (data?.Browser === 'Oya/native') return data.webSocketDebuggerUrl;
+    if (data?.Browser === `Oya/${process.versions.chrome}`) return data.webSocketDebuggerUrl;
   }
 }
 /** Protocol frames cross the authenticated production front door; no internal backend is exposed to the test. */

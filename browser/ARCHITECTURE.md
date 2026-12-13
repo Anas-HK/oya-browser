@@ -76,6 +76,15 @@ engine are separate concerns; this requirement governs the control architecture.
 - The external native adapter provides machine-readable `Oya.getCapabilities`
   from its dispatch/validation tables; it explicitly reports partial compatibility
   with native availability checked at execution, not universal CDP support.
+- The discovery endpoint and `Browser.getVersion` report `Oya/<Chromium build>`.
+  The number comes from the running engine. Without an engine build the product
+  remains `Oya/native`. The protocol user agent remains `Oya`.
+- In compatibility mode, a private page can acknowledge Playwright's empty
+  user agent with a matching language, matching locale and matching timezone.
+  The session's installed persona is authoritative. These requests never reach
+  the debugger. Different values, extra fields, shared profiles and child sessions
+  retain the existing refusal. Run `npm run test:playwright-private` in `browser/`
+  to verify this with an isolated Oya build configured for en-US and UTC.
 - Native tab-history snapshots use connection-owned capabilities and actual native
   navigation history. Traversal verifies unchanged state and destination policy;
   serialized page state is never exported. These are Oya extension commands.

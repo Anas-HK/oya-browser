@@ -7,6 +7,8 @@
  * ownership and human-control admission, refuses persona and browser-wide
  * methods, and opens only web addresses the egress rules allow.
  */
+import { isDeepStrictEqual } from 'node:util';
+import type { NativePolicy } from '../native-policy/index.ts';
 import type { Debugger, WebContents } from 'electron';
 import { isWebAddress, NOT_A_WEB_ADDRESS } from '../tabs/navigation.ts';
 import { nativeRuntimeMode } from '../native/index.ts';
@@ -21,10 +23,15 @@ import {
 /** Delivers one passed-through event: method, params and the child CDP session it came from ('' for the page). */
 export type PassthroughSink = (method: string, params: Record<string, unknown>, child: string) => void;
 
+/** Only settings the session has already installed can satisfy a client request. */
+type Region = Pick<NativePolicy, 'locale' | 'timeZone'>;
+
 /** What the passthrough needs from the app: the exact tab view and the egress rule. */
 export interface PassthroughDeps {
   /** The view of an authorized target; throws when it is not one. */
   view(target: string): { /** The tab's page. */ webContents: WebContents };
+  /** Only the settings installed on a private session owned by this connection. */
+  privateRegion?(target: string): Region | undefined;
   /** Whether the egress rules allow opening this address. */
   allowedURL(url: string): boolean;
 }
@@ -64,6 +71,17 @@ function nativelyServed(method: string, params: Record<string, unknown>): boolea
 function attachParams(method: string, params: Record<string, unknown>): Record<string, unknown> {
   if (!nativeRuntimeMode() || method !== 'Target.setAutoAttach' || !params.autoAttach) return params;
   return { ...params, ...NATIVE_RUNTIME_ATTACH };
+}
+
+/**
+ * Playwright sends the locale twice, once alongside an empty UA. Only the exact
+ * requests already satisfied by the protected session can succeed without mutation.
+ */
+function matchesRegion(method: string, params: Record<string, unknown>, region: Region): boolean {
+  if (method === 'Emulation.setUserAgentOverride')
+    return isDeepStrictEqual(params, { userAgent: '', acceptLanguage: region.locale });
+  if (method === 'Emulation.setLocaleOverride') return isDeepStrictEqual(params, { locale: region.locale });
+  return method === 'Emulation.setTimezoneOverride' && isDeepStrictEqual(params, { timezoneId: region.timeZone });
 }
 
 /** The refusal for a method or its params, or '' to let it through. */
@@ -117,12 +135,20 @@ export class CdpPassthrough {
   /** Sends one command to the exact tab's debugger, translating the main frame id both ways. */
   async send(target: string, method: string, params: Record<string, unknown>, child = ''): Promise<unknown> {
     const why = refusal(method, params, this.deps.allowedURL);
+    if (why && !child && this.alreadyApplied(target, method, params)) return {};
     if (why) throw Error(why);
     const dbg = this.debugger(target);
     const cdpId = await this.cdpId(target, dbg);
     const sent = swapId(attachParams(method, params), target, cdpId);
     const result = await dbg.sendCommand(method, sent, child || undefined);
     return swapId(result, cdpId, target);
+  }
+
+  /** A protected private page may acknowledge an idempotent request without touching its debugger. */
+  private alreadyApplied(target: string, method: string, params: Record<string, unknown>): boolean {
+    if (!clientCompatibility() || !method.startsWith('Emulation.')) return false;
+    const region = this.deps.privateRegion?.(target);
+    return !!region && matchesRegion(method, params, region);
   }
 
   /** Forwards the tab's debugger events to `emit` until the returned stop is called. */

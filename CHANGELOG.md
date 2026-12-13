@@ -6,6 +6,11 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Unreleased
 
+### Fixed
+
+- Playwright can open private pages when its requested language, locale and time zone match the Oya session. The session keeps its existing user agent and persona.
+- CDP discovery and `Browser.getVersion` now report Oya's Chromium build so clients can identify the engine version.
+
 ## [1.0.350](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.350) · 2026-12-12
 
 ### Fixed

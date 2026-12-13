@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { nativeDoorConfig } from '../../../../src/main/native-front-door/index.ts';
+import { browserProduct } from '../../../../src/main/native-front-door/constants.ts';
 const token = 'a'.repeat(32);
 
 test('legacy listener port selects authenticated native configuration', () => {
@@ -44,4 +45,11 @@ test('legacy zero disables the listener while explicit native zero requests an e
     nativeDoorConfig({ OYA_REMOTE_DEBUGGING_PORT: '0', OYA_NATIVE_CDP_PORT: '0', OYA_NATIVE_CDP_TOKEN: token }),
     { port: 0, token },
   );
+});
+
+test('CDP reports the actual Chromium build under the Oya product name', () => {
+  assert.equal(browserProduct('152.0.7977.169'), 'Oya/152.0.7977.169');
+});
+test('an unknown engine cannot be presented as a comparable Chromium build', () => {
+  for (const build of ['', '0.0.0.0', '1.2', '123.0.0.1-beta']) assert.equal(browserProduct(build), 'Oya/native');
 });

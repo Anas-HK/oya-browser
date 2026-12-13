@@ -170,3 +170,14 @@ test('governed egress overrides the persona proxy', () => {
     'managed.test',
   );
 });
+
+test('regional settings belong to the installed session and are unavailable before protection', () => {
+  const { ctx, session } = fixture();
+  assert.throws(() => ctx.protection.sessionRegion(session));
+  ctx.protection.configureSession(session);
+  const { locale, timeZone } = Intl.DateTimeFormat().resolvedOptions();
+  const installed = ctx.protection.sessionRegion(session);
+  assert.deepEqual(installed, { locale, timeZone });
+  assert.ok(Object.isFrozen(installed));
+  assert.throws(() => ctx.protection.sessionRegion(fixture().session));
+});

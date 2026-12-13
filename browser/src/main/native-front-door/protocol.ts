@@ -9,7 +9,7 @@ import { SessionLifecycle } from './session-lifecycle.ts';
 import { BrowserScopes, type BrowserScope } from './browser-scopes.ts';
 import { isWebAddress, NOT_A_WEB_ADDRESS } from '../tabs/navigation.ts';
 import { validateParams, nativeParameterNames } from './validation.ts';
-import { NATIVE_DOOR } from './constants.ts';
+import { browserProduct, NATIVE_DOOR } from './constants.ts';
 import { nativeRuntimeMode } from '../native/index.ts';
 import { servedByHandle, domByHandle } from './handle-dom.ts';
 import type { NativeBackend, NativeCommand, NativeTarget } from './types.ts';
@@ -111,7 +111,7 @@ const METHODS: Record<string, (session: NativeProtocol, command: NativeCommand) 
   'Page.disable': (s, c) => s.observe(c, 'Page', false),
   'Browser.getVersion': () => ({
     protocolVersion: '1.3',
-    product: 'Oya/native',
+    product: browserProduct(),
     revision: '',
     userAgent: 'Oya',
     jsVersion: '',

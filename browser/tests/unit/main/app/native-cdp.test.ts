@@ -211,3 +211,21 @@ it('external passthrough cannot read a document whose original text failed to re
   assert.equal(debuggerRead, false);
   f.backend.dispose();
 });
+
+it('a matching locale on the shared profile still receives the persona refusal', async () => {
+  const f = fixture();
+  f.deps.protection = { sessionRegion: () => ({ locale: 'en-US', timeZone: 'UTC' }) };
+  f.finish();
+  const command = f.backend.passthrough(f.target, 'Emulation.setLocaleOverride', { locale: 'en-US' });
+  await assert.rejects(command, /persona/);
+  f.backend.dispose();
+});
+
+it('startup requests recheck human control after awaiting protection', async () => {
+  const f = fixture();
+  const command = f.backend.passthrough(f.target, 'Emulation.setTimezoneOverride', { timezoneId: 'UTC' });
+  f.control.localHeld = true;
+  f.finish();
+  await assert.rejects(command, /control is unavailable/i);
+  f.backend.dispose();
+});

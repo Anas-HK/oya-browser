@@ -2,10 +2,10 @@
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import { CdpPassthrough, passesThrough } from '../../../../src/main/app/cdp-passthrough.ts';
+import { CdpPassthrough, passesThrough, type PassthroughDeps } from '../../../../src/main/app/cdp-passthrough.ts';
 
 /** A tab whose debugger answers with the CDP id 'CDP' and echoes params back. */
-function fixture(allowed = true) {
+function fixture(allowed = true, privateRegion?: PassthroughDeps['privateRegion']) {
   const calls: unknown[][] = [];
   const dbg = Object.assign(new EventEmitter(), {
     attached: false,
@@ -24,7 +24,7 @@ function fixture(allowed = true) {
     },
   });
   const webContents = { isDestroyed: () => false, debugger: dbg } as any;
-  const deps = { view: () => ({ webContents }), allowedURL: () => allowed };
+  const deps = { privateRegion, view: () => ({ webContents }), allowedURL: () => allowed };
   const through = new CdpPassthrough(deps);
   return { through, dbg, calls, another: () => new CdpPassthrough(deps) };
 }
@@ -127,4 +127,45 @@ test('in the native Runtime mode auto-attach neither pauses nor attaches workers
   );
   await f.through.send('t', 'Target.setAutoAttach', { autoAttach: false, flatten: true });
   assert.deepEqual(f.calls.at(-1)![1], { autoAttach: false, flatten: true }, 'disabling carries no filter');
+});
+
+const region = { locale: 'en-US', timeZone: 'UTC' };
+const language = { userAgent: '', acceptLanguage: region.locale };
+test('private Playwright page startup accepts only already installed settings without attaching', async () => {
+  const f = fixture(true, (target) => {
+    assert.equal(target, 'owned');
+    return region;
+  });
+  assert.deepEqual(await f.through.send('owned', 'Emulation.setUserAgentOverride', language), {});
+  assert.deepEqual(await f.through.send('owned', 'Emulation.setLocaleOverride', { locale: region.locale }), {});
+  assert.deepEqual(await f.through.send('owned', 'Emulation.setTimezoneOverride', { timezoneId: region.timeZone }), {});
+  assert.equal(f.dbg.attached, false);
+  assert.deepEqual(f.calls, []);
+});
+test('a private session rejects mismatches, extra parameters and actual UA changes', async () => {
+  const f = fixture(true, () => region);
+  const refused: [string, Record<string, unknown>][] = [
+    ['Emulation.setUserAgentOverride', { ...language, userAgent: 'other' }],
+    ['Emulation.setUserAgentOverride', { ...language, userAgentMetadata: {} }],
+    ['Emulation.setUserAgentOverride', { ...language, platform: 'Linux' }],
+    ['Emulation.setUserAgentOverride', { userAgent: '' }],
+    ['Emulation.setUserAgentOverride', { ...language, acceptLanguage: 'fr-FR' }],
+    ['Network.setUserAgentOverride', language],
+    ['Emulation.setTimezoneOverride', { timezoneId: 'America/New_York' }],
+    ['Emulation.setLocaleOverride', { locale: 'fr-FR' }],
+    ['Emulation.setLocaleOverride', { locale: 'en-US', other: true }],
+    ['Emulation.setTimezoneOverride', { timezoneId: 'UTC', other: false }],
+  ];
+  for (const [method, params] of refused) await assert.rejects(f.through.send('t', method, params), /persona/);
+  assert.deepEqual(f.calls, []);
+});
+test('shared profiles, child targets and strict native mode never receive startup acknowledgments', async () => {
+  const method = 'Emulation.setUserAgentOverride';
+  const f = fixture(true, () => region);
+  await assert.rejects(fixture().through.send('t', method, language), /persona/);
+  await assert.rejects(f.through.send('t', method, language, 'worker'), /persona/);
+  process.env.OYA_CDP_PASSTHROUGH = '0';
+  assert.equal(passesThrough(method, language), false);
+  await assert.rejects(f.through.send('t', method, language), /persona/);
+  assert.deepEqual(f.calls, []);
 });

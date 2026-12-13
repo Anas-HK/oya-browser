@@ -59,3 +59,8 @@ interface NativeConfig {
   /** Local bearer credential. */
   token: string;
 }
+
+/** CDP clients parse the suffix as Chromium's build. Outside Electron there is no build to claim. */
+export function browserProduct(build = process.versions.chrome): string {
+  return build && /^[1-9]\d*\.\d+\.\d+\.\d+$/.test(build) ? `Oya/${build}` : 'Oya/native';
+}

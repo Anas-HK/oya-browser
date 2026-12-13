@@ -120,6 +120,8 @@ export class Protection {
   private readonly sessions = new NativeSessionProtection();
   /** Reuse exact randomized mask sources for identical session policy on reconnect. */
   private readonly sources = new WeakMap<Session, ProtectionSources>();
+  /** Remember only the installed regional settings so private clients cannot change the persona. */
+  private readonly regions = new WeakMap<Session, Pick<NativePolicy, 'locale' | 'timeZone'>>();
   /** Stock service-worker preload file writer and session registration, reused across configureSession calls. */
   private readonly swPreload: StockSwPreload;
   /** Stock-engine (desktop) sessions and the page source their tab preload runs; workers stay uncovered. */
@@ -142,13 +144,19 @@ export class Protection {
   }
   /** Must finish before tab constructors, startup workers or private contexts create renderers. */
   configureSession(session: Session): void {
+    this.regions.delete(session);
     const profile = this.profileForSession(session);
     const builder = this.deps.persona.active ? nativePolicyForPersona : nativePolicyForHost;
     const policy = builder(profile, session.getUserAgent());
     const sources = this.sessionSources(session, this.sourceInput(session, policy, profile));
     if (isNativeEngine(session)) this.sessions.configure(session as ProtectedSession, policy, sources);
     else this.configureStock(session, policy, sources.page);
-    if (!isNativeEngine(session)) this.swPreload.install(session, buildStockWorkerScript(policy.userAgentMetadata));
+    this.regions.set(session, Object.freeze({ locale: policy.locale, timeZone: policy.timeZone }));
+  }
+  /** Revalidate protection before acknowledging any client request for existing settings. */
+  sessionRegion(session: Session): Pick<NativePolicy, 'locale' | 'timeZone'> | undefined {
+    this.assertSession(session);
+    return this.regions.get(session);
   }
   /** Semantic inputs the source builders take: profile, injection, user agent, and the brands. */
   private sourceInput(session: Session, policy: NativePolicy, profile: object): NativeSourceInput {
@@ -181,6 +189,7 @@ export class Protection {
     // Cross-origin iframe renderers read the app-wide fallback, not the session's; one persona per process.
     this.deps.electron.app.userAgentFallback = policy.userAgent;
     this.stock.set(session, page);
+    this.swPreload.install(session, buildStockWorkerScript(policy.userAgentMetadata));
   }
   /** What the tab preload runs in the main world; empty when the engine installs it natively. */
   stockSource(session: Session): string {
