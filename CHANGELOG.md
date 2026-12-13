@@ -6,6 +6,8 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Unreleased
 
+## [1.0.359](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.359) · 2026-12-13
+
 ### Fixed
 
 - Performance replay waits for the starting page to finish loading its scripts before the first step. A first click sent while the page was still attaching its handlers could be lost, which left a menu closed and stopped the replay at the next step.
