@@ -6,9 +6,9 @@ import sys
 import httpx
 import pytest
 
-from oya_browser import Browser, OyaError
+from oya_browser import AsyncBrowser, Browser, OyaError
 from oya_browser._config import Origin
-from oya_browser._http import Http
+from oya_browser._http import AsyncHttp, Http
 
 BASE = "https://oya.test"
 
@@ -150,3 +150,20 @@ def test_element_id_rejects_booleans_floats_and_negatives(fake):
     for bad in (True, False, -1, 1.5, "1.5", "-1", "", " 2 "):
         with pytest.raises(ValueError, match="non-negative integer"):
             b.click(bad)  # type: ignore[arg-type]
+
+
+def test_guarded_replay_does_not_retry_the_unguarded_path(fake):
+    f = fake({("POST", "/api/browsers/b1/playbooks/menu/play/v2"): {"status": 409, "error": "Wrong tab"}})
+    with pytest.raises(OyaError, match="Wrong tab"):
+        browser(f).play("menu", pacing="performance", auto_heal=False, expected_tab_id=7)
+    assert len(f.calls) == 1
+    assert f.calls[0][2] == {"variables": {}, "autoHeal": False, "expectedTabId": 7, "pacing": "performance"}
+
+
+async def test_async_play_verifies_the_page_in_the_same_request(fake):
+    f = fake({("POST", "/api/browsers/b1/playbooks/menu/play/v2"): {"pacing": "performance", "timings": {}}})
+    async with httpx.AsyncClient(base_url=BASE, transport=httpx.MockTransport(f)) as client:
+        b = AsyncBrowser(AsyncHttp(Origin("k", BASE), client), {"id": "b1"})
+        result = await b.play("menu", pacing="performance", expected_url_hash="a" * 64)
+    assert result["pacing"] == "performance"
+    assert f.calls[0][2]["expectedUrlHash"] == "a" * 64

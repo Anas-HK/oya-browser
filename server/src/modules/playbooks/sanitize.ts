@@ -16,6 +16,8 @@ const EL_FIELDS = [
   'tag',
   'text',
   'domId',
+  'parentId',
+  'parentUi',
   'name',
   'ariaLabel',
   'testId',

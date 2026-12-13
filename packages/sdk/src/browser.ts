@@ -269,10 +269,14 @@ export class Browser {
    * `autoHeal` is on (the default), the agent finishes the task and its fix
    * replaces the broken steps in the playbook (`healed`); off, the step's error is thrown.
    */
-  async play(name: string, data: RunData = {}, { autoHeal = true }: PlayOptions = {}): Promise<PlayResult> {
+  async play(name: string, data: RunData = {}, options: PlayOptions = {}): Promise<PlayResult> {
     const path = `/api/browsers/${segment(this.id)}/playbooks/${segment(name, 'name')}/play`;
+    const { autoHeal = true, pacing, expectedTabId, expectedUrlHash } = options;
+    const guarded = [pacing, expectedTabId, expectedUrlHash].some((v) => v !== undefined);
+    const url = guarded ? path + '/v2' : path;
+    const body = { variables: data, autoHeal, pacing, expectedTabId, expectedUrlHash };
     return agentAnswer<PlayResult>(
-      await this.http.request<AgentAnswer<PlayResult>>('POST', path, { variables: data, autoHeal }, AGENT_TIMEOUT_MS),
+      await this.http.request<AgentAnswer<PlayResult>>('POST', url, body, AGENT_TIMEOUT_MS),
     );
   }
 

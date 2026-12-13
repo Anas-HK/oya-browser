@@ -35,24 +35,56 @@ router.post('/browsers/:browserId/playbooks', authMiddleware, enforce('chat'), r
   res.json(saved);
 });
 
-/** POST /browsers/:browserId/playbooks/:name/play, replay a saved playbook with its variables, healing broken steps unless autoHeal is false. */
-router.post(
-  '/browsers/:browserId/playbooks/:name/play',
-  authMiddleware,
-  enforce('chat'),
-  requireBrowser,
-  async (req, res) => {
-    req.setTimeout(0);
-    res.setTimeout(0);
-    const { browserId, name } = req.params;
+/* A versioned endpoint fails closed even against an older server that ignores new options. */
+const playRoute = '/browsers/:browserId/playbooks/:name/play';
+/** Keep existing callers and responses compatible. */
+router.post(playRoute, authMiddleware, enforce('chat'), requireBrowser, replayRequest(false));
+/** POST /play/v2 validates the requested pace and starting tab before acting. */
+router.post(playRoute + '/v2', authMiddleware, enforce('chat'), requireBrowser, checkReplayBody, replayRequest(true));
+
+const replayFields = new Set(['autoHeal', 'variables', 'pacing', 'expectedUrlHash', 'expectedTabId']);
+
+/** Reject non-object bodies and unknown keys before any replay can start. */
+function invalidBody(body) {
+  return (
+    !body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).some((key) => !replayFields.has(key))
+  );
+}
+
+/** A typo must not disable a requested guard or silently turn healing on. */
+function checkReplayBody(req, res, next) {
+  const body = req.body;
+  if (invalidBody(body)) return res.status(Status.BAD_REQUEST).json({ error: 'Invalid replay options.' });
+  if (body.autoHeal !== undefined && typeof body.autoHeal !== 'boolean')
+    return res.status(Status.BAD_REQUEST).json({ error: 'autoHeal must be true or false.' });
+  if (body.variables === null) return res.status(Status.BAD_REQUEST).json({ error: 'Invalid replay variables.' });
+  next();
+}
+
+/** Both routes use identical ownership, variable validation, checkpoints and long response handling. */
+function replayRequest(versioned: boolean) {
+  return async (req, res) => {
+    const key = getKey(req);
     const variables = req.body?.variables ?? {};
-    const { pb, status, error } = playable(getKey(req), name, variables);
+    const { pb, status, error } = playable(key, req.params.name, variables);
     if (error) return res.status(status).json({ error });
-    // The same walls a chat clears itself: a replay signs in with the profile's saved login and factor.
-    const options = { autoHeal: req.body?.autoHeal !== false, checkpoint: quietCheckpointFor(getKey(req), browserId) };
-    await longJson(res, () => playbooks.play(getKey(req), browserId, pb, variables, options));
-  },
-);
+    const options = requestOptions(req.body ?? {}, versioned, quietCheckpointFor(key, req.params.browserId));
+    await sendPlay(req, res, () => playbooks.play(key, req.params.browserId, pb, variables, options));
+  };
+}
+
+/** A replay can outlast the normal HTTP idle deadline. */
+async function sendPlay(req, res, work) {
+  req.setTimeout(0);
+  res.setTimeout(0);
+  await longJson(res, work);
+}
+
+/** Only forward supported API fields. User input cannot replace a checkpoint callback. */
+function requestOptions({ autoHeal, pacing = 'human', expectedTabId, expectedUrlHash }, versioned, checkpoint) {
+  const extra = versioned ? { pacing, expectedTabId, expectedUrlHash } : {};
+  return { autoHeal: autoHeal !== false, checkpoint, ...extra };
+}
 
 /**
  * Each playbook's last run, by name; null when the history cannot be read, so the

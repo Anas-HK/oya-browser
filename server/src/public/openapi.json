@@ -824,6 +824,112 @@
         "operationId": "postBrowsersBrowserIdMfa"
       }
     },
+    "/api/browsers/{browserId}/playbooks/{name}/play/v2": {
+      "post": {
+        "tags": [
+          "Playbooks"
+        ],
+        "operationId": "playClassicWithOptions",
+        "summary": "Replay a classic playbook with optional starting tab verification and performance pacing",
+        "description": "Checks the active tab at submission. Does not lock the tab against later changes. Read the status and error fields for failures after the response starts.",
+        "parameters": [
+          {
+            "name": "browserId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "variables": {
+                    "type": "object"
+                  },
+                  "autoHeal": {
+                    "type": "boolean",
+                    "default": true
+                  },
+                  "pacing": {
+                    "type": "string",
+                    "enum": [
+                      "human",
+                      "performance"
+                    ],
+                    "default": "human"
+                  },
+                  "expectedTabId": {
+                    "oneOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "expectedUrlHash": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$",
+                    "description": "SHA-256 of the exact UTF-8 URL. Rejects duplicate matches."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Replay result or error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "steps": {
+                      "type": "integer"
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "fellBack": {
+                      "type": "boolean"
+                    },
+                    "pacing": {
+                      "type": "string"
+                    },
+                    "timings": {
+                      "type": "object",
+                      "description": "Monotonic milliseconds for tabCheckMs, totalMs and each step. Command time is included in action time."
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/browsers/{browserId}/playbooks": {
       "post": {
         "tags": [

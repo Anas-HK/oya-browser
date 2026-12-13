@@ -74,6 +74,21 @@ Stagehand v3's `cdpUrl`. Stagehand v4 runs inside its own browser extension, whi
 `oya.browser.start(captcha="auto")` makes every `goto()` clear a CAPTCHA, raising `OyaError` (409) when one needs
 a person.
 
+### Performance replay
+
+Classic playbooks keep human pacing by default. For a test workflow, pass the tab ID you expect to be active. Performance pacing waits for page readiness and keeps the usual checkpoints. The server rejects a mismatched or ambiguous starting tab before taking an action. This check applies at submission and does not lock the tab.
+
+```python
+result = browser.play("review", pacing="performance", expected_tab_id=tab_id, auto_heal=False)
+print(result["timings"])
+```
+
+Use the same options with `await browser.play(...)`. A controller without a tab ID may supply `expected_url_hash`, the lowercase SHA-256 hex digest of the exact UTF-8 URL.
+
+An explicit mode or guard uses the versioned replay endpoint and requires a compatible server. Older servers fail without replaying. New browser images can resolve strong selectors with one-use references. Older engines use ordinary matching. A successful response includes the effective pacing and server timings in milliseconds. Each step separates action, readiness and checkpoint time. Command time is part of action time. The server total includes the starting tab check and excludes client transport and subsequent model calls.
+
+### Background runs
+
 `submit()` on `AsyncOya` polls in the background as soon as it returns; `await run.done` for the result. The
 sync client has no background to poll in without a thread, so `run.wait()` polls, fires the same callbacks in the
 same order, and returns the result or raises. Answer an attention request with `request["respond"]()`.

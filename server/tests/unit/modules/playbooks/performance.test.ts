@@ -1,0 +1,181 @@
+/** Guard, timing, stale-control and readiness behavior through the public classic replay API. */
+import { beforeEach, afterEach, it, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { ownDataDir } from '../../support/data-dir.ts';
+ownDataDir();
+const { play } = await import('../../../../src/modules/playbooks/replay.ts');
+const { scriptedBrowser } = await import('../../support/agent.ts');
+const key = 'performance-key';
+const id = 'performance-browser';
+const url = 'https://example.test/start?session=private';
+const hash = createHash('sha256').update(url).digest('hex');
+const link = { domId: 'orders', type: 'link', tag: 'a', text: 'Orders' };
+const target = { count: 1, handle: link, url, token: 'replay:' + 'f'.repeat(32) };
+const click = { action: 'click', el: link };
+const option = { pacing: 'performance', autoHeal: false };
+let browser;
+let answer;
+const ok = (data) => ({ ok: true, data });
+const replay = (steps = [click], options = {}) => play(key, id, { steps, defaults: {} }, {}, { ...option, ...options });
+
+/** A successful direct lookup returns an opaque reference, never a selector from the page. */
+function response(action, params) {
+  if (action === 'list_tabs') return ok({ tabs: [{ id: 8, active: true, url }] });
+  if (action === 'run_script')
+    return ok({ value: params.script.includes('querySelectorAll') ? target : { met: true } });
+  if (action === 'analyze') return ok({ url, elements: [{ ...link, id: 1, visible: true }] });
+  return ok({ url });
+}
+
+beforeEach(() => {
+  answer = response;
+  browser = scriptedBrowser(id, key, (a, p) => answer(a, p), 'oya');
+});
+afterEach(() => {
+  browser.disconnect();
+  mock.restoreAll();
+  mock.timers.reset();
+});
+
+it('checks the active tab once and skips full analysis for a unique stable control', async () => {
+  const checkpoint = mock.fn(async () => false);
+  const result = await replay([click, click], { expectedTabId: 8, expectedUrlHash: hash, checkpoint });
+  assert.deepEqual(browser.actions(), [
+    'list_tabs',
+    'run_script',
+    'click',
+    'run_script',
+    'run_script',
+    'click',
+    'run_script',
+  ]);
+  assert.equal(browser.calls[2].params.selector, target.token);
+  assert.equal(result.pacing, 'performance');
+  assert.equal(result.fellBack, false);
+  assert.equal(checkpoint.mock.callCount(), 2);
+  assert.deepEqual(
+    result.timings.steps.map((s) => s.step),
+    [1, 2],
+  );
+  assert.ok(result.timings.steps.every((s) => s.analyses === 0 && s.commands === 2 && s.actionMs >= s.commandMs));
+  for (const step of result.timings.steps) {
+    assert.equal(step.commands, step.roundTripsMs.length);
+    assert.equal(
+      step.commandMs,
+      step.roundTripsMs.reduce((a, b) => a + b, 0),
+    );
+  }
+  assert.ok(result.timings.totalMs >= result.timings.tabCheckMs);
+  assert.doesNotMatch(JSON.stringify(result), /private|orders|replay:|https:|session=/i);
+});
+
+for (const bad of [{ expectedTabId: '8' }, { expectedUrlHash: '0'.repeat(64) }, { expectedTabId: 9 }]) {
+  it('refuses a mismatch before the first action ' + JSON.stringify(bad), async () => {
+    await assert.rejects(replay([click], bad), { status: 409 });
+    assert.deepEqual(browser.actions(), ['list_tabs']);
+  });
+}
+
+it('refuses two identical page URLs even when one is active', async () => {
+  answer = () =>
+    ok({
+      tabs: [
+        { id: 1, active: true, url },
+        { id: 2, active: false, url },
+      ],
+    });
+  await assert.rejects(replay([click], { expectedUrlHash: hash }), /More than one tab/);
+  assert.deepEqual(browser.actions(), ['list_tabs']);
+});
+it('rejects invalid options and workflow drafts without sending a command', async () => {
+  for (const bad of [{ pacing: 'super' }, { expectedTabId: null }, { expectedUrlHash: 'page' }]) {
+    await assert.rejects(replay([click], bad), { status: 400 });
+  }
+  await assert.rejects(play(key, id, { steps: [], schemaVersion: 2 }, {}, option), { status: 400 });
+  assert.deepEqual(browser.calls, []);
+});
+it('never clicks the first of two live matches', async () => {
+  answer = () => ok({ value: { count: 2 } });
+  await assert.rejects(replay(), /More than one control/);
+  assert.deepEqual(browser.actions(), ['run_script']);
+});
+it('does not trust a reused DOM id that has different text', async () => {
+  answer = () => ok({ value: { ...target, handle: { ...link, text: 'Delete' } } });
+  await assert.rejects(replay(), /target changed/);
+  assert.deepEqual(browser.actions(), ['run_script']);
+});
+it('falls back before dispatch when the engine lacks a one-use reference', async () => {
+  answer = (a, p) =>
+    a === 'run_script' && p.script.includes('querySelectorAll') ? ok({ value: { count: 1 } }) : response(a, p);
+  const result = await replay();
+  assert.equal(result.timings.steps[0].analyses, 1);
+  assert.deepEqual(browser.actions(), ['run_script', 'analyze', 'click', 'run_script']);
+});
+it('rejects ambiguous full matching on an older engine', async () => {
+  answer = () =>
+    ok({
+      elements: [
+        { ...link, id: 1 },
+        { ...link, id: 2 },
+      ],
+    });
+  await assert.rejects(
+    replay([{ action: 'click', el: { tag: 'a', type: 'link', text: 'Orders' } }]),
+    /More than one control/,
+  );
+  assert.deepEqual(browser.actions(), ['analyze']);
+});
+for (const action of ['double_click', 'click_coordinates']) {
+  it('stops after a lost ' + action + ' acknowledgement even with sign-in recovery', async () => {
+    answer = (a, p) => (a === action ? { ok: false, error: 'Connection lost' } : response(a, p));
+    await assert.rejects(replay([{ action, x: 5, y: 7 }], { checkpoint: async () => true, autoHeal: true }), {
+      status: 409,
+    });
+    assert.deepEqual(browser.actions(), [action]);
+  });
+}
+
+it('never sends another click on an uncertain result', async () => {
+  answer = (a, p) => (a === 'click' ? { ok: false, error: 'Native agent frame is detached' } : response(a, p));
+  await assert.rejects(
+    replay([click], { checkpoint: async () => true, autoHeal: true }),
+    /Click could not be confirmed/,
+  );
+  assert.deepEqual(browser.actions(), ['run_script', 'click']);
+});
+it('a final navigation must settle and a timeout cannot repeat the action', async () => {
+  answer = (a, p) =>
+    a === 'run_script' && p.script.includes('document.readyState') ? ok({ value: { met: false } }) : response(a, p);
+  await assert.rejects(replay(), /did not settle after step 1/);
+  assert.deepEqual(browser.actions(), ['run_script', 'click', 'run_script']);
+});
+it('reuses unchanged form analysis and clears it between requests', async () => {
+  const field = { action: 'type', text: 'X', el: link };
+  await replay([field, field]);
+  await replay([field]);
+  assert.deepEqual(browser.actions(), ['analyze', 'type', 'type', 'analyze', 'type']);
+});
+
+for (const action of ['open_tab', 'close_tab']) {
+  it(`reacquires the current tab's repeated field after ${action}`, async () => {
+    let reads = 0;
+    answer = (a, p) => {
+      if (a === 'list_tabs')
+        return ok({
+          tabs: [
+            { id: 1, url, active: true },
+            { id: 2, url: 'https://other.test' },
+          ],
+        });
+      if (a === 'analyze') return ok({ url, elements: [{ ...link, id: ++reads, visible: true }] });
+      return response(a, p);
+    };
+    const field = { action: 'type', el: link, text: 'X' };
+    await replay([field, { action, tabUrl: 'https://other.test' }, field]);
+    assert.deepEqual(
+      browser.calls.filter((c) => c.action === 'type').map((c) => c.params.selector),
+      ['[data-ac-id="1"]', '[data-ac-id="2"]'],
+    );
+  });
+}

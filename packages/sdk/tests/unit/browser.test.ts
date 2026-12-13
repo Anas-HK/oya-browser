@@ -193,6 +193,20 @@ describe('Browser agent calls', () => {
     await assert.rejects(b.play('my flow', {}, { autoHeal: false }), { status: 500, message: 'broken' });
   });
 
+  it('submits the guard and pacing together and never retries an old server', async () => {
+    const opts = { pacing: 'performance' as const, expectedTabId: 7, autoHeal: false };
+    const { b, calls } = await browser({
+      'POST /api/browsers/b1/playbooks/menu/play/v2': [
+        { body: { steps: 1, total: 1, fellBack: false, pacing: 'performance' } },
+        { body: { status: 404, error: 'Unknown endpoint' } },
+      ],
+    });
+    assert.equal((await b.play('menu', {}, opts)).pacing, 'performance');
+    assert.deepEqual(calls[0].body, { variables: {}, ...opts });
+    await assert.rejects(b.play('menu', {}, opts), { status: 404 });
+    assert.equal(calls.length, 2);
+  });
+
   it('completeMfa makes a relative live-view link absolute', async () => {
     const { b } = await browser({
       'POST /api/browsers/b1/mfa': { body: { present: true, completed: false, liveViewUrl: '/dashboard/?browser=b1' } },

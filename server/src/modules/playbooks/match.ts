@@ -9,6 +9,9 @@
  * one it recorded.
  */
 
+import { replayScope } from './performance.ts';
+import { HttpError } from '../../platform/errors.ts';
+import { Status } from '../../platform/http-status.ts';
 import * as workflow from '../../../../browser/src/workflow/index.ts';
 
 const { handlesOf, contradicts, missingIdentity } = workflow as any;
@@ -61,7 +64,9 @@ export function matchElement(el: any = {}, elements = [], text?, partial = false
   const pool = [...elements.filter((e) => e.visible), ...elements.filter((e) => !e.visible)];
   if (text === undefined) return bestFit(el, pool);
   const hits = pool.filter((e) => e.text && (partial ? holds(e.text, text) : same(e.text, text)));
-  return hits.find((e) => e.tag === el.tag) || hits[0] || null;
+  const scoped = hits.filter((e) => e.tag === el.tag);
+  const candidates = scoped.length ? scoped : hits;
+  return candidates.length > 1 ? ambiguousFit(candidates[0]) : candidates[0] || null;
 }
 
 /** The first handle that fits exactly one element; failing that, the best ambiguous handle's first fit. */
@@ -74,5 +79,12 @@ function bestFit(el, pool) {
     if (hits.length === 1) return hits[0];
     if (hits.length > 1) ambiguous = ambiguous || hits[0];
   }
-  return ambiguous;
+  return ambiguousFit(ambiguous);
+}
+
+/** Classic replay historically accepts the best ambiguous match. Fast replay must have one target. */
+function ambiguousFit(candidate) {
+  if (candidate && replayScope()?.fast)
+    throw new HttpError(Status.CONFLICT, 'Replay stopped. More than one control matches.');
+  return candidate;
 }

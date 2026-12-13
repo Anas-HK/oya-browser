@@ -50,6 +50,34 @@ export interface PlaybookExport {
 
 /** What a `play()` did. */
 export interface PlayResult {
+  /** Effective mode returned for guarded or explicitly paced classic playback. */
+  pacing?: 'human' | 'performance';
+  /** Server elapsed times. Browser command time is included in action time. */
+  timings?: {
+    /** Includes the tab check and all steps, excluding HTTP transport. */
+    totalMs: number;
+    /** Time spent checking the starting tab. */
+    tabCheckMs: number;
+    /** No selectors, URLs or supplied values. */
+    steps: {
+      /** One-based position in the recording. */
+      step: number;
+      /** Matching and execution. */
+      actionMs: number;
+      /** Time spent awaiting replay commands during execution. */
+      commandMs: number;
+      /** In dispatch order, excluding checkpoint and readiness probes. */
+      roundTripsMs: number[];
+      /** Number of replay commands. */
+      commands: number;
+      /** Number of full page analyses. */
+      analyses: number;
+      /** Settling and readiness checks. */
+      readinessMs: number;
+      /** Post-action checkpoint. */
+      checkpointMs: number;
+    }[];
+  };
   /** Steps replayed before finishing or handing over to the agent. */
   steps: number;
   /** Steps in the playbook. */

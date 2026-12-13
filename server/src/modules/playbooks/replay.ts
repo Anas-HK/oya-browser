@@ -18,6 +18,8 @@ import {
   WORKFLOW_SCHEMA,
   WORKFLOW_TIMEOUT_MS,
 } from './constants.ts';
+import { beginStep, measuredCommand, phase, replayScope, scopedReplay } from './performance.ts';
+import { fastTarget } from './fast-selector.ts';
 import { matchElement } from './match.ts';
 import { validateWorkflow } from './sanitize.ts';
 import { heal } from './heal.ts';
@@ -28,12 +30,13 @@ const { contradicts, volatileTarget } = workflow as any;
 /** Replays one step against a browser. */
 type Replayer = (browserId: string, step: any, values: any, defaults: any, task?: any) => Promise<any>;
 
+/** Each click could already have taken effect when a connection drops. */
+const CLICK_ACTIONS = new Set(['click', 'double_click', 'click_coordinates']);
+
 /** Steps after which the page may have changed, so the checkpoint runs. */
 const PAGE_CHANGING = new Set([
   'navigate',
-  'click',
-  'double_click',
-  'click_coordinates',
+  ...CLICK_ACTIONS,
   'press_key',
   'key_chord',
   'edit_text',
@@ -52,48 +55,35 @@ const soleVariable = (value) => (value || '').match(/^\{\{(\w+)\}\}$/)?.[1];
 /** The first variable a label carries anywhere in it, or undefined. */
 const echoedVariable = (value) => (value || '').match(/\{\{(\w+)(?:\|[^}]*)?\}\}/)?.[1];
 
+/** A lost click acknowledgement is not evidence that a second dispatch is safe. */
+async function dispatch(browserId, action, params, timeout) {
+  if (!CLICK_ACTIONS.has(action) || !replayScope()?.fast) return sendCommand(browserId, action, params, timeout);
+  const r = await sendCommand(browserId, action, params, timeout).catch(() => null);
+  if (r?.ok || String(r?.error || '').includes(DIALOG_BLOCKED)) return r;
+  throw new HttpError(Status.CONFLICT, 'Replay stopped. Click could not be confirmed.');
+}
+
 /** Send one browser command and return its data, throwing on failure. */
 async function command(browserId, action, params = {}, timeout?) {
-  const r = await sendCommand(browserId, action, params, timeout);
+  const r = await measuredCommand(action, () => dispatch(browserId, action, params, timeout));
   // An action that opened a confirm dialog did run; the recorded handle_dialog step answers it next.
   if (!r.ok && String(r.error || '').includes(DIALOG_BLOCKED)) return { dialog: r.error };
   if (!r.ok) throw new Error(r.error || `${action} failed`);
   return r.data;
 }
 
-/**
- * The analysis of the page this browser is on, kept between steps.
- *
- * Analyzing serializes the whole page, which on a heavy one costs seconds, and
- * a replay used to pay it per step, so removing the model from a ten-step Amazon
- * flow saved two seconds out of a hundred and forty. A form filled in twenty
- * fields is one page: it deserves one analysis, not twenty.
- *
- * A browser replays one playbook at a time, which is what makes a map by browser
- * id enough; the entry goes the moment anything could have changed the page.
- */
-type Analysis = {
-  /** The page controls in this browser only. */
-  elements: any[];
-  /** Compare to the click landing address before discarding this analysis. */
-  url?: string;
-};
-
-/** A navigation invalidates the old document and every handle in it. */
-const analyses = new Map<string, Analysis>();
-
 /** The page's elements, analyzing only when there is nothing in hand. */
 async function elementsOf(browserId) {
-  const cached = analyses.get(browserId);
+  const cached = replayScope()?.analysis;
   if (cached) return cached.elements;
   const { elements, url } = await command(browserId, 'analyze');
-  analyses.set(browserId, { elements, url });
+  replayScope()!.analysis = { elements, url };
   return elements;
 }
 
 /** Forgets the analysis: the page may no longer be the one it described. */
-function pageChanged(browserId) {
-  analyses.delete(browserId);
+function pageChanged() {
+  delete replayScope()!.analysis;
 }
 
 /** The recorded element in the analysis in hand, or null. */
@@ -106,7 +96,7 @@ async function waitFor(browserId, el, text?, partial = false) {
   for (let attempt = 0; attempt < FIND_ATTEMPTS; attempt++) {
     const match = await matchAfterDetach(browserId, el, text, partial);
     if (match) return match;
-    pageChanged(browserId);
+    pageChanged();
     await sleep(FIND_RETRY_MS);
   }
   return null;
@@ -118,7 +108,7 @@ async function matchAfterDetach(browserId, el, text, partial) {
     return await matchHere(browserId, el, text, partial);
   } catch (error) {
     if (!detachedAgentFrame(error)) throw error;
-    pageChanged(browserId);
+    pageChanged();
     return null;
   }
 }
@@ -167,10 +157,10 @@ function directSelector(el) {
 }
 
 /** Clicks the recorded element, or the option a data-driven click now names. */
-async function replayClick(browserId, step, values, defaults) {
+async function replayClick(browserId, step, values, defaults, task) {
   const key = echoedVariable(step.el?.text);
   // A data-driven click aims by value, so it cannot take the fast path.
-  const direct = key ? null : await clickDirect(browserId, withValues(step.el, values));
+  const direct = key ? null : await clickDirect(browserId, withValues(step.el, values), task);
   if (direct) return direct;
   const aim = aimedAt(step, key, values, defaults);
   const el = await waitFor(browserId, ...aim);
@@ -190,8 +180,8 @@ async function elementCommand(browserId, action, el, params = {}, includeId = fa
 
 /** Retries only after the browser confirms that a fresh analysis still names the element. */
 async function retryDetachedElement(browserId, el, error, send) {
-  if (!detachedAgentFrame(error)) throw error;
-  pageChanged(browserId);
+  if (replayScope()?.fast || !detachedAgentFrame(error)) throw error;
+  pageChanged();
   const target = await waitFor(browserId, el);
   if (!target) throw error;
   return send(target);
@@ -274,8 +264,21 @@ function clickedTheRight(el, clicked) {
   return !clicked || !contradicts(el, clicked);
 }
 
+/** A read-only miss may use full matching. Never reissue an uncertain click. */
+async function fastClick(browserId, el, task) {
+  const read = async (script) => (await command(browserId, 'run_script', { script })).value;
+  const target = await fastTarget(el, read);
+  if (!target) return null;
+  task.origin = target.url;
+  const result = await command(browserId, 'click', { selector: target.selector });
+  if (!result || !clickedTheRight(el, result.handle))
+    throw new HttpError(Status.CONFLICT, 'Replay stopped. The target changed.');
+  return result;
+}
+
 /** Clicks a strong handle straight away, or null when there is none or it missed. */
-async function clickDirect(browserId, el) {
+async function clickDirect(browserId, el, task) {
+  if (replayScope()?.fast) return fastClick(browserId, el, task);
   const selector = directSelector(el);
   if (!selector) return null;
   const result = await command(browserId, 'click', { selector }).catch(() => null);
@@ -449,12 +452,18 @@ async function runStep(browserId, step, values, defaults = {}, task = {}) {
  * finishes the task and its steps replace the broken ones in the playbook.
  */
 export async function play(apiKey, browserId, pb, vars = {}, options: any = {}) {
-  const replay = replayOptions(options);
+  const list = () => command(browserId, 'list_tabs');
+  const run = () => playScoped(apiKey, browserId, pb, vars, replayOptions(options));
+  return scopedReplay(pb, options, list, run);
+}
+
+/** A replay owns its handles until completion or a failed step. */
+async function playScoped(apiKey, browserId, pb, vars, replay) {
   if (pb.schemaVersion === WORKFLOW_SCHEMA) return playWorkflow(browserId, pb, vars, replay.autoHeal);
   try {
     return await replaySteps(apiKey, browserId, pb, { ...pb.defaults, ...vars }, replay);
   } finally {
-    pageChanged(browserId);
+    pageChanged();
   }
 }
 
@@ -468,10 +477,10 @@ const replayOptions = ({ autoHeal = true, checkpoint, requestHuman, onStep }: an
 
 /** Replays the steps in order, running the checkpoint after page-changing ones; a failure heals or throws. */
 async function replaySteps(apiKey, browserId, pb, values, options) {
-  pageChanged(browserId); // nothing in hand describes this page yet
   const run = { task: { apiKey, prompt: pb.prompt }, options, signedIn: false };
   for (let i = 0; i < pb.steps.length; i++) {
-    const failed = await reported(browserId, pb, i, values, run);
+    beginStep(i);
+    const failed = await phase('actionMs', () => reported(browserId, pb, i, values, run));
     if (failed) return recover(apiKey, browserId, pb, i, failed.err, values, options);
     await afterStep(browserId, pb, i, run);
   }
@@ -485,22 +494,35 @@ async function reported(browserId, pb, i, values, run) {
   return failed;
 }
 
+/** A tab transition always invalidates handles. Only performance mode awaits the newly active page. */
+function shouldSettle(action) {
+  const tabs = action === 'open_tab' || action === 'close_tab';
+  if (tabs && !replayScope()?.fast) pageChanged();
+  return PAGE_CHANGING.has(action) || (tabs && replayScope()?.fast);
+}
+
 /**
  * After a step that may have changed the page: drop the analysis, let the page be
  * read the way a person would before the next action, and run the checkpoint.
  */
 async function afterStep(browserId, pb, i, run) {
-  if (!PAGE_CHANGING.has(pb.steps[i].action)) return await pauseWithin(REPLAY_PAUSE_MS);
-  const navigated = run.task.navigated;
-  pageChanged(browserId);
-  await pauseWithin(REPLAY_SETTLE_MS);
-  if (navigated && i + 1 < pb.steps.length && !(await replayPageReady(browserId))) {
+  if (!shouldSettle(pb.steps[i].action)) {
+    if (!replayScope()?.fast) await phase('readinessMs', () => pauseWithin(REPLAY_PAUSE_MS));
+    return;
+  }
+  pageChanged();
+  await phase('readinessMs', () => settlePage(browserId, pb, i, run.task));
+  if (await phase('checkpointMs', async () => run.options.checkpoint?.())) run.signedIn = true;
+}
+
+/** Native clicks watch navigation start. Wait for an actual load, including a final landing page. */
+async function settlePage(browserId, pb, i, task) {
+  const fast = replayScope()?.fast;
+  if (!fast) await pauseWithin(REPLAY_SETTLE_MS);
+  const needed = fast ? !task.dialog : task.navigated && i + 1 < pb.steps.length;
+  if (needed && !(await replayPageReady(browserId, fast && task.sameDocument && i + 1 < pb.steps.length))) {
     throw new HttpError(Status.UNPROCESSABLE, `Page did not settle after step ${i + 1}`);
   }
-  // Signed in: the next steps may be the login's own (a method to pick), so they run
-  // where the sign-in left the page, and the flow's address is gone back to only if
-  // the next step is not there.
-  if (await run.options.checkpoint?.()) run.signedIn = true;
 }
 
 /**
@@ -527,8 +549,10 @@ async function returnTo(browserId, pb, i, values) {
   const last = pb.steps.slice(0, i + 1).findLast((step) => step.action === 'navigate' && step.url);
   if (!last) return;
   await command(browserId, 'navigate', { url: fill(last.url, values) }, NAVIGATE_TIMEOUT_MS);
-  pageChanged(browserId);
-  await pauseWithin(REPLAY_SETTLE_MS);
+  pageChanged();
+  if (!replayScope()?.fast) return pauseWithin(REPLAY_SETTLE_MS);
+  if (!(await replayPageReady(browserId)))
+    throw new HttpError(Status.UNPROCESSABLE, 'Page did not settle after sign-in.');
 }
 
 /** A menu toggle or a fragment change keeps the current document and needs no load barrier. */
@@ -540,26 +564,30 @@ function changedDocument(before?: string, after?: string): boolean {
 async function directOrigin(browserId, pb, i) {
   const step = pb.steps[i];
   if (step.action !== 'click' || i + 1 === pb.steps.length || !directSelector(step.el)) return;
-  if (analyses.get(browserId)?.url) return;
+  if (replayScope()?.analysis?.url) return;
   const { tabs = [] } = await command(browserId, 'list_tabs');
   return tabs.find((tab) => tab.active)?.url;
 }
 
 /** Remember a document change before the control cache is discarded. */
 async function observeStep(browserId, pb, i, values, task) {
-  const origin = await directOrigin(browserId, pb, i);
+  task.origin = replayScope()?.fast ? undefined : await directOrigin(browserId, pb, i);
   const result = await runStep(browserId, pb.steps[i], values, pb.defaults || {}, task);
-  const before = analyses.get(browserId)?.url ?? origin;
+  const before = task.origin ?? replayScope()?.analysis?.url;
+  task.dialog = !!result?.dialog;
+  task.sameDocument =
+    pb.steps[i].action === 'click' && !!before && !!result?.url && !changedDocument(before, result.url);
   task.navigated = pb.steps[i].action === 'click' && changedDocument(before, result?.url);
 }
 
 /** Runs step `i`; the error it failed with, or null. */
 async function tryStep(browserId, pb, i, values, task) {
   try {
-    task.navigated = false;
+    task.navigated = task.dialog = task.sameDocument = false;
     await observeStep(browserId, pb, i, values, task);
     return null;
   } catch (err) {
+    if (replayScope()?.fast && err instanceof HttpError && err.status === Status.CONFLICT) throw err;
     // A popup the recording closed that this run never showed: nothing to close.
     return pb.steps[i].optional ? null : { err };
   }

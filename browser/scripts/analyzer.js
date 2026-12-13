@@ -1729,11 +1729,35 @@
   // same path the analysis would have given it. One implementation, not two.
   window.__acCssPath = cssPath;
 
-  // Element lookup: ID-only. Never falls back to CSS selectors.
+  // One private, document-local handle for a replay. A replacement or a second
+  // match must never inherit the original click. No attributes are written.
+  let replayTarget;
+  /** Pin only a unique matching node until the next lookup in this world. */
+  window.__acReplayTarget = function (selector, node) {
+    const matches = document.querySelectorAll(selector);
+    if (matches.length !== 1 || matches[0] !== node) return null;
+    const token = 'replay:' + Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
+    replayTarget = { token, selector, node, text: node.textContent, href: node.getAttribute('href') };
+    return token;
+  };
+
+  /** Consume once, rechecking identity before the ordinary native hit test. */
+  function consumeReplayTarget(token) {
+    const target = replayTarget;
+    if (!target || target.token !== token) return null;
+    replayTarget = undefined;
+    const { node, selector, text, href } = target;
+    if (!node.isConnected || node.textContent !== text || node.getAttribute('href') !== href || node.matches(':disabled')) return null;
+    const matches = document.querySelectorAll(selector);
+    return matches.length === 1 && matches[0] === node ? node : null;
+  }
+
+  // Element lookup accepts analyzer IDs and single-use replay references only.
   window.__acFindElement = function (selector) {
     // Read the whole numeric reference or the quoted attribute VALUE. Random
     // attribute names can contain digits and must never choose another control.
     const reference = String(selector).trim();
+    if (reference.startsWith('replay:')) return consumeReplayTarget(reference);
     const match = reference.match(/^([1-9]\d*)$/) || reference.match(/^\[data-[\w-]+=(["'])([1-9]\d*)\1\]$/);
     if (!match) return null;
 
@@ -1835,6 +1859,7 @@
   // ─── Cleanup ───
 
   function cleanup() {
+    replayTarget = undefined;
     const c = document.getElementById('ac-labels');
     if (c) c.remove();
     const s = document.getElementById('ac-highlight-style');

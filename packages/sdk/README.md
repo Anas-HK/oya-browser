@@ -232,6 +232,23 @@ Use `autoHeal: false` with `play()` or `submit({ playbook: name }, options)` to 
 
 A field the agent wrote itself (a comment, the reason for a request, a question's answer), rather than copying it from your prompt, is not replayed word for word. Each replay asks your model for fresh text, from the prompt and that run's data. The playbook lists these fields in `answers`; pass a field's `key` in `data` to type fixed text instead. The Playwright export calls `oya.llm.answer(question, vars)` for them, so run it as `run(page, vars, oya)` with an `Oya` client.
 
+### Performance replay
+
+Classic playbooks keep human pacing by default. For a test workflow, pass the tab ID you expect to be active. Performance pacing waits for page readiness and keeps the usual checkpoints. The server rejects a mismatched or ambiguous starting tab before taking an action. This check applies at submission and does not lock the tab.
+
+```ts
+const result = await browser.play('review', {}, {
+  pacing: 'performance',
+  expectedTabId: tabId,
+  autoHeal: false,
+});
+console.log(result.timings);
+```
+
+A controller without a tab ID may supply `expectedUrlHash`, the lowercase SHA-256 hex digest of the exact UTF-8 URL.
+
+An explicit mode or guard uses the versioned replay endpoint and requires a compatible server. Older servers fail without replaying. New browser images can resolve strong selectors with one-use references. Older engines use ordinary matching. A successful response includes the effective pacing and server timings in milliseconds. Each step separates action, readiness and checkpoint time. Command time is part of action time. The server total includes the starting tab check and excludes client transport and subsequent model calls.
+
 ### Move a playbook to another environment
 
 ```js

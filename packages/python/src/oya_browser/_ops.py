@@ -128,10 +128,21 @@ def to_playbook(browser_id: str, name: str) -> Call:
     return Call("POST", f"/api/browsers/{segment(browser_id)}/playbooks", {"name": name}, PLAYBOOK_TIMEOUT_S)
 
 
-def play(browser_id: str, name: str, data: Any, auto_heal: bool) -> Call:
+def play(
+    browser_id: str,
+    name: str,
+    data: Any,
+    auto_heal: bool,
+    pacing: str | None = None,
+    expected_tab_id: str | int | None = None,
+    expected_url_hash: str | None = None,
+) -> Call:
     """Replays a playbook with no model in the loop."""
     path = f"/api/browsers/{segment(browser_id)}/playbooks/{segment(name, 'name')}/play"
-    return Call("POST", path, {"variables": data or {}, "autoHeal": auto_heal}, AGENT_TIMEOUT_S)
+    options = {"pacing": pacing, "expectedTabId": expected_tab_id, "expectedUrlHash": expected_url_hash}
+    extra = {k: v for k, v in options.items() if v is not None}
+    body = {"variables": data or {}, "autoHeal": auto_heal, **extra}
+    return Call("POST", path + ("/v2" if extra else ""), body, AGENT_TIMEOUT_S)
 
 
 def stop(browser_id: str, reused: bool) -> Call:

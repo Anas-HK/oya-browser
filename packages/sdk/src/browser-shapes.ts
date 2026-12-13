@@ -61,6 +61,12 @@ export interface AskValues {
 
 /** How `play()` handles a step that no longer fits. */
 export interface PlayOptions {
+  /** Classic replay keeps human pacing unless bounded readiness alone is requested. */
+  pacing?: 'human' | 'performance';
+  /** Require this exact tab to be active on submission. */
+  expectedTabId?: string | number;
+  /** Require one active match for the SHA-256 of the exact URL, encoded in lowercase hex. */
+  expectedUrlHash?: string;
   /** Let the agent finish the task and save its fix as a draft. Default true. */
   autoHeal?: boolean;
 }

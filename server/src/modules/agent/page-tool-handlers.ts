@@ -88,12 +88,12 @@ const navigationInterrupted = (error) =>
  * Observe the same bounded load and resource quiet period as wait_for, without
  * a model call or sending the page URL back to the caller.
  */
-export async function replayPageReady(browserId: string): Promise<boolean> {
+export async function replayPageReady(browserId: string, loadOnly = false): Promise<boolean> {
   const deadline = Date.now() + WAIT_FOR_MAX_MS;
   for (let attempt = 0; attempt < WAIT_FOR_TRIES; attempt++) {
     const timeout = deadline - Date.now();
     if (timeout <= 0) break;
-    const seen = await watchOnce(browserId, waitPlan({ network_idle: true, timeout }), timeout);
+    const seen = await watchOnce(browserId, { ...waitPlan({ timeout }), idle: !loadOnly }, timeout);
     if (!navigationInterrupted(seen.error)) return seen.met === true;
   }
   return false;

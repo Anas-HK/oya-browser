@@ -128,9 +128,23 @@ class Browser(BrowserBase):
         result: dict[str, Any] = self._call(ops.to_playbook(self.id, name))
         return result
 
-    def play(self, name: str, data: dict[str, Any] | None = None, auto_heal: bool = True) -> dict[str, Any]:
-        """Replays a playbook with no model; with auto_heal, the agent finishes a step a page changed."""
-        return ops.agent_answer(self._call(ops.play(self.id, name, data, auto_heal)))
+    def play(
+        self,
+        name: str,
+        data: dict[str, Any] | None = None,
+        auto_heal: bool = True,
+        *,
+        pacing: str | None = None,
+        expected_tab_id: str | int | None = None,
+        expected_url_hash: str | None = None,
+    ) -> dict[str, Any]:
+        """Replay classic steps with optional performance pacing and a starting tab guard.
+
+        An explicit pace or guard requires the versioned endpoint. URL hashes are
+        lowercase SHA-256 hex of the exact URL encoded in UTF-8.
+        """
+        call = ops.play(self.id, name, data, auto_heal, pacing, expected_tab_id, expected_url_hash)
+        return ops.agent_answer(self._call(call))
 
     def submit(
         self,

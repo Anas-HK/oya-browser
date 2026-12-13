@@ -86,6 +86,43 @@ describe('playbook routes', () => {
     assert.equal(browser.calls.find((c) => c.action === 'type').params.text, 'b@c');
   });
 
+  it('rejects misspelled guards and non-boolean healing before touching the browser', async () => {
+    const url = `/browsers/${BROWSER}/playbooks/menu/play/v2`;
+    for (const body of [{ expectedTabID: 1 }, { autoHeal: 'false' }, { variables: null }, []]) {
+      assert.equal((await as('POST', url, body)).status, 400);
+    }
+    assert.deepEqual(browser.calls, []);
+  });
+
+  it('checks versioned replay before any action and returns timings without tab data', async () => {
+    await keyConfig.savePlaybook(KEY, 'menu', {
+      steps: [{ action: 'click', el: { tag: 'input', name: 'email' } }],
+      defaults: {},
+    });
+    browser.disconnect();
+    browser = scriptedBrowser(
+      BROWSER,
+      KEY,
+      (action) => {
+        if (action === 'list_tabs')
+          return { ok: true, data: { tabs: [{ active: true, id: 7, url: 'https://private.test' }] } };
+        if (action === 'analyze') return { ok: true, data: { elements: [{ tag: 'input', name: 'email', id: 1 }] } };
+        if (action === 'run_script') return { ok: true, data: { value: { met: true } } };
+        if (action === 'evaluate_raw') return { ok: true, data: { result: { present: false } } };
+        return { ok: true, data: {} };
+      },
+      'oya',
+    );
+    const path = `/browsers/${BROWSER}/playbooks/menu/play/v2`;
+    const rejected = await as('POST', path, { pacing: 'performance', expectedTabId: 9 });
+    assert.equal(rejected.body.status, 409);
+    assert.deepEqual(browser.actions(), ['list_tabs']);
+    const res = await as('POST', path, { pacing: 'performance', expectedTabId: 7, autoHeal: false });
+    assert.equal(res.body.pacing, 'performance');
+    assert.equal(res.body.timings.steps.length, 1);
+    assert.doesNotMatch(JSON.stringify(res.body), /private/);
+  });
+
   it('carries a failed play’s status in the body, since the 200 is already out', async () => {
     await keyConfig.savePlaybook(KEY, 'broken', { steps: [{ action: 'teleport' }], defaults: {} });
     const res = await as('POST', `/browsers/${BROWSER}/playbooks/broken/play`, { autoHeal: false });

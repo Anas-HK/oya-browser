@@ -6,6 +6,15 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Unreleased
 
+### Added
+
+- Classic playbooks can now use performance pacing in the Python and TypeScript SDKs. Replay waits for page readiness, uses one-use references for unique controls and reports per-step timings. Human pacing remains the default.
+- Callers can check the active tab when submitting a replay. Performance replay stops if a click cannot be confirmed.
+
+### Fixed
+
+- Playbook replay now waits for the next page to finish loading before using its menus.
+
 ## [1.0.351](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.351) · 2026-12-13
 
 ### Fixed
