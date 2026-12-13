@@ -1,4 +1,5 @@
 /** Native session protection for tabs, frames, popups and every worker, before website execution. */
+import { privateSession } from '../native-contexts/index.ts';
 import { desktopRuntime } from '../app/runtime.ts';
 import type { BrowserWindow, Session } from 'electron';
 import { cpus } from 'node:os';
@@ -142,16 +143,15 @@ export class Protection {
     const desktop = desktopRuntime(this.deps.config);
     return { ...active, timezone, ...(desktop ? { screen: null, canvas: { ...active.canvas, noiseSeed: null } } : {}) };
   }
-  /** An egress-bound profile always retains its own timezone. */
-  private directProfile(session: Session, zone?: string) {
+  /** A cold private session can choose a time zone independently of routing. Shared profiles keep their defaults. */
+  private startupProfile(session: Session, zone?: string) {
     const profile = this.profileForSession(session);
-    const proxy = exitProxy(this.deps.persona.active, this.deps.governance.configuration?.proxy);
-    return zone && isNativeEngine(session) && !proxy ? { ...profile, timezone: zone } : profile;
+    return zone && isNativeEngine(session) && privateSession(session) ? { ...profile, timezone: zone } : profile;
   }
   /** Must finish before tab constructors, startup workers or private contexts create renderers. */
   configureSession(session: Session, requestedZone?: string): void {
     this.regions.delete(session);
-    const profile = this.directProfile(session, requestedZone);
+    const profile = this.startupProfile(session, requestedZone);
     const builder = this.deps.persona.active ? nativePolicyForPersona : nativePolicyForHost;
     const policy = builder(profile, session.getUserAgent());
     const sources = this.sessionSources(session, this.sourceInput(session, policy, profile));

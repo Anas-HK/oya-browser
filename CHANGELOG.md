@@ -6,6 +6,10 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Unreleased
 
+### Fixed
+
+- Playwright can now choose a time zone for a new private cloud context even when Oya supplies a proxy. The connection keeps its route. Without a request the context still uses the exit time zone.
+
 ## [1.0.353](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.353) · 2026-12-13
 
 ### Fixed

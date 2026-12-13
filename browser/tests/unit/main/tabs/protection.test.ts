@@ -1,6 +1,7 @@
 /** Native session protection precedes all surfaces and never attaches debugging instrumentation. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { ownSession } from '../../../../src/main/native-contexts/index.ts';
 import { Protection, exitProxy } from '../../../../src/main/tabs/protection.ts';
 import { mainCtx, FakeBrowserView } from '../../support/main-ctx.cjs';
 import { nativeProtectionFixture } from '../../support/native-protection.ts';
@@ -180,4 +181,44 @@ test('regional settings belong to the installed session and are unavailable befo
   assert.deepEqual(installed, { locale, timeZone });
   assert.ok(Object.isFrozen(installed));
   assert.throws(() => ctx.protection.sessionRegion(fixture().session));
+});
+
+/** A cloud persona's current proxy exit can differ from its saved region. */
+function withProxy() {
+  const f = fixture();
+  f.ctx.config.values.provider = 'oya-cloud';
+  f.ctx.persona.exitZone = 'America/Chicago';
+  f.ctx.persona.active = {
+    navigator: { platform: 'Win32', languages: ['en-US', 'en'], hardwareConcurrency: 8 },
+    timezone: 'America/New_York',
+    locale: 'en-US',
+    proxy: { host: 'proxy.test', port: 8080 },
+    screen: { width: 1440, height: 900 },
+    canvas: { noiseSeed: 0.2 },
+    audio: { noiseSeed: 0.5 },
+  };
+  return f;
+}
+
+test('a cold private timezone request overrides the proxy default without changing the route or persona', () => {
+  const { ctx, session, state } = withProxy();
+  const original = structuredClone(ctx.persona.active);
+  ownSession(session, {}, 'cold');
+  ctx.protection.configureSession(session, 'America/Los_Angeles');
+  assert.equal(ctx.protection.sessionRegion(session).timeZone, 'America/Los_Angeles');
+  assert.equal(state.timeZone, 'America/Los_Angeles');
+  assert.deepEqual(ctx.persona.active, original);
+  assert.equal(ctx.persona.exitZone, 'America/Chicago');
+  assert.throws(() => ctx.protection.configureSession(session, 'Europe/Paris'));
+});
+test('an omitted private setting retains the current proxy exit zone', () => {
+  const { ctx, session } = withProxy();
+  ownSession(session, {}, 'cold');
+  ctx.protection.configureSession(session);
+  assert.equal(ctx.protection.sessionRegion(session).timeZone, 'America/Chicago');
+});
+test('the same request cannot override the shared profile timezone', () => {
+  const { ctx, session } = withProxy();
+  ctx.protection.configureSession(session, 'America/Los_Angeles');
+  assert.equal(ctx.protection.sessionRegion(session).timeZone, 'America/Chicago');
 });
