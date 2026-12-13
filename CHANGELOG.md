@@ -6,6 +6,11 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Unreleased
 
+### Fixed
+
+- Direct private contexts on the native cloud browser now honor Playwright's requested time zone from the first blank page, including workers. Existing sessions and proxy-bound profiles retain their installed policy.
+- Guarded playbook replay can take over an active private tab created by the sole connected cloud CDP client. Replay verifies ownership and the requested page again before the first step.
+
 ## [1.0.352](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.352) · 2026-12-13
 
 ### Added

@@ -158,3 +158,6 @@ export const SECRET_MIN_CHARS = 32;
 export const REPORT_TEXT_MAX_CHARS = 200;
 /** How long a fatal main-process error waits for its report to leave before the handler moves on, in ms. */
 export const REPORT_FLUSH_MS = 2000;
+
+/** Bound waiting for auto-attached clients that never submit startup commands. */
+export const PRIVATE_STARTUP_MS = 2000;

@@ -25,8 +25,15 @@ export class NativeAutoAttach {
   constructor(deps: AutoAttachDeps) {
     this.deps = deps;
   }
+  /** Only auto-attach clients requesting a pause can negotiate a still-cold private page. */
+  private waiting = false;
+  /** Offer a connection-local refresh before the renderer starts and on setup failure. */
+  get announce(): (() => void) | undefined {
+    return this.stop && this.waiting ? () => this.refresh() : undefined;
+  }
   /** Initial failures roll back; repeated enable does not allocate duplicate sessions. */
-  set(enabled: boolean): object {
+  set(enabled: boolean, wait = false): object {
+    this.waiting = enabled && wait;
     if (!enabled) {
       this.dispose();
       return {};

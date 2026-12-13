@@ -30,7 +30,7 @@ export type CommandDeps = Pick<
   | 'library'
   | 'notifications'
 > &
-  Partial<Pick<AppServices, 'translation'>>;
+  Partial<Pick<AppServices, 'translation' | 'relay'>>;
 
 /** A command's arguments: a page command's, plus those of the commands answered here. */
 export interface RemoteParams extends CommandParams {
@@ -54,6 +54,8 @@ export interface RemoteParams extends CommandParams {
   confirm?: boolean;
   /** The tab to switch to or close. */
   tab_id?: number;
+  /** A private cloud tab must match the page the caller submitted before a replay lane can take it. */
+  url_hash?: string;
   /** record: start, stop, pause and the like. */
   mode?: string;
   /** handle_dialog: accept rather than dismiss. */
@@ -200,10 +202,9 @@ export class CommandRunner {
 
   /** Tab-level commands here; everything else acts on the active page. */
   private async dispatch(id: CommandId | undefined, action: string, params: RemoteParams | undefined) {
+    if (action === 'claim_replay_tab') return this.claimReplay(id, params);
     if (action === 'screenshot' && params?.tab_id !== undefined)
-      return this.sendResult(id, true, {
-        screenshot: await captureSpecifiedTab(this.deps, params.tab_id, params.format),
-      });
+      return this.screenshot(id, params.tab_id, params.format);
     if (Object.hasOwn(TAB_COMMANDS, action)) return TAB_COMMANDS[action](this, id, params);
     // All remaining actions need the agent's page
     const view = this.deps.agentTab.drive();
@@ -215,6 +216,20 @@ export class CommandRunner {
   private async runOnPage(id: CommandId, action: string, params: RemoteParams | undefined, view: PageView) {
     await this.deps.translation?.released(view);
     await this.deps.actions.runPageAction(id, action, params, view);
+  }
+
+  /** Match the explicitly requested tab even when the focused one changes. */
+  private async screenshot(id: CommandId | undefined, tab: number, format: RemoteParams['format']) {
+    const screenshot = await captureSpecifiedTab(this.deps, tab, format);
+    this.sendResult(id, true, { screenshot });
+  }
+  /** Local callers cannot request this server-only operation, even when they can see the same tab. */
+  private claimReplay(id: CommandId | undefined, params?: RemoteParams) {
+    const tab = params?.tab_id,
+      hash = params?.url_hash;
+    const valid = id !== undefined && !this.localAnswers.has(id) && typeof tab === 'number' && typeof hash === 'string';
+    const claimed = valid && this.deps.relay?.ownsReplayTab(tab, hash) && this.deps.agentTab.acceptReplay(tab);
+    this.sendResult(id, true, { claimed: claimed === true });
   }
 
   /** Runs one command for a caller on this machine, as agent `lane`, and resolves with its answer. */

@@ -11,6 +11,7 @@ import {
   dispatchNativeInput,
   type NativeEventSink,
 } from '../native/index.ts';
+import { NativePages } from './native-pages.ts';
 import { AppNativeBrowser } from './native-browser.ts';
 import { DEFAULT_BROWSER_CONTEXT } from './constants.ts';
 import { CdpPassthrough, passesThrough, type PassthroughSink } from './cdp-passthrough.ts';
@@ -21,7 +22,7 @@ import type { AppServices } from './services.ts';
 import type { Tab } from '../tabs/types.ts';
 import { PageDriver } from '../actions/driver.ts';
 import { whenProtected } from '../tabs/load.ts';
-import { isWebAddress, NOT_A_WEB_ADDRESS } from '../tabs/navigation.ts';
+import { isWebAddress } from '../tabs/navigation.ts';
 import {
   startNativeFrontDoor,
   nativeDoorConfig,
@@ -43,6 +44,8 @@ export class AppNativeBackend implements NativeBackend {
   private readonly deps: AppServices;
   /** Identity survives tab moves but cannot be reused by a replacement renderer/tab. */
   private readonly ids: WeakMap<Tab, string>;
+  /** Target creation and handoff stay on this connection. */
+  private readonly pages: NativePages;
   /** Document handles belong to one external connection, never to the shared app driver. */
   private readonly inspection = new NativeInspection();
   /** Snapshot capabilities are private to this connection and exact tab. */
@@ -68,6 +71,18 @@ export class AppNativeBackend implements NativeBackend {
     const policy = networkPolicy(deps, () => this.tabs(), this.frameTree, identify);
     this.browser = new AppNativeBrowser(deps, policy);
     this.ids = ids;
+    this.pages = this.pageOwner(deps, ids);
+  }
+  /** Give creation only the checks of this exact authenticated connection. */
+  private pageOwner(deps: AppServices, ids: WeakMap<Tab, string>) {
+    return new NativePages({
+      deps,
+      ids,
+      contexts: this.browser.contexts,
+      check: () => requireNativeControl(deps),
+      ready: (tab) => this.id(this.tab(this.id(tab))),
+      observable: (tab) => this.observable(tab),
+    });
   }
   /** A new socket shares tab identities but cannot access another socket’s DOM handles. */
   connection(): NativeBackend {
@@ -75,6 +90,7 @@ export class AppNativeBackend implements NativeBackend {
   }
   /** Release only this socket’s native inspection resources. */
   dispose(): void {
+    this.pages.first?.finish();
     this.inspection.dispose();
     this.runtime.dispose();
     this.frameTree.dispose();
@@ -151,13 +167,18 @@ export class AppNativeBackend implements NativeBackend {
   }
   /** Return only currently exposed targets, excluding every shell and control overlay. */
   targets(): NativeTarget[] {
-    return this.tabs().map((tab) => ({
+    const tabs: NativeTarget[] = this.tabs().map((tab) => ({
       targetId: this.id(tab),
       type: 'page',
       browserContextId: this.browser.contexts.id(tab.view.webContents.session) ?? DEFAULT_BROWSER_CONTEXT,
       title: tab.view.webContents.getTitle(),
       url: tab.view.webContents.getURL(),
     }));
+    return this.pages.first?.include(tabs) ?? tabs;
+  }
+  /** No page debugger or renderer is accessed until startup policy is committed. */
+  initializing(target: string, method: string, params: Record<string, unknown>) {
+    return this.pages.first?.accept(target, method, params);
   }
   /** Recheck tab authorization immediately before every native operation. */
   private tab(target: string): Tab {
@@ -166,34 +187,13 @@ export class AppNativeBackend implements NativeBackend {
     if (!tab) throw Error('Target is unavailable or unprotected');
     return tab;
   }
-  /** Tab creation keeps the existing persona/egress/protection setup path. */
-  async open(url: string, context?: string): Promise<string> {
-    requireNativeControl(this.deps);
-    if (!isWebAddress(url)) throw Error(NOT_A_WEB_ADDRESS);
-    const id =
-      context && context !== DEFAULT_BROWSER_CONTEXT
-        ? this.deps.tabs.createTab(url, true, undefined, this.browser.contexts.get(context))
-        : this.deps.tabs.openForAutomation(url);
-    return this.readyOpened(this.opened(id));
+  /** Private target startup and authorization belong to this socket's page owner. */
+  open(url: string, context?: string, announce?: () => void) {
+    return this.pages.open(url, context, announce);
   }
-  /** Resolve the newly created tab through global window ownership. */
-  private opened(id: number | null): Tab {
-    const tab = this.windows()
-      .allTabs()
-      .find((candidate) => candidate.id === id);
-    if (!tab) throw Error('Native tab creation failed');
-    return tab;
-  }
-  /** Failed setup does not strand an inaccessible remote-created tab. */
-  private async readyOpened(tab: Tab): Promise<string> {
-    try {
-      await whenProtected(tab);
-      await this.deps.actions.waitForTabReady(tab);
-      return this.id(this.tab(this.id(tab)));
-    } catch (error) {
-      this.windows().owner(tab.id)?.tabs.closeTab(tab.id, { keepOne: false });
-      throw error;
-    }
+  /** Only an exact live cloud tab can be lent to a replay lane. */
+  ownsReplayTab(id: number, hash: string) {
+    return this.pages.ownsReplayTab(id, hash);
   }
   /** Browser context commands retain connection ownership and normal native setup. */
   async manage(action: string, params: Record<string, unknown>, emit: NativeEventSink): Promise<object> {

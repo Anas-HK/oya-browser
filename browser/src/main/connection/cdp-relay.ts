@@ -27,6 +27,12 @@ export class CdpRelay {
   constructor(deps: Deps) {
     this.deps = deps;
   }
+  /** Concurrent controllers cannot establish which one submitted an SDK replay. */
+  ownsReplayTab(id: number, urlHash: string): boolean {
+    if (this.cdpRelays.size !== 1) return false;
+    const [owner] = this.cdpRelays.values();
+    return owner.ownsReplayTab(id, urlHash);
+  }
   /** Reject duplicate or unauthenticated opens without replacing an existing session. */
   async openCdpRelay(sid: string | undefined): Promise<void> {
     if (!sid || !this.deps.allowed()) return this.reject(sid, 'Remote native control is unavailable');

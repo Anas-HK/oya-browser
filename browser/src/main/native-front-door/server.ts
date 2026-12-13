@@ -93,7 +93,7 @@ class CommandQueue {
   }
   /** Bound the shared queue before accepting another operation. */
   private schedule(socket: WebSocket, protocol: NativeProtocol, msg: NativeCommand): void {
-    if (protocol.passesThrough(msg)) return this.passed(socket, protocol, msg);
+    if (protocol.concurrent(msg)) return this.passed(socket, protocol, msg);
     this.native(socket, protocol, msg);
   }
   /** Concurrent page calls retain one normal control admission and finisher apiece. */

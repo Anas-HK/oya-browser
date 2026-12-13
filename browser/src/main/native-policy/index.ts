@@ -4,3 +4,4 @@ export type { NativePolicy, PolicySession } from './types.ts';
 export { nativePolicyForPersona, nativePolicyForHost } from './persona.ts';
 export { NativeSessionProtection, isNativeEngine } from './protection.ts';
 export type { PreScriptPolicy, ProtectedSession } from './protection.ts';
+export { nativePolicyZone } from './validate.ts';

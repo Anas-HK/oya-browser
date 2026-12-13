@@ -5,6 +5,7 @@
 import * as workflow from '../../../../browser/src/workflow/index.ts';
 
 import { sendCommand } from '../browsers/socket.ts';
+import { currentLane, inOwnLane } from '../browsers/connection/lane.ts';
 import { DIALOG_BLOCKED } from '../../drivers/dialogs.ts';
 import { fill, replayPageReady, selectOptionIn, uploadFileIn, isFileValue } from '../agent/chat.ts';
 import { HttpError } from '../../platform/errors.ts';
@@ -454,7 +455,19 @@ async function runStep(browserId, step, values, defaults = {}, task = {}) {
 export async function play(apiKey, browserId, pb, vars = {}, options: any = {}) {
   const list = () => command(browserId, 'list_tabs');
   const run = () => playScoped(apiKey, browserId, pb, vars, replayOptions(options));
-  return scopedReplay(pb, options, list, run);
+  const handoff = (id, hash, work) => privateReplay(browserId, id, hash, work);
+  return scopedReplay(pb, options, { list, handoff }, run);
+}
+
+/** Only a fresh cloud client without a pre-existing agent lane can borrow its own private tab. */
+async function privateReplay(browserId, tab_id, url_hash, work) {
+  const conflict = new HttpError(Status.CONFLICT, 'Replay stopped. Could not verify the active tab.');
+  if (currentLane()) throw conflict;
+  return inOwnLane(browserId, async () => {
+    const result = await command(browserId, 'claim_replay_tab', { tab_id, url_hash }).catch(() => null);
+    if (result?.claimed !== true) throw conflict;
+    return work();
+  });
 }
 
 /** A replay owns its handles until completion or a failed step. */

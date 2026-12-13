@@ -63,6 +63,7 @@ function fixture() {
   };
   return {
     connection,
+    backend,
     send,
     attach,
     held,
@@ -204,4 +205,33 @@ it('response fulfillment unblocks held work without escaping takeover checks', a
   assert.match(f.replies.find((reply) => reply.id === 4).error.message, /unavailable/);
   assert.deepEqual(f.operations, ['runtime:evaluate', 'fulfill']);
   f.connection.close();
+});
+
+it('admits a native runtime resume while private page creation waits for startup settings', async (t) => {
+  const previous = process.env.OYA_CDP_NATIVE_RUNTIME;
+  t.after(() => {
+    if (previous === undefined) delete process.env.OYA_CDP_NATIVE_RUNTIME;
+    else process.env.OYA_CDP_NATIVE_RUNTIME = previous;
+  });
+  process.env.OYA_CDP_NATIVE_RUNTIME = '1';
+  const f = fixture();
+  t.after(() => {
+    f.held.resolve();
+    f.connection.close();
+  });
+  const session = await f.attach();
+  f.backend.open = async () => {
+    await f.held.promise;
+    return 'page';
+  };
+  f.backend.initializing = (target, method) => {
+    if (target === 'page' && method === 'Runtime.runIfWaitingForDebugger') f.held.resolve();
+  };
+  f.send(2, 'Target.createTarget', { url: 'about:blank' });
+  await flush();
+  assert.equal(f.replies.length, 1);
+  f.send(3, 'Runtime.runIfWaitingForDebugger', {}, session);
+  await flush();
+  assert.deepEqual(f.replies.find((r) => r.id === 2)?.result, { targetId: 'page' });
+  assert.deepEqual(f.replies.find((r) => r.id === 3)?.result, {});
 });

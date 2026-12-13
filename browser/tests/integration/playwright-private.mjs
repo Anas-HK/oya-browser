@@ -8,14 +8,15 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import electron from 'electron';
+const executable = process.env.OYA_NATIVE_ENGINE || (await import('electron')).default;
 
 const token = randomBytes(32).toString('hex');
 const headers = { Authorization: `Bearer ${token}` };
 const viewport = { width: 1280, height: 900 };
 const metrics = { ...viewport, deviceScaleFactor: 1, mobile: false };
 const locale = 'en-US';
-const timezoneId = 'UTC';
+const native = !!process.env.OYA_NATIVE_ENGINE;
+const timezoneId = native ? 'America/Los_Angeles' : 'UTC';
 
 /** Reserve a loopback port so an existing user session cannot receive the test. */
 async function freePort() {
@@ -56,9 +57,36 @@ async function exercise(context) {
     Intl.DateTimeFormat().resolvedOptions().timeZone,
   ]);
   assert.deepEqual(actual, [viewport.width, viewport.height, locale, timezoneId]);
+  if (native) await checkIsolation(page, context.browser());
   assert.match(await page.locator('body').ariaSnapshot(), /button "Review"/);
   await assert.rejects(cdp.send('Emulation.setTimezoneOverride', { timezoneId: 'Asia/Tokyo' }), /persona/);
   return page;
+}
+
+/** A different cold context and a worker must see their own zone even when the host differs. */
+async function checkIsolation(page, browser) {
+  const other = await browser.newContext({ timezoneId: 'Europe/Paris' });
+  try {
+    const tab = await other.newPage();
+    assert.equal(await tab.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone), 'Europe/Paris');
+    const observed = await page.evaluate(
+      () =>
+        new Promise((resolve, reject) => {
+          const source = 'postMessage(Intl.DateTimeFormat().resolvedOptions().timeZone)';
+          const url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
+          const worker = new globalThis.Worker(url);
+          worker.onmessage = (event) => {
+            worker.terminate();
+            URL.revokeObjectURL(url);
+            resolve(event.data);
+          };
+          worker.onerror = () => reject(Error('Worker failed'));
+        }),
+    );
+    assert.equal(observed, timezoneId);
+  } finally {
+    await other.close();
+  }
 }
 
 /** Check discovery agrees with the command channel and closing the private profile releases the tab. */
@@ -94,7 +122,7 @@ Object.assign(env, {
   OYA_AUTO_CONNECT: 'false',
   OYA_NATIVE_CDP_PORT: String(port),
   OYA_NATIVE_CDP_TOKEN: token,
-  TZ: timezoneId,
+  TZ: native ? 'America/Chicago' : timezoneId,
   LANG: 'en_US.UTF-8',
 });
 let child, timeout, interrupted;
@@ -109,7 +137,7 @@ for (const signal of signals) process.on(signal, cancel);
 try {
   await writeFile(join(profile, 'config.json'), JSON.stringify({ ui: { importOffered: true } }));
   if (interrupted) throw Error('Oya test cancelled');
-  child = spawn(process.env.OYA_NATIVE_ENGINE || electron, ['.', '--lang=en-US'], { env, stdio: 'ignore' });
+  child = spawn(executable, ['.', '--lang=en-US'], { env, stdio: 'ignore' });
   timeout = setTimeout(() => child.kill('SIGKILL'), 45000);
   await once(child, 'spawn');
   await verify(await discover(child, port));

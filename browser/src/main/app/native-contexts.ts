@@ -1,5 +1,7 @@
 /** Compose ephemeral contexts with the same native session policy as ordinary tabs. */
 import type { NativeDownloads } from '../native-downloads/index.ts';
+import { isNativeEngine } from '../native-policy/index.ts';
+import { clientCompatibility } from './cdp-passthrough.ts';
 import type { Session } from 'electron';
 import type { AppServices } from './services.ts';
 import { NativeContexts } from '../native-contexts/index.ts';
@@ -33,11 +35,33 @@ export function appNativeContexts(deps: AppServices, resources: Resources): Nati
  * the profile; a persona or egress change mid-setup throws instead.
  */
 export async function protectPrivateSession(deps: AppServices, session: Session, extras: Extras = {}): Promise<void> {
+  const install = await prepare(deps, session, extras);
+  install();
+}
+
+/** Only a cold, private CDP partition may negotiate its first page's timezone. */
+const pending = new WeakMap<Session, (zone?: string) => void>();
+
+/** The first page consumes the immutable policy installer before any renderer is constructed. */
+export function coldPolicy(session: Session) {
+  return pending.get(session);
+}
+
+/** Routing and permissions are immediate. The persona must still match at installation. */
+async function prepare(deps: AppServices, session: Session, extras: Extras = {}) {
   if (!deps.nativeBrowsing) throw Error('Browser contexts require native browsing mode');
   const assertCurrent = capturePersonaPolicy(deps.persona, deps.governance);
   await routePrivateSession(deps, session, extras);
   assertCurrent();
-  deps.protection.configureSession(session);
+  return installer(deps, session, assertCurrent);
+}
+/** Remove the pending policy only after native readback succeeds. */
+function installer(deps: AppServices, session: Session, assertCurrent: () => void) {
+  return (zone?: string) => {
+    assertCurrent();
+    deps.protection.configureSession(session, zone);
+    pending.delete(session);
+  };
 }
 /** Install permissions and proxy before any private renderer exists. */
 function routePrivateSession(deps: AppServices, session: Session, extras: Partial<SessionExtras>): Promise<void> {
@@ -59,16 +83,19 @@ class ContextSetup {
   }
   /** No copied cookie jar or silently bypassed persona/proxy policy. */
   async configure(session: Session): Promise<void> {
-    await protectPrivateSession(this.deps, session);
+    const install = await prepare(this.deps, session);
+    if (isNativeEngine(session) && clientCompatibility()) pending.set(session, install);
+    else install();
     this.installResources(session);
   }
-  /** Resource activation follows complete native identity installation. */
+  /** Resources attach after routing. No page is opened until native protection is installed. */
   private installResources(session: Session): void {
     this.resources.downloads.install(session);
     this.resources.network.install(session);
   }
   /** Cancel every private resource even if one cancellation fails; errors never imply successful disposal. */
   close(session: Session): void {
+    pending.delete(session);
     retirePrivateResources([
       () => this.resources.network.remove(session),
       () => this.resources.downloads.remove(session),

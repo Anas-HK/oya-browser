@@ -20,6 +20,8 @@ export type NativeSubscription = (() => void) & {
 export interface NativeBackend {
   /** Create connection-local node handles and subscriptions, sharing only native target identities. */
   connection?(): NativeBackend;
+  /** Only a live authenticated connection can confirm a tab it created in a private context. */
+  ownsReplayTab?(id: number, urlHash: string): boolean;
   /** Release connection-local native resources. */
   dispose?(): void;
   /** Observe a native event domain on one exact target; caller owns the returned unsubscribe. */
@@ -38,7 +40,9 @@ export interface NativeBackend {
   /** List only tabs authorized for this endpoint. */
   targets(): NativeTarget[];
   /** Open a tab through normal protection and egress policy. */
-  open(url: string, context?: string): Promise<string>;
+  open(url: string, context?: string, announce?: () => void): Promise<string>;
+  /** Delay admitted page operations until the private session has installed native protection. */
+  initializing?(target: string, method: string, params: Record<string, unknown>): Promise<void> | undefined;
   /** Native context/download operations scoped to this connection. */
   manage?(
     action: string,

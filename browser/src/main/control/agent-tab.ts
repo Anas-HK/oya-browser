@@ -119,7 +119,7 @@ export class AgentTab {
     const watching = this.watching(lane);
     if (this.claims.has(lane)) this.update(() => this.forget(lane));
     else this.homes.delete(lane);
-    this.closeOpened(lane, home);
+    closeOpened(this.openers, this.deps.tabs, lane, home);
     if (watching && home !== undefined && this.deps.tabs.find(home)) this.deps.tabs.activateTab(home);
   }
 
@@ -129,14 +129,14 @@ export class AgentTab {
     return shown !== null && (shown === this.claims.get(lane) || this.openers.get(shown) === lane);
   }
 
-  /** Closes every tab lane `lane` opened, keeping a non-SDK lane's starting tab, and forgets them. */
-  private closeOpened(lane: string, home = this.homes.get(lane)): void {
-    const keep = sdkLane(lane) ? undefined : home;
-    for (const [id, opener] of [...this.openers]) {
-      if (opener !== lane) continue;
-      this.openers.delete(id);
-      if (id !== keep) this.deps.tabs.closeTab(id);
-    }
+  /** A server-created replay lane may take only a free, shown tab after the native owner verified it. */
+  acceptReplay(id: number): boolean {
+    if (!this.scoped() || this.deps.control.busy || this.deps.control.localHeld) return false;
+    if (this.claims.size || this.homes.size || this.openers.has(id)) return false;
+    if (currentLane() === DEFAULT_LANE || sdkLane(currentLane())) return false;
+    if (this.deps.tabs.activeTabId !== id || !this.deps.tabs.find(id)) return false;
+    this.claim(id);
+    return this.id === id && this.mayWorkIn(id);
   }
 
   /** The running lane now drives tab `id` (a tab it opened, one it switched to, the one a chat was sent from). */
@@ -243,5 +243,14 @@ export class AgentTab {
   private update(change: () => unknown): void {
     change();
     for (const listener of [...this.listeners]) listener();
+  }
+}
+/** Closes every tab lane `lane` opened, keeping a non-SDK lane's starting tab, and forgets them. */
+function closeOpened(openers: Map<number, string>, tabs: Deps['tabs'], lane: string, home?: number): void {
+  const keep = sdkLane(lane) ? undefined : home;
+  for (const [id, opener] of [...openers]) {
+    if (opener !== lane) continue;
+    openers.delete(id);
+    if (id !== keep) tabs.closeTab(id);
   }
 }

@@ -23,6 +23,16 @@ describe('CommandRunner', () => {
   });
   afterEach(() => mock.timers.reset());
 
+  it('refuses local handoff even for the matching cloud tab', async () => {
+    ctx.relay = { ownsReplayTab: () => true };
+    ctx.agentTab.acceptReplay = () => true;
+    const params = { tab_id: 1, url_hash: 'hash' };
+    const local = await ctx.commands.runLocal('local', 'lane', 'claim_replay_tab', params);
+    assert.deepEqual(local.data, { claimed: false });
+    await ctx.commands.handleCommand({ id: 'remote', action: 'claim_replay_tab', lane: 'lane', params });
+    assert.deepEqual(resultOf('remote')[0].data, { claimed: true });
+  });
+
   /** The cmd_result for command `id`. */
   const resultOf = (id) => ctx.socket.ofType('cmd_result').filter((m) => m.id === id);
 

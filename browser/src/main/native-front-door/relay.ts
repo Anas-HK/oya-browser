@@ -57,6 +57,10 @@ export class NativeRelayConnection {
       (e) => this.close(e),
     );
   }
+  /** A disconnected socket or a human takeover revokes all its handoff rights. */
+  ownsReplayTab(id: number, urlHash: string): boolean {
+    return this.active && this.options.allowed() && this.protocol.backend.ownsReplayTab?.(id, urlHash) === true;
+  }
   /** Validate bounded external input before accepting work. */
   send(raw: string): void {
     if (!this.active) return;
@@ -72,7 +76,7 @@ export class NativeRelayConnection {
   private schedule(message: NativeCommand): Promise<void> {
     const operation = () => this.execute(message);
     if (resolvesRequest(message.method)) return operation();
-    if (this.protocol.passesThrough(message)) return this.queue.concurrent.run(operation);
+    if (this.protocol.concurrent(message)) return this.queue.concurrent.run(operation);
     return this.queue.run(operation);
   }
   /** Recheck ownership after queueing; the server already holds its actor-specific command lease. */

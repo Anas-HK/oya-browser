@@ -16,6 +16,7 @@ function fixture() {
       const id = ++connections;
       return { ...backend, connection: undefined, dispose: () => disposed.push(id) };
     },
+    ownsReplayTab: (id: number, hash: string) => id === 8 && hash === 'exact',
     targets: () => [{ targetId: 'tab', type: 'page', title: 'Private', url: 'https://example.test' }],
     execute: async (...args: any[]) => {
       executed.push(args);
@@ -134,4 +135,19 @@ describe('native CdpRelay', () => {
     assert.equal(reply.id, null);
     f.relay.closeCdpRelays();
   });
+});
+
+it('requires exactly one live authorized relay to confirm a replay tab', async () => {
+  const f = fixture();
+  const eligible = () => f.relay.ownsReplayTab(8, 'exact');
+  assert.equal(eligible(), false);
+  await f.relay.openCdpRelay('a');
+  assert.equal(eligible(), true);
+  assert.equal(f.relay.ownsReplayTab(8, 'stale'), false);
+  await f.relay.openCdpRelay('b');
+  assert.equal(eligible(), false);
+  f.relay.cdpRelays.get('b')!.close();
+  f.revoke();
+  assert.equal(eligible(), false);
+  f.relay.closeCdpRelays();
 });

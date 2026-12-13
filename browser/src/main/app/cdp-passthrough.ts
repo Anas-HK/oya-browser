@@ -8,7 +8,7 @@
  * methods, and opens only web addresses the egress rules allow.
  */
 import { isDeepStrictEqual } from 'node:util';
-import type { NativePolicy } from '../native-policy/index.ts';
+import { nativePolicyZone, type NativePolicy } from '../native-policy/index.ts';
 import type { Debugger, WebContents } from 'electron';
 import { isWebAddress, NOT_A_WEB_ADDRESS } from '../tabs/navigation.ts';
 import { nativeRuntimeMode } from '../native/index.ts';
@@ -81,7 +81,18 @@ function matchesRegion(method: string, params: Record<string, unknown>, region: 
   if (method === 'Emulation.setUserAgentOverride')
     return isDeepStrictEqual(params, { userAgent: '', acceptLanguage: region.locale });
   if (method === 'Emulation.setLocaleOverride') return isDeepStrictEqual(params, { locale: region.locale });
-  return method === 'Emulation.setTimezoneOverride' && isDeepStrictEqual(params, { timezoneId: region.timeZone });
+  return requestedZone(method, params) === region.timeZone && !!region.timeZone;
+}
+
+/** Only accept a single explicit IANA setting. Invalid requests retain the ordinary persona refusal. */
+export function requestedZone(method: string, params: Record<string, unknown>): string | undefined {
+  if (method !== 'Emulation.setTimezoneOverride' || !isDeepStrictEqual(params, { timezoneId: params.timezoneId }))
+    return;
+  try {
+    return nativePolicyZone(params.timezoneId);
+  } catch {
+    return;
+  }
 }
 
 /** The refusal for a method or its params, or '' to let it through. */

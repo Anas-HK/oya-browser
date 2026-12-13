@@ -24,7 +24,7 @@ function localeOf(value: unknown): string {
   return locale;
 }
 /** Numeric offset timezones are not the ICU system zones supported by this primitive. */
-function nativePolicyZone(value: unknown): string {
+export function nativePolicyZone(value: unknown): string {
   const zone = text(value);
   if (!/^[A-Za-z][A-Za-z0-9_+/-]*$/.test(zone)) throw new Error('Native policy requires a system timezone');
   return new Intl.DateTimeFormat('en-US', { timeZone: zone }).resolvedOptions().timeZone;

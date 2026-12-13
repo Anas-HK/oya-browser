@@ -142,10 +142,16 @@ export class Protection {
     const desktop = desktopRuntime(this.deps.config);
     return { ...active, timezone, ...(desktop ? { screen: null, canvas: { ...active.canvas, noiseSeed: null } } : {}) };
   }
-  /** Must finish before tab constructors, startup workers or private contexts create renderers. */
-  configureSession(session: Session): void {
-    this.regions.delete(session);
+  /** An egress-bound profile always retains its own timezone. */
+  private directProfile(session: Session, zone?: string) {
     const profile = this.profileForSession(session);
+    const proxy = exitProxy(this.deps.persona.active, this.deps.governance.configuration?.proxy);
+    return zone && isNativeEngine(session) && !proxy ? { ...profile, timezone: zone } : profile;
+  }
+  /** Must finish before tab constructors, startup workers or private contexts create renderers. */
+  configureSession(session: Session, requestedZone?: string): void {
+    this.regions.delete(session);
+    const profile = this.directProfile(session, requestedZone);
     const builder = this.deps.persona.active ? nativePolicyForPersona : nativePolicyForHost;
     const policy = builder(profile, session.getUserAgent());
     const sources = this.sessionSources(session, this.sourceInput(session, policy, profile));

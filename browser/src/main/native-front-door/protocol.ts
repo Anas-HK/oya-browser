@@ -90,7 +90,8 @@ const METHODS: Record<string, (session: NativeProtocol, command: NativeCommand) 
   'Target.createBrowserContext': (s, c) => s.manage('context:create', c),
   'Target.getBrowserContexts': (s, c) => s.manage('context:list', c),
   'Target.disposeBrowserContext': (s, c) => s.manage('context:dispose', c),
-  'Target.setAutoAttach': (s, c) => s.scope(c).automatic.set(c.params.autoAttach === true),
+  'Target.setAutoAttach': (s, c) =>
+    s.scope(c).automatic.set(c.params.autoAttach === true, c.params.waitForDebuggerOnStart === true),
   'Target.setDiscoverTargets': (s, c) => s.scope(c).discovery.set(c.params.discover === true),
   'Target.activateTarget': (s, c) => s.activate(s.target(c.params.targetId).targetId),
   'Page.bringToFront': (s, c) => s.activate(s.targetId(c)),
@@ -133,6 +134,7 @@ const METHODS: Record<string, (session: NativeProtocol, command: NativeCommand) 
     targetId: await s.backend.open(
       address({ url: 'about:blank', ...c.params }),
       c.params.browserContextId as string | undefined,
+      s.scope(c).automatic.announce,
     ),
   }),
   'Target.closeTarget': async (s, c) => {
@@ -330,23 +332,23 @@ export class NativeProtocol {
     const base = { backend: this.backend, target, key, domain, enabled };
     return this.subscriptions.set({ ...base, emit: sink, params: command.params });
   }
-  /** Browser management cannot escape a pinned page or attached session. */
-  private checkScope(command: NativeCommand): void {
-    const page = !this.browserSession(command);
-    if (page) this.targetId(command);
-    const browser = isBrowserMethod(command.method);
-    if (page && browser) throw new ProtocolError('Browser methods require the browser endpoint');
-    if (this.direct && browser) throw new ProtocolError('Target management requires the browser endpoint');
-  }
   /** Scheduling alone may inspect the same approved route; dispatch always revalidates it. */
   passesThrough(command: NativeCommand): boolean {
     return this.through.handles(command, this.pageSession(command));
   }
+  /** Window probes and resume must reach admission before private target creation finishes. */
+  concurrent(command: NativeCommand) {
+    const early = command.method.startsWith('Browser.') || command.method === 'Runtime.runIfWaitingForDebugger';
+    return this.passesThrough(command) || (early && this.pageSession(command));
+  }
   /** Reject unknown commands rather than forwarding them to an engine debugging transport. */
   async dispatch(command: NativeCommand): Promise<unknown> {
     this.lifecycle.requireOpen();
+    const wait = this.pageSession(command) && startup(this, command);
+    if (wait) await wait;
+    this.lifecycle.requireOpen();
     if (this.passesThrough(command)) return this.through.send(command, () => this.targetId(command));
-    return dispatchChecked(this, command, () => this.checkScope(command));
+    return dispatchChecked(this, command, () => checkScope(this, command));
   }
 }
 /** Target lookup never falls back to another active tab when authority has disappeared. */
@@ -438,4 +440,18 @@ function nativeMethodContracts(): object[] {
   return Object.keys({ ...PAGE_ACTIONS, ...METHODS })
     .sort()
     .map(nativeMethodContract);
+}
+/** Browser management cannot escape a pinned page or attached session. */
+function checkScope(protocol: NativeProtocol, command: NativeCommand): void {
+  const page = !protocol.browserSession(command);
+  if (page) protocol.targetId(command);
+  const browser = isBrowserMethod(command.method);
+  if (page && browser) throw new ProtocolError('Browser methods require the browser endpoint');
+  if (protocol.pinned && browser) throw new ProtocolError('Target management requires the browser endpoint');
+}
+
+/** Reject browser probes on page sessions before waiting for the private renderer. */
+function startup(protocol: NativeProtocol, command: NativeCommand) {
+  if (command.method.startsWith('Browser.')) checkScope(protocol, command);
+  return protocol.backend.initializing?.(protocol.targetId(command), command.method, command.params);
 }

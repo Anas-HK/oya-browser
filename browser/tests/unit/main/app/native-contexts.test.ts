@@ -1,7 +1,7 @@
 /** Native context retirement must attempt network, downloads, each owned tab and native storage independently. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { appNativeContexts } from '../../../../src/main/app/native-contexts.ts';
+import { appNativeContexts, coldPolicy } from '../../../../src/main/app/native-contexts.ts';
 
 /** Minimal native-only application seams with exact-session tabs and independently failing resources. */
 function setup(failure: string) {
@@ -75,4 +75,14 @@ test('private context refuses governance changes while proxy setup is pending', 
   f.deps.governance.configuration = { proxy: { host: 'new-proxy' } };
   await assert.rejects(pending, /changed during session setup/);
   assert.deepEqual(f.contexts.list(), []);
+});
+
+test('a persona change between creation and first render revokes the cold policy', async () => {
+  const f = setup('');
+  f.session._setOyaPreScriptPolicy = () => {};
+  const id = await f.contexts.create();
+  f.deps.persona.policyEpoch = Symbol();
+  assert.throws(() => coldPolicy(f.session)!('Europe/London'), /persona or governance changed/);
+  await f.contexts.remove(id);
+  assert.equal(coldPolicy(f.session), undefined);
 });

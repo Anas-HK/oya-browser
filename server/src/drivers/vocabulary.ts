@@ -66,6 +66,8 @@ export const VOCABULARY: Record<string, Action> = {
   // Internal: arbitrary JavaScript in the page. The agent's run_script tool refuses anything
   // that writes (agent/page-tool-handlers.ts); a caller sending it straight would not be checked.
   run_script: { ...BOTH, internal: true },
+  // Only the server's guarded replay can request ownership of a private cloud tab.
+  claim_replay_tab: { ...OYA, internal: true },
   screenshot: BOTH,
   scroll: BOTH,
   select: BOTH,

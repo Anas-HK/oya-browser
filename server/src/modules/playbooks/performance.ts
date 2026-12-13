@@ -97,41 +97,49 @@ function sameUrl(tab, hash: string) {
   return typeof tab.url === 'string' && !!tab.url && createHash('sha256').update(tab.url).digest('hex') === hash;
 }
 
-/** Check the one active tab in a single browser snapshot before any action can run. */
-async function guard({ expectedTabId: id, expectedUrlHash: hash }, list) {
-  if (id === undefined && hash === undefined) return;
-  const { tabs } = await list();
-  verifyTab(tabs, id, hash);
-}
+const refused = () => new HttpError(Status.CONFLICT, 'Replay stopped. Could not verify the active tab.');
 
-/** A duplicate URL cannot distinguish two open sessions at the same address. */
-function verifyTab(tabs, id, hash) {
-  const active = Array.isArray(tabs) ? tabs.filter((t) => t?.active === true) : [];
-  const matches = Array.isArray(tabs)
-    ? tabs.filter((t) => t && (id === undefined || t.id === id) && (hash === undefined || sameUrl(t, hash)))
-    : [];
+/** Fail closed on hidden or duplicate targets. An ID cannot disambiguate a duplicated requested URL. */
+function target(tabs, id, hash) {
+  if (!Array.isArray(tabs)) throw refused();
+  const active = tabs.filter((t) => t?.active === true);
+  const matches = tabs.filter((t) => t && (hash === undefined ? t.id === id : sameUrl(t, hash)));
   if (matches.length > 1 || active.length > 1)
     throw new HttpError(Status.CONFLICT, 'Replay stopped. More than one tab matches.');
-  if (matches.length !== 1 || active[0] !== matches[0] || !validId(active[0].id) || active[0].yours === false)
-    throw new HttpError(Status.CONFLICT, 'Replay stopped. Activate the expected tab and retry.');
+  const tab = active[0];
+  if (!tab || tab !== matches[0] || !validId(tab.id) || (id !== undefined && tab.id !== id)) throw refused();
+  return tab;
+}
+
+/** An unowned tab requires live private-context authorization, followed by a new snapshot in the replay lane. */
+async function guarded({ expectedTabId: id, expectedUrlHash: hash }, { list, handoff }, execute) {
+  if (id === undefined && hash === undefined) return execute();
+  const tab = target((await list()).tabs, id, hash);
+  if (tab.yours !== false) return execute();
+  if (!hash || typeof tab.id !== 'number') throw refused();
+  return handoff(tab.id, hash, async () => {
+    if (target((await list()).tabs, tab.id, hash).yours !== true) throw refused();
+    return execute();
+  });
 }
 
 /** Keep legacy responses byte-compatible. Guarded replay also confirms its effective mode. */
-export async function scopedReplay(pb, options, list, run) {
+export async function scopedReplay(pb, options, guard, run) {
   const measured =
     options.pacing !== undefined || options.expectedTabId !== undefined || options.expectedUrlHash !== undefined;
   const pacing = options.pacing === undefined ? 'human' : options.pacing;
   if (measured) validatePacing(pb, { ...options, pacing });
-  return runMeasured(options, list, run, measured, pacing);
+  return runMeasured(options, guard, run, measured, pacing);
 }
 
 /** Start a monotonic clock before reading the active tab. */
-async function runMeasured(options, list, run, measured, pacing) {
+async function runMeasured(options, guard, run, measured, pacing) {
   const state: Scope = { fast: pacing === 'performance', steps: [] };
   const start = now();
-  await guard(options, list);
-  const tabCheckMs = now() - start;
-  const result = await scope.run(state, () => run());
-  if (!measured) return result;
-  return { ...result, pacing, timings: { tabCheckMs, totalMs: now() - start, steps: state.steps } };
+  return guarded(options, guard, async () => {
+    const tabCheckMs = now() - start;
+    const result = await scope.run(state, () => run());
+    if (!measured) return result;
+    return { ...result, pacing, timings: { tabCheckMs, totalMs: now() - start, steps: state.steps } };
+  });
 }

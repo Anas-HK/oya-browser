@@ -179,3 +179,45 @@ for (const action of ['open_tab', 'close_tab']) {
     );
   });
 }
+
+/** Simulate a free CDP tab that must become owned in the temporary replay lane. */
+function privateTab(after, claimed = true) {
+  let handed = false;
+  answer = (a, p) => {
+    if (a === 'list_tabs') return ok({ tabs: [{ id: 8, active: true, url, yours: handed, ...(handed ? after : {}) }] });
+    if (a === 'claim_replay_tab') {
+      handed = true;
+      return ok({ claimed });
+    }
+    return response(a, p);
+  };
+}
+it('proves ownership and rechecks the exact page before the first step', async () => {
+  privateTab({});
+  await replay([click], { expectedUrlHash: hash });
+  assert.deepEqual(browser.actions().slice(0, 4), ['list_tabs', 'claim_replay_tab', 'list_tabs', 'run_script']);
+  assert.deepEqual(browser.calls[1].params, { tab_id: 8, url_hash: hash });
+});
+it('does not borrow an unowned tab without a hash', async () => {
+  privateTab({});
+  await assert.rejects(replay([click], { expectedTabId: 8 }), { status: 409 });
+  assert.deepEqual(browser.actions(), ['list_tabs']);
+});
+it('does not act after a refused ownership transfer', async () => {
+  privateTab({}, false);
+  await assert.rejects(replay([click], { expectedUrlHash: hash }), { status: 409 });
+  assert.deepEqual(browser.actions(), ['list_tabs', 'claim_replay_tab']);
+});
+for (const changed of [{ id: 9 }, { active: false }, { url: url + 'x' }, { yours: false }, { yours: undefined }]) {
+  it(
+    'stops after ownership transfer if the recheck fails on ' +
+      Object.keys(changed)[0] +
+      ' ' +
+      String(Object.values(changed)[0]),
+    async () => {
+      privateTab(changed);
+      await assert.rejects(replay([click], { expectedUrlHash: hash }), { status: 409 });
+      assert.deepEqual(browser.actions(), ['list_tabs', 'claim_replay_tab', 'list_tabs']);
+    },
+  );
+}

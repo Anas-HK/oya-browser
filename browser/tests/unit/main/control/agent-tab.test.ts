@@ -314,3 +314,35 @@ it('a subscriber hears each claim change until it unsubscribes', () => {
   agentTab.sync({ ...AGENT, mode: 'human', mine: true, interactive: true } as any);
   assert.equal(heard, 1);
 });
+
+it('only a new server replay lane may accept an active, unclaimed page', () => {
+  const { agentTab } = setup();
+  assert.equal(agentTab.acceptReplay(1), false);
+  assert.equal(
+    inLane('sdk-test', () => agentTab.acceptReplay(1)),
+    false,
+  );
+  inLane('replay', () => {
+    assert.equal(agentTab.acceptReplay(2), false);
+    assert.equal(agentTab.acceptReplay(1), true);
+    assert.equal(agentTab.mayWorkIn(1), true);
+    assert.equal(
+      inLane('other', () => agentTab.acceptReplay(1)),
+      false,
+    );
+    agentTab.release();
+  });
+  assert.deepEqual(agentTab.claimed(), []);
+});
+it('refuses replay during human control or local automation', () => {
+  for (const state of [
+    { ...AGENT, mode: 'human' },
+    { ...AGENT, localClients: 1 },
+  ]) {
+    const { agentTab } = setup(state);
+    assert.equal(
+      inLane('replay', () => agentTab.acceptReplay(1)),
+      false,
+    );
+  }
+});
