@@ -150,6 +150,32 @@ it('a final navigation must settle and a timeout cannot repeat the action', asyn
   await assert.rejects(replay(), /did not settle after step 1/);
   assert.deepEqual(browser.actions(), ['run_script', 'click', 'run_script']);
 });
+/** The quiet-network flag of the readiness script sent after the last step. */
+const finalIdle = () => JSON.parse(browser.calls.at(-1).params.script.match(/const w = (\{.*?\});/)[1]).idle;
+it('a final step that landed on a new document waits for its load, not a quiet network', async () => {
+  answer = (a, p) => (a === 'click' ? ok({ url: 'https://example.test/orders' }) : response(a, p));
+  await replay();
+  assert.equal(finalIdle(), false);
+});
+it('a final step that stayed in its document still waits for a quiet network', async () => {
+  await replay();
+  assert.equal(finalIdle(), true);
+});
+it('a stopped replay names its phase and step in the answer and the log, never the page', async () => {
+  const warn = mock.method(console, 'warn', () => {});
+  answer = (a, p) =>
+    a === 'run_script' && p.script.includes('document.readyState') ? ok({ value: { met: false } }) : response(a, p);
+  await assert.rejects(replay(), { status: 422, code: 'replay_not_settled', step: 1 });
+  answer = (a, p) => (a === 'type' ? { ok: false, error: 'secret page text' } : response(a, p));
+  await assert.rejects(replay([{ action: 'type', text: 'X', el: link }]), { code: 'replay_step_failed', step: 1 });
+  assert.deepEqual(
+    warn.mock.calls.map((c) => c.arguments[0]),
+    [
+      '[playbooks] replay stopped: replay_not_settled at step 1',
+      '[playbooks] replay stopped: replay_step_failed at step 1',
+    ],
+  );
+});
 it('reuses unchanged form analysis and clears it between requests', async () => {
   const field = { action: 'type', text: 'X', el: link };
   await replay([field, field]);

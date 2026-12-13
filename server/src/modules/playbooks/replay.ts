@@ -586,13 +586,27 @@ async function afterStep(browserId, pb, i, run) {
   if (await phase('checkpointMs', async () => run.options.checkpoint?.())) run.signedIn = true;
 }
 
+/** Log the phase and step only: a failed step's message can quote the page, and a 422 alone names neither. */
+function stopped(code: string, step: number, message: string) {
+  console.warn(`[playbooks] replay stopped: ${code} at step ${step}`);
+  return new HttpError(Status.UNPROCESSABLE, message, { code, step });
+}
+
+/**
+ * Whether the document's load is enough. Mid-replay a toggle keeps its document, so the next
+ * step needs no quiet network. A final step that landed on a new document has no later step
+ * to protect, and waiting out its background requests only delays the caller reading it.
+ */
+const loadOnly = (task, last: boolean) => (last ? task.navigated : task.sameDocument);
+
 /** Native clicks watch navigation start. Wait for an actual load, including a final landing page. */
 async function settlePage(browserId, pb, i, task) {
   const fast = replayScope()?.fast;
   if (!fast) await pauseWithin(REPLAY_SETTLE_MS);
-  const needed = fast ? !task.dialog : task.navigated && i + 1 < pb.steps.length;
-  if (needed && !(await replayPageReady(browserId, fast && task.sameDocument && i + 1 < pb.steps.length))) {
-    throw new HttpError(Status.UNPROCESSABLE, `Page did not settle after step ${i + 1}`);
+  const last = i + 1 === pb.steps.length;
+  const needed = fast ? !task.dialog : task.navigated && !last;
+  if (needed && !(await replayPageReady(browserId, fast && loadOnly(task, last)))) {
+    throw stopped('replay_not_settled', i + 1, `Page did not settle after step ${i + 1}`);
   }
 }
 
@@ -668,8 +682,9 @@ async function tryStep(browserId, pb, i, values, task) {
 function recover(apiKey, browserId, pb, i, err, values, { autoHeal, checkpoint, requestHuman }) {
   const total = pb.steps.length;
   if (!autoHeal)
-    throw new HttpError(
-      Status.UNPROCESSABLE,
+    throw stopped(
+      'replay_step_failed',
+      i + 1,
       `Step ${i + 1} of ${total} (${pb.steps[i].action}) failed: ${err.message}`,
     );
   return heal(apiKey, browserId, pb, i, err, values, { checkpoint, requestHuman });

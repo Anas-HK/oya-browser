@@ -6,6 +6,11 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Unreleased
 
+### Changed
+
+- Performance replay returns sooner when its last step lands on a new page. It waits for that page to load and no longer waits for background requests to stop. A last step that stays on the same page still waits for the network to go quiet.
+- A replay that stops with HTTP 422 now carries a `code` (`replay_not_settled` or `replay_step_failed`) and the `step` number, so a caller can tell a page that never settled from a step that failed.
+
 ## [1.0.357](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.357) · 2026-12-13
 
 ### Fixed
