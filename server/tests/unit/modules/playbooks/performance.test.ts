@@ -17,7 +17,27 @@ const option = { pacing: 'performance', autoHeal: false };
 let browser;
 let answer;
 const ok = (data) => ({ ok: true, data });
-const replay = (steps = [click], options = {}) => play(key, id, { steps, defaults: {} }, {}, { ...option, ...options });
+/** Readiness checks sent before a replay's first action, kept out of the recorded calls the other tests count. */
+let startWaits = 0;
+/** Makes the starting-page wait reject, as a timed-out command does. */
+let startFails = false;
+let acted = false;
+const replay = (steps = [click], options = {}) => {
+  acted = false;
+  return play(key, id, { steps, defaults: {} }, {}, { ...option, ...options });
+};
+
+/** Answer the starting-page wait as ready and unrecorded, so each test states only its own commands. */
+function scripted(action, params) {
+  if (!acted && action === 'run_script' && params.script.includes('document.readyState')) {
+    startWaits++;
+    browser.calls.pop();
+    if (startFails) throw new Error('Command run_script timed out after 20s');
+    return ok({ value: { met: true } });
+  }
+  if (action !== 'list_tabs') acted = true;
+  return answer(action, params);
+}
 
 /** A successful direct lookup returns an opaque reference, never a selector from the page. */
 function response(action, params) {
@@ -30,7 +50,9 @@ function response(action, params) {
 
 beforeEach(() => {
   answer = response;
-  browser = scriptedBrowser(id, key, (a, p) => answer(a, p), 'oya');
+  startWaits = 0;
+  startFails = false;
+  browser = scriptedBrowser(id, key, scripted, 'oya');
 });
 afterEach(() => {
   browser.disconnect();
@@ -152,6 +174,30 @@ it('a final navigation must settle and a timeout cannot repeat the action', asyn
 });
 /** The quiet-network flag of the readiness script sent after the last step. */
 const finalIdle = () => JSON.parse(browser.calls.at(-1).params.script.match(/const w = (\{.*?\});/)[1]).idle;
+it('waits for the starting page before the first action, once per replay', async () => {
+  await replay([click, click]);
+  assert.equal(startWaits, 1);
+});
+it('a starting-page wait that times out does not stop the replay', async () => {
+  startFails = true;
+  const result = await replay();
+  assert.equal(result.steps, 1);
+  assert.deepEqual(browser.actions(), ['run_script', 'click', 'run_script']);
+});
+it('does not wait for a starting page the first step leaves', async () => {
+  await replay([{ action: 'navigate', url: 'https://example.test/next' }, click]);
+  assert.equal(startWaits, 0);
+});
+it('human pacing keeps its own pauses and sends no starting-page wait', async () => {
+  mock.timers.enable({ apis: ['setTimeout'] });
+  const run = replay([{ action: 'type', text: 'X', el: link }], { pacing: 'human' });
+  for (let i = 0; i < 20; i++) {
+    await new Promise((r) => setImmediate(r));
+    mock.timers.tick(3000);
+  }
+  await run;
+  assert.equal(startWaits, 0);
+});
 it('a final step that landed on a new document waits for its load, not a quiet network', async () => {
   answer = (a, p) => (a === 'click' ? ok({ url: 'https://example.test/orders' }) : response(a, p));
   await replay();

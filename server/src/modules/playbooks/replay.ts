@@ -550,12 +550,34 @@ const replayOptions = ({ autoHeal = true, checkpoint, requestHuman, onStep }: an
 async function replaySteps(apiKey, browserId, pb, values, options) {
   const run = { task: { apiKey, prompt: pb.prompt }, options, signedIn: false };
   for (let i = 0; i < pb.steps.length; i++) {
-    beginStep(i);
+    await openStep(browserId, pb, i);
     const failed = await phase('actionMs', () => reported(browserId, pb, i, values, run));
     if (failed) return recover(apiKey, browserId, pb, i, failed.err, values, options);
     await afterStep(browserId, pb, i, run);
   }
   return { steps: pb.steps.length, total: pb.steps.length, fellBack: false };
+}
+
+/** First steps that leave the starting page, so its readiness is irrelevant. */
+const LEAVES_PAGE = new Set(['navigate', 'open_tab', 'switch_tab']);
+
+/**
+ * Every later step acts on a page the replay waited for; the first acted on whatever it was
+ * handed. A page whose load event has fired can still be attaching its handlers, and a click
+ * sent then is lost: the menu never opens and the next step finds nothing.
+ * shortcut: a starting page that never goes quiet costs the full wait and then proceeds, give
+ * the wait its own shorter budget if such pages turn up.
+ */
+async function startReady(browserId, first) {
+  if (!replayScope()?.fast || LEAVES_PAGE.has(first.action)) return;
+  // A timed-out or dropped read must not fail a replay whose own steps have not started.
+  await replayPageReady(browserId).catch(() => false);
+}
+
+/** Opens step `i`'s measurements, so the first step's wait for its page is timed as that step's readiness. */
+async function openStep(browserId, pb, i) {
+  beginStep(i);
+  if (!i) await phase('readinessMs', () => startReady(browserId, pb.steps[0]));
 }
 
 /** Step `i` (signing in again if it fails), told to the run's timeline as it ends. */
@@ -637,7 +659,7 @@ async function returnTo(browserId, pb, i, values) {
   pageChanged();
   if (!replayScope()?.fast) return pauseWithin(REPLAY_SETTLE_MS);
   if (!(await replayPageReady(browserId)))
-    throw new HttpError(Status.UNPROCESSABLE, 'Page did not settle after sign-in.');
+    throw stopped('replay_not_settled', i + 1, 'Page did not settle after sign-in.');
 }
 
 /** A menu toggle or a fragment change keeps the current document and needs no load barrier. */
