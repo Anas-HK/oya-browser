@@ -14,6 +14,10 @@ export const START_TIMEOUT_MS = 120_000;
 export const READY_TIMEOUT_MS = 120_000;
 /** How often `start()` checks whether a cloud browser has connected. */
 export const READY_POLL_MS = 2_000;
+/** How often it checks at first: most browsers dial in within a second of the start call. */
+export const READY_QUICK_POLL_MS = 250;
+/** How long the quick checks last, so a slow or queued start is not polled hard for minutes. */
+export const READY_QUICK_WINDOW_MS = 10_000;
 
 /** Navigation is slow and the server disables its own timeout for it. */
 export const NAVIGATE_TIMEOUT_MS = 120_000;

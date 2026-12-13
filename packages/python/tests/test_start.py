@@ -4,6 +4,7 @@ import httpx
 import pytest
 
 from oya_browser import Oya, OyaError
+from oya_browser import _start as st
 
 BASE = "https://oya.test"
 
@@ -99,3 +100,16 @@ def test_start_normalizes_snake_case_options_and_validates_idempotency_key(fake)
     assert st.ready_timeout(10.0, body) == 10.0
     with pytest.raises(ValueError, match="idempotency_key"):
         client(f).browser.start(idempotency_key="bad\nkey")
+
+
+def test_the_first_checks_come_quickly_because_most_browsers_are_up_within_a_second():
+    assert st.pause(0.0, 120.0) == 0.25
+
+
+def test_a_slow_start_falls_back_to_the_slow_poll():
+    assert st.pause(10.0, 110.0) == 2.0
+
+
+def test_a_pause_never_outlasts_the_time_left():
+    assert st.pause(0.0, 0.1) == 0.1
+    assert st.pause(130.0, -1.0) == 0.0

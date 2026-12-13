@@ -103,7 +103,11 @@ a Playwright page has no tab id. The steps run in your process and nothing about
 longer fits, the step number, Playwright's error line and everything in `data` (secrets included) are sent to the
 server: it tries the stored login and has the step retried, or the agent finishes on that page and its fix
 replaces the broken steps (`healed`). With `auto_heal=False` nothing is sent: `OyaError` (422) names the step,
-with Playwright's error as its cause. A workflow published from the desktop recorder, and a placeholder with
+with Playwright's error as its cause.
+
+That code comes from the server each time. To run only code you have read, save
+`oya.playbooks.get(name, language="python")["playwright"]` to a file in your repo and call its `run(page, vars)`
+yourself: nothing is fetched or sent at run time. A workflow published from the desktop recorder, and a placeholder with
 a filter other than `url`, such as `{{name|first}}`, have JavaScript code only. A healed draft
 (`"<name>:draft"`) is tried with `play()` without a page.
 

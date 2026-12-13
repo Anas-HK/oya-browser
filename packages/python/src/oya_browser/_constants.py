@@ -10,7 +10,11 @@ START_TIMEOUT_S = 120.0
 READY_TIMEOUT_S = 120.0
 """How long a starting cloud browser has to dial in."""
 READY_POLL_S = 2.0
-"""How often the fleet is checked while a cloud browser is starting."""
+"""How often the fleet is checked while a cloud browser is starting, once the quick checks are over."""
+READY_QUICK_POLL_S = 0.25
+"""How often it is checked at first: most browsers dial in within a second of the start call."""
+READY_QUICK_WINDOW_S = 10.0
+"""How long the quick checks last, so a slow or queued start is not polled hard for minutes."""
 NAVIGATE_TIMEOUT_S = 120.0
 """A navigation, which waits for the page to load."""
 CHALLENGE_TIMEOUT_S = 180.0

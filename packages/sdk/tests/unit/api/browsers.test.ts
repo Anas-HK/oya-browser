@@ -53,6 +53,20 @@ describe('oya.browser.start', () => {
     assert.deepEqual(calls.map((c) => c.path).slice(-2), ['/api/browsers', '/api/browsers/c1']);
   });
 
+  it('checks again a quarter of a second after the start, not a whole slow poll later', async () => {
+    const { oya } = client({
+      [START]: starting,
+      'GET /api/browsers': [{ body: [] }, { body: [{ id: 'c1', health: 'ok' }] }],
+      'GET /api/control/sessions/c1': { status: 404, body: { error: 'unknown' } },
+      'GET /api/browsers/c1': { body: { id: 'c1', cdpUrl: 'wss://c1' } },
+    });
+    const begun = Date.now();
+    const started = oya.browser.start();
+    await tickUntil(started, 50);
+    await started;
+    assert.ok(Date.now() - begun <= 300, `waited ${Date.now() - begun}ms`);
+  });
+
   it('stops waiting with a 409 when the session ended', async () => {
     const { oya } = client({
       [START]: starting,

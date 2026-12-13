@@ -7,7 +7,16 @@ stopping early when the control plane says its creation ended, then asks for its
 import uuid
 from typing import Any
 
-from ._constants import MS_PER_SECOND, READY_TIMEOUT_S, STATUS_CONFLICT, STATUS_GATEWAY_TIMEOUT, STATUS_NOT_FOUND
+from ._constants import (
+    MS_PER_SECOND,
+    READY_POLL_S,
+    READY_QUICK_POLL_S,
+    READY_QUICK_WINDOW_S,
+    READY_TIMEOUT_S,
+    STATUS_CONFLICT,
+    STATUS_GATEWAY_TIMEOUT,
+    STATUS_NOT_FOUND,
+)
 from ._http import _header_safe
 from .errors import OyaError
 
@@ -67,3 +76,9 @@ def not_recorded(error: OyaError) -> bool:
 def not_ready(browser_id: str, timeout_s: float) -> OyaError:
     """The browser did not dial in before its budget ran out."""
     return OyaError(f"Browser {browser_id} did not come up within {round(timeout_s)}s", STATUS_GATEWAY_TIMEOUT)
+
+
+def pause(waited_s: float, left_s: float) -> float:
+    """How long to sleep before the next check: short at first, because a 2 s poll cost every start up to 2 s."""
+    poll = READY_QUICK_POLL_S if waited_s < READY_QUICK_WINDOW_S else READY_POLL_S
+    return min(poll, max(0.0, left_s))

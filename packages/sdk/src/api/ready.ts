@@ -4,7 +4,7 @@
  * has ended.
  */
 import { OyaError } from '../errors.js';
-import { MS_PER_SECOND, READY_POLL_MS, Status } from '../constants.js';
+import { MS_PER_SECOND, READY_POLL_MS, READY_QUICK_POLL_MS, READY_QUICK_WINDOW_MS, Status } from '../constants.js';
 import type { BrowserInfo, ControlSession } from '../types/index.js';
 
 /** The two reads the wait needs. */
@@ -19,10 +19,13 @@ export interface ReadyChecks {
 const ENDED: ControlSession['state'][] = ['failed', 'stopped', 'unknown_outcome'];
 
 /** Sleeps until the next poll, or until `deadline`, whichever is sooner, so a short budget is not overshot by a whole poll. */
-export const pollPause = (deadline: number) => {
+export const pollPause = (deadline: number, pollMs = READY_POLL_MS) => {
   const left = deadline - Date.now();
-  return left <= 0 ? Promise.resolve() : new Promise((r) => setTimeout(r, Math.min(READY_POLL_MS, left)));
+  return left <= 0 ? Promise.resolve() : new Promise((r) => setTimeout(r, Math.min(pollMs, left)));
 };
+
+/** The start wait's poll: short at first, because a 2 s poll cost every start up to 2 s. */
+const startPoll = (waitedMs: number) => (waitedMs < READY_QUICK_WINDOW_MS ? READY_QUICK_POLL_MS : READY_POLL_MS);
 
 /** The 504 when the browser never dialled in before the budget ran out. */
 const notReady = (id: string, timeoutMs: number) =>
@@ -42,7 +45,7 @@ export async function waitUntilConnected(checks: ReadyChecks, id: string, timeou
   for (;;) {
     if (await isUp(checks, id)) return;
     if (Date.now() >= deadline) throw notReady(id, timeoutMs);
-    await pollPause(deadline);
+    await pollPause(deadline, startPoll(Date.now() - (deadline - timeoutMs)));
   }
 }
 

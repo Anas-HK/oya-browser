@@ -18,7 +18,7 @@ import httpx
 
 from . import _start as st
 from ._config import resolve
-from ._constants import READY_POLL_S, START_TIMEOUT_S
+from ._constants import START_TIMEOUT_S
 from ._http import AsyncHttp, Http, ModelOptions, model_headers, segment
 from ._namespace import Namespace
 from ._ops import Call
@@ -72,7 +72,8 @@ class Browsers:
                     raise
             if time.monotonic() >= deadline:
                 raise st.not_ready(browser_id, timeout_s)
-            time.sleep(min(READY_POLL_S, max(0.0, deadline - time.monotonic())))
+            left = deadline - time.monotonic()
+            time.sleep(st.pause(timeout_s - left, left))
 
     def get(self, browser_id: str) -> Browser:
         """Reattaches to a browser that is already running."""
@@ -183,7 +184,8 @@ class AsyncBrowsers:
                     raise
             if loop.time() >= deadline:
                 raise st.not_ready(browser_id, timeout_s)
-            await asyncio.sleep(min(READY_POLL_S, max(0.0, deadline - loop.time())))
+            left = deadline - loop.time()
+            await asyncio.sleep(st.pause(timeout_s - left, left))
 
     async def get(self, browser_id: str) -> AsyncBrowser:
         """Reattaches to a browser that is already running."""
