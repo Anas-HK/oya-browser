@@ -6,6 +6,8 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Unreleased
 
+## [1.0.356](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.356) · 2026-12-13
+
 ### Fixed
 
 - Performance replay now waits for delayed menu links inside the recorded parent. It stops if that target cannot be verified, without clicking another link with the same label.
