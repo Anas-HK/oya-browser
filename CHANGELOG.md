@@ -6,6 +6,8 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Unreleased
 
+## [1.0.353](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.353) · 2026-12-13
+
 ### Fixed
 
 - Direct private contexts on the native cloud browser now honor Playwright's requested time zone from the first blank page, including workers. Existing sessions and proxy-bound profiles retain their installed policy.
