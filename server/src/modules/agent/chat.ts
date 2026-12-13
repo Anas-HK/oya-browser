@@ -24,6 +24,7 @@ import { requireLlmAllowed } from './llm-policy.ts';
 import { container } from '../../app/container.ts';
 
 export { FILTERS, PLACEHOLDER, pipesOf, fill, redact, isFileValue, dataKey } from './placeholders.ts';
+export { replayPageReady } from './page-tool-handlers.ts';
 export { selectOptionIn, UPLOAD_FILE_JS, uploadFileIn } from './page-scripts.ts';
 export { lastRun, hasReplayableSteps } from './recorder.ts';
 export { elementIndex, analysisText, elementList, pageGuide } from './element-index.ts';

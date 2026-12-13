@@ -361,6 +361,114 @@ describe('play', () => {
     });
   });
 
+  describe('a menu sequence imported from the WebArena dashboard', () => {
+    const labels = ['Marketing', 'Reports', 'By Products', 'Marketing', 'All Reviews'];
+    const steps = labels.map((text) => ({ action: 'click', el: { tag: 'a', type: 'link', text } }));
+    const replay = () => play(KEY, BROWSER, pb(steps), {}, { autoHeal: false });
+
+    /** Each menu transition invalidates every prior handle, including the repeated Marketing link. */
+    function menuUntil(stop = labels.length) {
+      let step = 0;
+      answer = (action, params) => {
+        const current = { id: step + 1, ...steps[step]?.el, visible: true };
+        if (action === 'analyze') return { ok: true, data: { elements: step < stop ? [current] : [] } };
+        if (action !== 'click') return page(action);
+        assert.equal(params.selector, `[data-ac-id="${current.id}"]`);
+        step++;
+        return page(action);
+      };
+    }
+
+    /** A new report paints its next menu before it has bound the handler that opens it. */
+    function delayedMenu(settles = true) {
+      let index = 0;
+      let ready = true;
+      const url = () =>
+        index < labels.indexOf('By Products') + 1 ? 'https://site.test/admin' : 'https://site.test/report';
+      answer = (action, params) => {
+        if (action === 'run_script') {
+          assert.match(params.script, /document.readyState === 'complete'/);
+          ready = settles;
+          return { ok: true, data: { value: { met: settles } } };
+        }
+        if (action === 'analyze') return menuRead(index, url());
+        if (action !== 'click') return page(action);
+        assert.equal(params.selector, `[data-ac-id="${index + 1}"]`);
+        if (ready) ready = labels[index++] !== 'By Products';
+        return { ok: true, data: { clicked: true, url: url() } };
+      };
+    }
+
+    /** Only the live control for this transition is present. */
+    function menuRead(index, url) {
+      const current = { id: index + 1, ...steps[index]?.el, visible: true };
+      return { ok: true, data: { url, elements: [current] } };
+    }
+
+    it('waits for the new report to settle before clicking its menu, never re-clicking a toggle', async () => {
+      mock.timers.enable({ apis: ['setTimeout'] });
+      delayedMenu();
+      const result = await settled(replay());
+      assert.equal(result.fellBack, false);
+      assert.equal(commands().filter((c) => c.action === 'run_script').length, 1);
+      assert.equal(commands().filter((c) => c.action === 'click').length, labels.length);
+    });
+
+    for (const el of [{ testId: 'open' }, { tag: 'a', rawHref: '/report' }]) {
+      it(`waits after a direct ${Object.keys(el).at(-1)} click without an extra page analysis`, async () => {
+        mock.timers.enable({ apis: ['setTimeout'] });
+        answer = (action) => {
+          if (action === 'list_tabs')
+            return { ok: true, data: { tabs: [{ active: true, url: 'https://site.test/' }] } };
+          if (action === 'click') return { ok: true, data: { clicked: true, url: 'https://site.test/report' } };
+          if (action === 'run_script') return { ok: true, data: { value: { met: true } } };
+          return page(action);
+        };
+        const clicks = [
+          { action: 'click', el },
+          { action: 'click', el: { testId: 'next' } },
+        ];
+        await settled(play(KEY, BROWSER, pb(clicks), {}, { autoHeal: false }));
+        assert.deepEqual(browser.actions(), ['list_tabs', 'click', 'run_script', 'click']);
+      });
+    }
+
+    it('rechecks the document after a redirect without clicking the report twice', async () => {
+      mock.timers.enable({ apis: ['setTimeout'] });
+      delayedMenu();
+      const loaded = answer;
+      let reads = 0;
+      answer = (action, params) => {
+        if (action === 'run_script' && reads++ === 0) return { ok: false, error: 'Native agent frame is detached' };
+        return loaded(action, params);
+      };
+      await settled(replay());
+      assert.equal(reads, 2);
+      assert.equal(commands().filter((c) => c.action === 'click').length, labels.length);
+    });
+
+    it('stops on a load timeout without retrying the click that opened the report', async () => {
+      mock.timers.enable({ apis: ['setTimeout'] });
+      delayedMenu(false);
+      await settled(assert.rejects(replay(), /Page did not settle after step 3/));
+      assert.equal(commands().filter((c) => c.action === 'click').length, labels.indexOf('By Products') + 1);
+    });
+
+    it('reacquires a repeated menu after opening a report on a different page', async () => {
+      mock.timers.enable({ apis: ['setTimeout'] });
+      menuUntil();
+      assert.deepEqual(await settled(replay()), { steps: labels.length, total: labels.length, fellBack: false });
+      assert.equal(commands().length, labels.length);
+    });
+
+    it('fails at the missing final item without healing or repeating earlier clicks', async () => {
+      mock.timers.enable({ apis: ['setTimeout'] });
+      menuUntil(labels.length - 1);
+      await settled(assert.rejects(replay(), /Step 5 of 5 \(click\) failed: no element matching "All Reviews"/));
+      assert.equal(commands().length, labels.length - 1);
+    });
+  });
+
   describe('a link replay cannot find', () => {
     const noHeal = (steps, vars = {}) => play(KEY, BROWSER, pb(steps), vars, { autoHeal: false });
     /** A page where the link is not clickable (hidden in a closed menu) and the tab is at `url`. */

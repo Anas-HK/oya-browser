@@ -74,14 +74,29 @@ return { met: false, url: location.href };`;
 const waitScript = (plan) => `const w = ${JSON.stringify(plan)};${WAIT_LOOP}`;
 
 /** One watch of the page; a navigation mid-wait reads as not met yet, so the next try watches the new page. */
-async function watchOnce(browserId, plan) {
-  const r = await sendCommand(
-    browserId,
-    'run_script',
-    { script: waitScript(plan) },
-    plan.timeout + NAVIGATE_TIMEOUT_MS,
-  );
+async function watchOnce(browserId, plan, limit = plan.timeout + NAVIGATE_TIMEOUT_MS) {
+  const r = await sendCommand(browserId, 'run_script', { script: waitScript(plan) }, limit);
   return r.ok && r.data?.value ? r.data.value : { met: false, error: r.error || r.data?.error };
+}
+
+/** Only a document swap warrants retrying the read-only probe. */
+const navigationInterrupted = (error) =>
+  /Native agent frame is detached|Execution context was destroyed/i.test(String(error));
+
+/**
+ * A replay can reach the next document while its menus are still wiring up.
+ * Observe the same bounded load and resource quiet period as wait_for, without
+ * a model call or sending the page URL back to the caller.
+ */
+export async function replayPageReady(browserId: string): Promise<boolean> {
+  const deadline = Date.now() + WAIT_FOR_MAX_MS;
+  for (let attempt = 0; attempt < WAIT_FOR_TRIES; attempt++) {
+    const timeout = deadline - Date.now();
+    if (timeout <= 0) break;
+    const seen = await watchOnce(browserId, waitPlan({ network_idle: true, timeout }), timeout);
+    if (!navigationInterrupted(seen.error)) return seen.met === true;
+  }
+  return false;
 }
 
 /** What waiting found, in words. */
