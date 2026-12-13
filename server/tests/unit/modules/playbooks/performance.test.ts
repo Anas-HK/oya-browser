@@ -382,3 +382,107 @@ for (const optional of [false, true]) {
     assert.deepEqual(browser.actions(), ['run_script']);
   });
 }
+
+const textClick = { action: 'click', el: { tag: 'a', type: 'link', text: 'Orders' } };
+/** Make the first analysis miss, then replace the DOM before the second analysis. */
+function paintLater(states: string[], elements = [{ ...link, visible: true, id: 42 }]) {
+  const renderer = delayedMenu(states);
+  const run = answer;
+  let reads = 0;
+  answer = (a, p) => {
+    if (a === 'analyze') return ok({ url, elements: reads++ === 0 ? [] : elements });
+    return run(a, p);
+  };
+  return renderer;
+}
+
+it('does not poll a text link already available in the first analysis', async () => {
+  await replay([textClick]);
+  assert.deepEqual(browser.actions(), ['analyze', 'click', 'run_script']);
+});
+
+it('wakes on a delayed label and clicks only the fresh analyzer handle once', async () => {
+  const renderer = paintLater(['missing', 'hidden', 'disabled', 'ready']);
+  const result = await replay([textClick]);
+  assert.deepEqual(browser.actions(), ['analyze', 'run_script', 'analyze', 'click', 'run_script']);
+  assert.equal(browser.calls[3].params.selector, '[data-ac-id="42"]');
+  assert.equal(result.timings.steps[0].analyses, 2);
+  assert.equal(renderer.elapsed(), 225);
+});
+
+it('does not authorize a duplicate label even when the readiness hint succeeds', async () => {
+  paintLater(
+    ['duplicate'],
+    [1, 2].map((id) => ({ ...link, visible: true, id })),
+  );
+  await assert.rejects(replay([textClick]), /More than one control/);
+  assert.deepEqual(browser.actions(), ['analyze', 'run_script', 'analyze']);
+});
+
+for (const state of ['disabled', 'hidden']) {
+  it('stops on a persistently ' + state + ' label without dispatch', async () => {
+    const renderer = paintLater(Array(100).fill(state), []);
+    if (state === 'disabled') {
+      const run = answer;
+      answer = (a, p) =>
+        a === 'analyze' ? ok({ url, elements: [{ ...link, id: 3, visible: true, disabled: true }] }) : run(a, p);
+    }
+    await assert.rejects(replay([textClick]), /no element matching/);
+    assert.ok(renderer.elapsed() > 4000 && renderer.elapsed() <= 4500);
+    assert.deepEqual(browser.actions(), ['analyze', 'run_script', 'analyze']);
+  });
+}
+it('keeps a final analysis for a framed link invisible to a top-document hint', async () => {
+  paintLater(Array(100).fill('hidden'));
+  await replay([textClick]);
+  assert.deepEqual(browser.actions(), ['analyze', 'run_script', 'analyze', 'click', 'run_script']);
+});
+it('never retries after losing the delayed click acknowledgement', async () => {
+  paintLater(['ready']);
+  const run = answer;
+  answer = (a, p) => (a === 'click' ? { ok: false, error: 'lost' } : run(a, p));
+  await assert.rejects(replay([textClick]), /Click could not be confirmed/);
+  assert.deepEqual(browser.actions(), ['analyze', 'run_script', 'analyze', 'click']);
+});
+it('bounds stale or replaced labels to five analyses and no click', async () => {
+  mock.timers.enable({ apis: ['setTimeout'] });
+  paintLater(['ready'], [{ ...link, id: 3, visible: true, text: 'Other' }]);
+  const done = assert.rejects(replay([textClick]), /no element matching/);
+  for (let i = 0; i < 10; i++) {
+    await new Promise((resolve) => setImmediate(resolve));
+    mock.timers.tick(1000);
+  }
+  await done;
+  assert.deepEqual(browser.actions(), ['analyze', 'run_script', 'analyze', 'analyze', 'analyze', 'analyze']);
+});
+
+it('rechecks the new document when analysis and the subsequent hint both detach', async () => {
+  let failures = 2;
+  answer = (a, p) => (failures-- > 0 ? { ok: false, error: 'Native agent frame is detached' } : response(a, p));
+  await replay([textClick]);
+  assert.deepEqual(browser.actions(), ['analyze', 'run_script', 'analyze', 'click', 'run_script']);
+});
+it('does not treat an unknown probe error as a document change', async () => {
+  answer = (a) => (a === 'analyze' ? ok({ url, elements: [] }) : { ok: false, error: 'Disconnected' });
+  await assert.rejects(replay([textClick]), /Disconnected/);
+  assert.deepEqual(browser.actions(), ['analyze', 'run_script']);
+});
+it('does not issue a hint for an ambiguous label disambiguated by another handle', async () => {
+  const el = { ...textClick.el, name: 'saved-name' };
+  answer = (a, p) => (a === 'analyze' ? ok({ url, elements: [{ ...el, id: 2, visible: true }] }) : response(a, p));
+  await replay([{ action: 'click', el }]);
+  assert.deepEqual(browser.actions(), ['analyze', 'click', 'run_script']);
+});
+for (const error of ['Execution context was destroyed', 'Render frame was disposed']) {
+  it('re-analyzes after a rejected read with ' + error + ' and dispatches once', async () => {
+    let requests = 0;
+    answer = (a, p) => {
+      requests++;
+      if (requests === 1) return ok({ url, elements: [] });
+      if (requests === 2) return { ok: false, error };
+      return response(a, p);
+    };
+    await replay([textClick]);
+    assert.deepEqual(browser.actions(), ['analyze', 'run_script', 'analyze', 'click', 'run_script']);
+  });
+}

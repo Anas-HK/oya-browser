@@ -12,6 +12,8 @@ import { HttpError } from '../../platform/errors.ts';
 import { Status } from '../../platform/http-status.ts';
 import {
   FIND_ATTEMPTS,
+  SCOPED_LOOKUP_MS,
+  SCOPED_TRANSIT_MS,
   FIND_RETRY_MS,
   REPLAY_PAUSE_MS,
   REPLAY_SETTLE_MS,
@@ -20,7 +22,7 @@ import {
   WORKFLOW_TIMEOUT_MS,
 } from './constants.ts';
 import { beginStep, measuredCommand, phase, replayScope, scopedReplay } from './performance.ts';
-import { fastTarget } from './fast-selector.ts';
+import { fastTarget, linkWakeup, textLinkOnly } from './fast-selector.ts';
 import { matchElement } from './match.ts';
 import { validateWorkflow } from './sanitize.ts';
 import { heal } from './heal.ts';
@@ -74,10 +76,10 @@ async function command(browserId, action, params = {}, timeout?) {
 }
 
 /** The page's elements, analyzing only when there is nothing in hand. */
-async function elementsOf(browserId) {
+async function elementsOf(browserId, timeout?: number) {
   const cached = replayScope()?.analysis;
   if (cached) return cached.elements;
-  const { elements, url } = await command(browserId, 'analyze');
+  const { elements, url } = await command(browserId, 'analyze', {}, timeout);
   replayScope()!.analysis = { elements, url };
   return elements;
 }
@@ -88,8 +90,48 @@ function pageChanged() {
 }
 
 /** The recorded element in the analysis in hand, or null. */
-async function matchHere(browserId, el, text?, partial = false) {
-  return matchElement(el, await elementsOf(browserId), text, partial);
+async function matchHere(browserId, el, text?, partial = false, timeout?: number) {
+  return matchElement(el, await elementsOf(browserId, timeout), text, partial);
+}
+
+/** A first analysis also sees frames and shadow roots. After a miss, let a delayed link wake the next analysis. */
+async function delayedLink(browserId, el) {
+  const end = performance.now() + SCOPED_LOOKUP_MS;
+  for (let attempt = 0; attempt < FIND_ATTEMPTS - 1; attempt++) {
+    const match = await currentLink(browserId, el, end);
+    if (match) return match;
+    pageChanged();
+    if (!(await nextLinkRead(browserId, el.text, end, attempt))) break;
+  }
+  return currentLink(browserId, el, end);
+}
+
+/** Never extend the five-second lookup with a slow analysis or click a stale match. */
+async function currentLink(browserId, el, end: number) {
+  const left = Math.floor(end - performance.now());
+  if (left <= 0) return null;
+  const found = await matchAfterDetach(browserId, el, undefined, false, left);
+  return found && !found.disabled && performance.now() < end ? found : null;
+}
+
+/** Only a hint, never a selector. Bound subsequent misses and navigation swaps to the same search window. */
+async function nextLinkRead(browserId, label: string, end: number, attempt: number) {
+  const left = Math.floor(end - performance.now());
+  if (left <= SCOPED_TRANSIT_MS) return false;
+  if (attempt) await sleep(Math.min(left - SCOPED_TRANSIT_MS, FIND_RETRY_MS));
+  else if (!(await wakeOnLabel(browserId, label, left))) return false;
+  return performance.now() < end;
+}
+
+/** An interrupted document can be read afresh. Other command errors surface without dispatch. */
+async function wakeOnLabel(browserId, label: string, left: number) {
+  try {
+    const signal = await readControl(browserId, linkWakeup(label, left - SCOPED_TRANSIT_MS), left);
+    return signal?.count === 1;
+  } catch (error) {
+    if (!interruptedRead(error)) throw error;
+    return true;
+  }
 }
 
 /** Re-analyzes until the recorded element appears, for up to about five seconds. */
@@ -104,14 +146,22 @@ async function waitFor(browserId, el, text?, partial = false) {
 }
 
 /** Re-reads a page if its native agent frame detached during analysis. */
-async function matchAfterDetach(browserId, el, text, partial) {
+async function matchAfterDetach(browserId, el, text, partial, timeout?: number) {
   try {
-    return await matchHere(browserId, el, text, partial);
+    return await matchHere(browserId, el, text, partial, timeout);
   } catch (error) {
-    if (!detachedAgentFrame(error)) throw error;
+    if (!interruptedRead(error)) throw error;
     pageChanged();
     return null;
   }
+}
+
+/** A rejected read can report the old world disappearing before the driver translates it. */
+function interruptedRead(error) {
+  return (
+    detachedAgentFrame(error) ||
+    /execution context was destroyed|render frame was disposed/i.test(String(error?.message || error))
+  );
 }
 
 /** Whether the page changed between a replay command and its native execution. */
@@ -164,7 +214,8 @@ async function replayClick(browserId, step, values, defaults, task) {
   const direct = key ? null : await clickDirect(browserId, withValues(step.el, values), task);
   if (direct) return direct;
   const aim = aimedAt(step, key, values, defaults);
-  const el = await waitFor(browserId, ...aim);
+  const hint = !key && replayScope()?.fast && textLinkOnly(aim[0]);
+  const el = hint ? await delayedLink(browserId, aim[0]) : await waitFor(browserId, ...aim);
   if (el) return elementCommand(browserId, 'click', el);
   return followLink(browserId, aim[0], !!key);
 }
@@ -268,8 +319,7 @@ function clickedTheRight(el, clicked) {
 /** Forward only the known navigation failure. Page-reported errors can contain private content. */
 async function readControl(browserId, script: string, timeout?: number) {
   const result = await command(browserId, 'run_script', { script }, timeout);
-  if (/Native agent frame is detached|Execution context was destroyed/i.test(result?.error))
-    throw Error('Native agent frame is detached');
+  if (interruptedRead(result?.error)) throw Error('Native agent frame is detached');
   return result?.value;
 }
 

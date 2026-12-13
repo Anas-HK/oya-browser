@@ -1,5 +1,5 @@
 /** Resolve strong handles with a read-only snapshot. Only the normal native click may act. */
-import { stableId, volatileTarget, contradicts } from '../../../../browser/src/workflow/index.ts';
+import { handlesOf, stableId, volatileTarget, contradicts } from '../../../../browser/src/workflow/index.ts';
 import { SCOPED_LOOKUP_MS, SCOPED_POLL_MS, SCOPED_TRANSIT_MS, FIND_ATTEMPTS } from './constants.ts';
 import { HttpError } from '../../platform/errors.ts';
 import { Status } from '../../platform/http-status.ts';
@@ -40,6 +40,29 @@ const poll = (budget: number) => `return (async()=>{
   }
   return seen;
 })();`;
+
+/** Restrict the wake-up hint to links with no other recorded identity. */
+export function textLinkOnly(el) {
+  if (el?.tag !== 'a' || el.type !== 'link' || !el.text || typeof el.text !== 'string') return false;
+  if (el.parentId || el.parentUi || el.href || el.rawHref || el.testId || el.domId) return false;
+  const handles = handlesOf(el);
+  return handles.length === 1 && handles[0].kind === 'text';
+}
+
+/** Only an actionable label wakes the analyzer early. The main frame cannot see all controls. */
+const LINK_SIGNAL = `
+for (const link of document.querySelectorAll('a')) {
+  if ((link.textContent||'').trim().replace(/\\s+/g,' ').toLowerCase() !== wanted) continue;
+  if (link.getClientRects().length && !link.closest('[aria-disabled="true" i]') &&
+      getComputedStyle(link).visibility === 'visible') return {count:1};
+}
+return {count:0};`;
+
+/** Return only readiness flags. The analyzer resolves identity, including frames and shadow roots. */
+export function linkWakeup(label: string, budget: number) {
+  const wanted = JSON.stringify(normalized(label).toLowerCase());
+  return `const wanted=${wanted}; const inspect=()=>{${LINK_SIGNAL}}; ${poll(budget)}`;
+}
 
 /** Only read facts used to corroborate this recording. */
 const HANDLE = `{

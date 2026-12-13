@@ -1332,7 +1332,7 @@
     if (checked !== undefined) entry.checked = checked;
     const place = choiceOf(node);
     if (place) entry.choiceOf = place;
-    if (node.getAttribute('aria-disabled') === 'true') entry.disabled = true;
+    if (node.getAttribute('aria-disabled') === 'true' || disabledLink(node)) entry.disabled = true;
     const state = ariaState(node);
     if (state) entry.state = state;
     const form = node.closest('form');
@@ -1732,6 +1732,11 @@
   // One private, document-local handle for a replay. A replacement or a second
   // match must never inherit the original click. No attributes are written.
   let replayTarget;
+  /** A menu can disable every descendant link without touching their individual attributes. */
+  function disabledLink(node) {
+    return node.localName === 'a' && !!node.closest('[aria-disabled="true" i]');
+  }
+
   /** Pin only a unique matching node until the next lookup in this world. */
   window.__acReplayTarget = function (selector, node) {
     const matches = document.querySelectorAll(selector);
@@ -1937,7 +1942,7 @@
               const text = getLabel(el, type);
               const entry = { id, type, tag: el.tagName.toLowerCase(), selector: `[${ATTR}="${id}"]`, text };
               if (el.href) entry.href = el.href;
-              if (el.disabled) entry.disabled = true;
+              if (el.disabled || disabledLink(el)) entry.disabled = true;
               if (el.id) entry.domId = el.id;
               const rect = el.getBoundingClientRect();
               const off = getIframeOffset(el);

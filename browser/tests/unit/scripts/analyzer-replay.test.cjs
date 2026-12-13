@@ -53,3 +53,13 @@ test('a pending click cannot follow a link disabled by its menu after resolution
   node.closest = () => null;
   assert.equal(find(token), null);
 });
+
+test('an initial link analysis recognizes a disabled ancestor before any replay lookup', () => {
+  const context = { window: {} };
+  vm.runInNewContext(source.slice(start, end + 5), context);
+  const parent = {};
+  const link = { localName: 'a', closest: (query) => (query === '[aria-disabled="true" i]' ? parent : null) };
+  assert.equal(context.disabledLink(link), true);
+  link.closest = () => null;
+  assert.equal(context.disabledLink(link), false);
+});

@@ -6,6 +6,10 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Unreleased
 
+### Fixed
+
+- Performance replay watches for delayed links identified by their text after the first lookup misses. It checks the page again before clicking and still stops on ambiguous matches.
+
 ## [1.0.356](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.356) · 2026-12-13
 
 ### Fixed
