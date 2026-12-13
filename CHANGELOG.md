@@ -6,6 +6,8 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Unreleased
 
+## [1.0.352](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.352) · 2026-12-13
+
 ### Added
 
 - Classic playbooks can now use performance pacing in the Python and TypeScript SDKs. Replay waits for page readiness, uses one-use references for unique controls and reports per-step timings. Human pacing remains the default.
