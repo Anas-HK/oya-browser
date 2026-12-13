@@ -265,9 +265,17 @@ function clickedTheRight(el, clicked) {
   return !clicked || !contradicts(el, clicked);
 }
 
+/** Forward only the known navigation failure. Page-reported errors can contain private content. */
+async function readControl(browserId, script: string, timeout?: number) {
+  const result = await command(browserId, 'run_script', { script }, timeout);
+  if (/Native agent frame is detached|Execution context was destroyed/i.test(result?.error))
+    throw Error('Native agent frame is detached');
+  return result?.value;
+}
+
 /** A read-only miss may use full matching. Never reissue an uncertain click. */
 async function fastClick(browserId, el, task) {
-  const read = async (script) => (await command(browserId, 'run_script', { script })).value;
+  const read = (script, timeout?) => readControl(browserId, script, timeout);
   const target = await fastTarget(el, read);
   if (!target) return null;
   task.origin = target.url;

@@ -1,5 +1,6 @@
 /** Resolve strong handles with a read-only snapshot. Only the normal native click may act. */
 import { stableId, volatileTarget, contradicts } from '../../../../browser/src/workflow/index.ts';
+import { SCOPED_LOOKUP_MS, SCOPED_POLL_MS, SCOPED_TRANSIT_MS, FIND_ATTEMPTS } from './constants.ts';
 import { HttpError } from '../../platform/errors.ts';
 import { Status } from '../../platform/http-status.ts';
 
@@ -21,19 +22,24 @@ function selectorFor(el) {
   if (el.tag === 'a' && el.rawHref && !el.hrefRepeats && !volatileTarget(el.rawHref))
     return 'a' + literal('href', el.rawHref);
   if (stableId(el.domId)) return literal('id', el.domId);
-  return parentSelector(el);
 }
 
 /** Embed only JSON literals. Compare source text locally so hidden content never leaves the page. */
-const probe = (selector: string, text: unknown) => `
-const css = ${JSON.stringify(selector)}, nodes = document.querySelectorAll(css);
-if(nodes.length!==1) return {count:nodes.length};
-const el=nodes[0], tag=el.localName, style=getComputedStyle(el);
-const visible=el.getClientRects().length && style.visibility==='visible';
-if(!visible || el.matches(':disabled'))return {count:0};
-const label=${JSON.stringify(typeof text === 'string' ? normalized(text) : '')};
-const sourceMatches=!!label && (el.textContent||'').trim().replace(/\\s+/g,' ')===label;
-return {count:1,url:location.href,token:window.__acReplayTarget?.(css,el),handle:${HANDLE}};`;
+const probe = (selector: string, text: unknown, budget = 0) => `
+const css = ${JSON.stringify(selector)}, label=${JSON.stringify(typeof text === 'string' ? normalized(text) : '')};
+const inspect=()=>{${INSPECT}};
+${budget ? poll(budget) : 'return inspect();'}`;
+/** Only an absent or non-actionable control may become ready later. Do not poll past a duplicate. */
+const poll = (budget: number) => `return (async()=>{
+  const end=performance.now()+${budget};
+  let seen=inspect();
+  while(!seen.count){
+    await new Promise(resolve=>setTimeout(resolve,Math.min(${SCOPED_POLL_MS},end-performance.now())));
+    if(performance.now()>=end) return seen;
+    seen=inspect();
+  }
+  return seen;
+})();`;
 
 /** Only read facts used to corroborate this recording. */
 const HANDLE = `{
@@ -43,6 +49,16 @@ const HANDLE = `{
  name:el.getAttribute('name'),rawHref:el.getAttribute('href'),role:el.getAttribute('role'),
  placeholder:el.getAttribute('placeholder')
 }`;
+
+/** Only a unique actionable node can be pinned. Every poll resolves the selector from scratch. */
+const INSPECT = `
+const nodes = document.querySelectorAll(css);
+if(nodes.length!==1) return {count:nodes.length};
+const el=nodes[0], tag=el.localName, style=getComputedStyle(el);
+const visible=el.getClientRects().length && style.visibility==='visible';
+if(!visible || el.matches(':disabled') || el.closest('[aria-disabled="true" i]'))return {count:0};
+const sourceMatches=!!label && (el.textContent||'').trim().replace(/\\s+/g,' ')===label;
+return {count:1,url:location.href,token:window.__acReplayTarget?.(css,el),handle:${HANDLE}};`;
 
 /** A guessed id must not overrule conflicting evidence from the recorded control. */
 function verified(el, handle) {
@@ -64,13 +80,50 @@ function styledLabel(handle, expected: string, visible: string) {
   return handle.transform === 'lowercase' && expected.toLowerCase() === visible;
 }
 
-/** Misses fall back before dispatch only. Once a click is sent its failure cannot safely be retried. */
+/** Only a pre-dispatch document swap warrants a second probe, under the original deadline. */
+async function scopedProbe(selector: string, text: string, read) {
+  const end = performance.now() + SCOPED_LOOKUP_MS;
+  for (let attempt = 0; attempt < FIND_ATTEMPTS; attempt++) {
+    const remaining = Math.ceil(end - performance.now());
+    if (remaining <= SCOPED_TRANSIT_MS) break;
+    const result = await readPage(read, probe(selector, text, remaining - SCOPED_TRANSIT_MS), remaining);
+    if (!result.retry) return result.seen;
+  }
+}
+
+const unverified = () => new HttpError(Status.CONFLICT, 'Replay stopped. Could not verify the recorded control.');
+
+/** Timed-out reads never fall through to a less specific match. */
+async function readPage(read, script: string, timeout: number) {
+  try {
+    return { seen: await read(script, timeout) };
+  } catch (error) {
+    if (detached(error)) return { retry: true };
+    throw unverified();
+  }
+}
+
+/** Do not treat authentication errors, generic timeouts or failed actions as a navigation. */
+const detached = (error) =>
+  /Native agent frame is detached|Execution context was destroyed/i.test(String(error?.message));
+
+/** A scoped menu link may never fall through to the same text under another parent. */
 export async function fastTarget(el, read) {
-  const selector = selectorFor(el);
+  const parent = parentSelector(el);
+  const child = selectorFor(el);
+  const selector = parent ? parent + (child ? ':is(' + child + ')' : '') : child;
   if (!selector) return;
-  const seen = await read(probe(selector, el.text));
+  const seen = parent ? await scopedProbe(selector, el.text, read) : await read(probe(selector, el.text));
+  return verifiedTarget(el, seen, !!parent);
+}
+
+/** A browser without a token can still use legacy matching for unscoped controls only. */
+function verifiedTarget(el, seen, scoped: boolean) {
   if (seen?.count > 1) throw new HttpError(Status.CONFLICT, 'Replay stopped. More than one control matches.');
-  if (seen?.count !== 1 || !/^replay:[0-9a-f]{32}$/.test(seen.token)) return;
+  if (seen?.count !== 1 || !/^replay:[0-9a-f]{32}$/.test(seen.token)) {
+    if (scoped) throw unverified();
+    return;
+  }
   if (!verified(el, seen.handle)) throw new HttpError(Status.CONFLICT, 'Replay stopped. The target changed.');
   return { selector: seen.token, url: seen.url };
 }

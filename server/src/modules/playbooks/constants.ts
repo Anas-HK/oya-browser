@@ -34,6 +34,12 @@ export const MAX_ANSWER_CHARS = 2000;
 export const FIND_ATTEMPTS = 5;
 /** Pause between those analyses. */
 export const FIND_RETRY_MS = 1000;
+/** Reuse the classic search budget for parent-scoped links, without five full browser analyses. */
+export const SCOPED_LOOKUP_MS = FIND_ATTEMPTS * FIND_RETRY_MS;
+/** Sample delayed mounting and CSS visibility in the renderer, without a network round trip. */
+export const SCOPED_POLL_MS = 75;
+/** Keep room for network transit inside the one scoped read deadline. */
+export const SCOPED_TRANSIT_MS = 500;
 
 /**
  * How long a replay waits before each step, and after one that changed the page.

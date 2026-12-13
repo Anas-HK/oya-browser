@@ -1748,6 +1748,7 @@
     replayTarget = undefined;
     const { node, selector, text, href } = target;
     if (!node.isConnected || node.textContent !== text || node.getAttribute('href') !== href || node.matches(':disabled')) return null;
+    if (node.closest('[aria-disabled="true" i]')) return null;
     const matches = document.querySelectorAll(selector);
     return matches.length === 1 && matches[0] === node ? node : null;
   }

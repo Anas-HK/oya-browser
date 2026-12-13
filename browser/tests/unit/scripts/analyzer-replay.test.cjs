@@ -11,7 +11,13 @@ const end = source.indexOf('\n  };', source.indexOf('  window.__acFindElement ='
 
 /** Load the exact lookup with a synthetic DOM and a private token namespace. */
 function fixture() {
-  const node = { isConnected: true, textContent: 'Order', getAttribute: () => '/orders', matches: () => false };
+  const node = {
+    isConnected: true,
+    textContent: 'Order',
+    getAttribute: () => '/orders',
+    matches: () => false,
+    closest: () => null,
+  };
   const nodes = [node];
   const window = {};
   const document = { querySelectorAll: () => nodes };
@@ -38,4 +44,12 @@ test('a duplicate or relabelled node makes the handle stale', () => {
   const two = fixture();
   two.node.textContent = 'Delete';
   assert.equal(two.find(two.token), null);
+});
+
+test('a pending click cannot follow a link disabled by its menu after resolution', () => {
+  const { find, node, token } = fixture();
+  node.closest = (selector) => (selector === '[aria-disabled="true" i]' ? node : null);
+  assert.equal(find(token), null);
+  node.closest = () => null;
+  assert.equal(find(token), null);
 });

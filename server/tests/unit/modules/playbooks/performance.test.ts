@@ -230,6 +230,7 @@ function styledMenu(innerText: string, textContent: string, textTransform: strin
     textContent,
     getClientRects: () => [{}],
     matches: () => false,
+    closest: () => null,
     getAttribute: () => null,
   };
   const document = { querySelectorAll: () => Array(count).fill(el) };
@@ -273,3 +274,111 @@ it('refuses duplicate transformed menu items', async () => {
   await assert.rejects(replay([menu]), /More than one control/);
   assert.deepEqual(browser.actions(), ['run_script']);
 });
+
+/** Drive the renderer probe with virtual time and a menu that changes between polls. */
+function delayedMenu(states: string[]) {
+  let now = 0;
+  const seen: string[] = [];
+  let state: string;
+  const link = {
+    localName: 'a',
+    innerText: 'Orders',
+    textContent: 'Orders',
+    getClientRects: () => [{}],
+    getAttribute: () => null,
+    matches: () => false,
+    closest: (selector: string) => (state === 'disabled' && selector === '[aria-disabled="true" i]' ? {} : null),
+  };
+  const document = {
+    querySelectorAll: (selector: string) => {
+      state = states.shift() || 'missing';
+      seen.push(selector);
+      if (state === 'missing') return [];
+      return state === 'duplicate' ? [link, link] : [link];
+    },
+  };
+  const window = { __acReplayTarget: () => target.token };
+  const style = () => ({ visibility: state === 'hidden' ? 'hidden' : 'visible' });
+  const tick = (done: () => void, ms: number) => {
+    now += ms;
+    done();
+  };
+  answer = async (a, p) => {
+    if (a !== 'run_script' || !p.script.includes('querySelectorAll')) return response(a, p);
+    const read = new Function(
+      'document',
+      'window',
+      'location',
+      'getComputedStyle',
+      'performance',
+      'setTimeout',
+      p.script,
+    );
+    return ok({ value: await read(document, window, { href: url }, style, { now: () => now }, tick) });
+  };
+  return { seen, elapsed: () => now };
+}
+for (const key of ['parentId', 'parentUi']) {
+  it('keeps the exact ' + key + ' through a delayed mount and hidden or disabled states', async () => {
+    const f = delayedMenu(['missing', 'hidden', 'disabled', 'ready']);
+    const step = { action: 'click', el: { tag: 'a', type: 'link', text: 'Orders', [key]: 'menu-orders' } };
+    const result = await replay([step]);
+    const attr = key === 'parentId' ? 'id' : 'data-ui-id';
+    assert.deepEqual(f.seen, Array(4).fill('[' + attr + '="menu-orders"] > a'));
+    assert.deepEqual(browser.actions(), ['run_script', 'click', 'run_script']);
+    assert.equal(result.timings.steps[0].analyses, 0);
+    assert.ok(f.elapsed() > 0 && f.elapsed() < 1000);
+  });
+}
+it('does not click an identical label from another menu when the parent stays missing', async () => {
+  const f = delayedMenu([]);
+  await assert.rejects(replay([menu]), { status: 409 });
+  assert.ok(f.elapsed() > 0 && f.elapsed() <= 5000);
+  assert.deepEqual(browser.actions(), ['run_script']);
+});
+it('never polls through an ambiguous result', async () => {
+  const f = delayedMenu(['missing', 'duplicate', 'ready']);
+  await assert.rejects(replay([menu]), /More than one control/);
+  assert.equal(f.seen.length, 2);
+  assert.deepEqual(browser.actions(), ['run_script']);
+});
+it('retries only a detached lookup within the original deadline', async () => {
+  let first = true;
+  answer = (a, p) => {
+    if (first) {
+      first = false;
+      return ok({ error: 'Execution context was destroyed' });
+    }
+    return response(a, p);
+  };
+  await replay([menu]);
+  assert.deepEqual(browser.actions(), ['run_script', 'run_script', 'click', 'run_script']);
+  assert.ok(browser.calls[1].timeout <= browser.calls[0].timeout);
+});
+it('repeated document swaps have a finite retry limit and no click', async () => {
+  answer = () => ({ ok: false, error: 'Native agent frame is detached' });
+  await assert.rejects(replay([menu]), { status: 409 });
+  assert.deepEqual(browser.actions(), Array(5).fill('run_script'));
+});
+it('a missing one-use token under a recorded parent cannot become an unscoped click', async () => {
+  answer = () => ok({ value: { ...target, token: null } });
+  await assert.rejects(replay([menu]), { status: 409 });
+  assert.deepEqual(browser.actions(), ['run_script']);
+});
+it('a lost acknowledgement never reissues even a scoped click', async () => {
+  answer = (a, p) => (a === 'click' ? { ok: false, error: 'Native agent frame is detached' } : response(a, p));
+  await assert.rejects(replay([menu]), /Click could not be confirmed/);
+  assert.deepEqual(browser.actions(), ['run_script', 'click']);
+});
+
+for (const optional of [false, true]) {
+  it('scoped transport timeout is terminal even with healing and optional=' + optional, async () => {
+    answer = () => {
+      throw Error('Browser timed out');
+    };
+    const checkpoint = mock.fn(async () => true);
+    await assert.rejects(replay([{ ...menu, optional }], { autoHeal: true, checkpoint }), { status: 409 });
+    assert.equal(checkpoint.mock.callCount(), 0);
+    assert.deepEqual(browser.actions(), ['run_script']);
+  });
+}
