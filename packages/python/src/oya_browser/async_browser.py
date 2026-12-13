@@ -137,9 +137,10 @@ class AsyncBrowser(BrowserBase):
 
         `page` is the Playwright page you are driving. On it, `expected_url_hash` (lowercase SHA-256 hex of the
         page's exact URL) stops the replay before its first step on any other page, and secrets come from `data`.
-        When a step breaks, a stored login is tried and the step retried; failing that the agent finishes on that
-        page, or with auto_heal=False OyaError (422) names the step. Without `page` the server replays the
-        recorded steps as it always has, on the browser's active tab, with healing and the versioned guards.
+        When a step breaks, the step, Playwright's error line and `data` go to the server: a stored login is
+        tried and the step retried, else the agent finishes on that page. With auto_heal=False nothing is sent
+        and OyaError (422) names the step. Without `page` the server replays the recorded steps as it always
+        has, on the browser's active tab, with healing and the versioned guards.
         """
         if page is None:
             call = ops.play(self.id, name, data, auto_heal, pacing, expected_tab_id, expected_url_hash)
@@ -154,10 +155,11 @@ class AsyncBrowser(BrowserBase):
             return answer
 
         async def ask(broke: play.BrokenStep, retried: bool) -> dict[str, Any]:
-            flags = {"autoHeal": auto_heal, "retried": retried}
+            flags = {"autoHeal": True, "retried": retried}
             return ops.agent_answer(await self._call(play.recover((self.id, name), broke, data, page, flags)))
 
-        result = await play.recovered(attempt, ask)
+        # With healing off nothing about a broken step leaves this process: no values, no error text.
+        result = await play.recovered(attempt, ask) if auto_heal else await attempt(1)
         return {**result, **({"pacing": pacing} if pacing else {})}
 
     async def submit(

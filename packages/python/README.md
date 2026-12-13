@@ -99,8 +99,11 @@ result = await browser.play("review", {"member": "M1"}, page=page)
 
 On a page, secrets are not stored: pass them in `data`. `expected_url_hash` (the lowercase SHA-256 hex of the
 page's exact URL) stops the replay before its first step on any other page; `expected_tab_id` is refused, because
-a Playwright page has no tab id. A step that no longer fits is finished by the agent on that page, and its fix replaces the broken
-steps (`healed`); with `auto_heal=False` it raises `OyaError` (422) naming the step, with Playwright's error as its cause. A workflow published from the desktop recorder, and a placeholder with
+a Playwright page has no tab id. The steps run in your process and nothing about them reaches Oya while they pass. When a step no
+longer fits, the step number, Playwright's error line and everything in `data` (secrets included) are sent to the
+server: it tries the stored login and has the step retried, or the agent finishes on that page and its fix
+replaces the broken steps (`healed`). With `auto_heal=False` nothing is sent: `OyaError` (422) names the step,
+with Playwright's error as its cause. A workflow published from the desktop recorder, and a placeholder with
 a filter other than `url`, such as `{{name|first}}`, have JavaScript code only. A healed draft
 (`"<name>:draft"`) is tried with `play()` without a page.
 

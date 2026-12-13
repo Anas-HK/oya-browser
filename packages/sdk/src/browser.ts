@@ -293,8 +293,10 @@ export class Browser {
     const playbook = await this.http.request<PlaybookDefinition>('GET', `/api/playbooks/${segment(name, 'name')}`);
     const context = { oya: { llm: llmApi(() => this.http) }, expectedUrlHash: options.expectedUrlHash };
     const attempt = (from: number) => onPage(page, playbook, data, { ...context, from });
-    const flags = { variables: data, autoHeal: options.autoHeal !== false };
-    const result = await recovered(attempt, (broke, retried) => this.recover(page, name, broke, { ...flags, retried }));
+    const ask = (broke: BrokenStep, retried: boolean) =>
+      this.recover(page, name, broke, { variables: data, retried, autoHeal: true });
+    // With healing off nothing about a broken step leaves this process: no values, no error text.
+    const result = options.autoHeal === false ? await attempt(1) : await recovered(attempt, ask);
     return options.pacing ? { ...result, pacing: options.pacing } : result;
   }
 

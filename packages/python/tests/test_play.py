@@ -170,16 +170,23 @@ async def test_after_a_sign_in_the_broken_step_alone_is_run_again_once(fake):
         return {"retry": True}
 
     f = fake({GET: PLAYBOOK, RECOVER: signed_in})
-    result = await async_browser(f).play("menu", {"dish": "soup"}, page=page, auto_heal=False)
+    result = await async_browser(f).play("menu", {"dish": "soup"}, page=page)
     assert result["fellBack"] is False
     assert page.calls == [("click", "a"), ("fill", "b", "soup")]
 
 
-async def test_a_step_that_breaks_again_after_the_retry_is_not_retried_twice(fake):
-    f = fake({GET: PLAYBOOK, RECOVER: lambda r: {"retry": json.loads(r.content)["retried"] is False}})
-    with pytest.raises(OyaError, match="step 2 of 2"):
-        await async_browser(f).play("menu", {"dish": "x"}, page=Page(breaks="fill"), auto_heal=False)
+async def test_a_step_that_breaks_again_after_the_retry_is_healed_not_retried_twice(fake):
+    healed = {"steps": 1, "total": 2, "fellBack": True, "healed": True}
+    f = fake({GET: PLAYBOOK, RECOVER: lambda r: healed if json.loads(r.content)["retried"] else {"retry": True}})
+    assert await async_browser(f).play("menu", {"dish": "x"}, page=Page(breaks="fill")) == healed
     assert [c[2]["retried"] for c in f.calls[1:]] == [False, True]
+
+
+async def test_with_healing_off_a_broken_step_sends_nothing_to_the_server(fake):
+    f = fake({GET: PLAYBOOK, RECOVER: {"retry": True}})
+    with pytest.raises(OyaError, match="step 2 of 2"):
+        await async_browser(f).play("menu", {"dish": "secret"}, page=Page(breaks="fill"), auto_heal=False)
+    assert [(m, p) for m, p, *_ in f.calls] == [GET]
 
 
 async def test_a_server_without_the_route_leaves_the_broken_step_error_standing(fake):

@@ -110,14 +110,26 @@ describe('play', () => {
   });
 
   it('runs the broken step alone again after a sign-in, and only once', async () => {
-    const retryOnce = (call: { body: unknown }) => ({ body: { retry: !(call.body as { retried: boolean }).retried } });
+    const healed = { steps: 1, total: 2, fellBack: true, healed: true };
+    const retryOnce = (call: { body: unknown }) => ({
+      body: (call.body as { retried: boolean }).retried ? healed : { retry: true },
+    });
     const { b, calls } = await browser({ [GET]: { body: PLAYBOOK }, [RECOVER]: retryOnce });
     const page = fakePage(true);
-    await assert.rejects(b.play('menu', { dish: 'x' }, { page, autoHeal: false }), /step 2 of 2/);
+    assert.deepEqual(await b.play('menu', { dish: 'x' }, { page }), healed);
     assert.deepEqual(page.calls, [['click', 'a']]);
     assert.deepEqual(
       calls.slice(1).map((c) => (c.body as { retried: boolean }).retried),
       [false, true],
+    );
+  });
+
+  it('sends nothing to the server about a broken step when healing is off', async () => {
+    const { b, calls } = await browser({ [GET]: { body: PLAYBOOK }, [RECOVER]: { body: { retry: true } } });
+    await assert.rejects(b.play('menu', { dish: 'secret' }, { page: fakePage(true), autoHeal: false }), /step 2 of 2/);
+    assert.deepEqual(
+      calls.map((c) => `${c.method} ${c.path}`),
+      [GET],
     );
   });
 
