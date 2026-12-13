@@ -6,6 +6,8 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Unreleased
 
+## [1.0.351](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.351) · 2026-12-13
+
 ### Fixed
 
 - Playwright can open private pages when its requested language, locale and time zone match the Oya session. The session keeps its existing user agent and persona.
