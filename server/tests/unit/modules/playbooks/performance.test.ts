@@ -221,3 +221,55 @@ for (const changed of [{ id: 9 }, { active: false }, { url: url + 'x' }, { yours
     },
   );
 }
+
+/** Exercise the emitted read-only browser probe against independent DOM and rendered text. */
+function styledMenu(innerText: string, textContent: string, textTransform: string, count = 1) {
+  const el = {
+    localName: 'a',
+    innerText,
+    textContent,
+    getClientRects: () => [{}],
+    matches: () => false,
+    getAttribute: () => null,
+  };
+  const document = { querySelectorAll: () => Array(count).fill(el) };
+  const window = { __acReplayTarget: () => target.token };
+  const style = () => ({ visibility: 'visible', textTransform });
+  answer = (a, p) => {
+    if (a !== 'run_script' || !p.script.includes('querySelectorAll')) return response(a, p);
+    const read = new Function('document', 'window', 'location', 'getComputedStyle', p.script);
+    return ok({ value: read(document, window, { href: url }, style) });
+  };
+}
+const menu = { action: 'click', el: { parentId: 'menu-orders', tag: 'a', type: 'link', text: 'Orders' } };
+for (const [rendered, style] of [
+  ['ORDERS', 'uppercase'],
+  ['orders', 'lowercase'],
+  ['Orders', 'none'],
+]) {
+  it('clicks the exact parent-scoped label once with ' + style + ' styling', async () => {
+    styledMenu(rendered, ' Orders ', style);
+    await replay([menu]);
+    assert.deepEqual(browser.actions(), ['run_script', 'click', 'run_script']);
+    assert.equal(browser.calls[1].params.selector, target.token);
+  });
+}
+
+for (const [reason, rendered, source, style] of [
+  ['a hidden label', '', 'Orders', 'uppercase'],
+  ['a changed source', 'ORDERS', 'orders', 'uppercase'],
+  ['a conflicting visible label', 'DELETE', 'Orders', 'uppercase'],
+  ['an unexplained case change', 'ORDERS', 'Orders', 'none'],
+  ['hidden content in the source', 'ORDERS', 'Orders Delete', 'uppercase'],
+]) {
+  it('never clicks with ' + reason, async () => {
+    styledMenu(rendered, source, style);
+    await assert.rejects(replay([menu]), /target changed/);
+    assert.deepEqual(browser.actions(), ['run_script']);
+  });
+}
+it('refuses duplicate transformed menu items', async () => {
+  styledMenu('ORDERS', 'Orders', 'uppercase', 2);
+  await assert.rejects(replay([menu]), /More than one control/);
+  assert.deepEqual(browser.actions(), ['run_script']);
+});

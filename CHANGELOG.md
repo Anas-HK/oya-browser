@@ -6,6 +6,10 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Unreleased
 
+### Fixed
+
+- Performance replay recognizes a recorded label displayed in uppercase or lowercase by CSS. Both the original text and its rendered form must agree before Oya clicks.
+
 ## [1.0.354](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.354) · 2026-12-13
 
 ### Fixed
