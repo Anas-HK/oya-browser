@@ -45,6 +45,7 @@ describe('playbooks facade', () => {
       'outcomeOf',
       'play',
       'promote',
+      'recover',
       'remove',
       'rename',
       'renderPlaywright',

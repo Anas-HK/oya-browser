@@ -3,11 +3,31 @@
  * drafts older healed replays left behind.
  */
 import { segment } from '../client.js';
-import type { ImportOptions, Playbook, PlaybookExport, PlaybookSummary } from '../types/index.js';
+import type {
+  ImportOptions,
+  Playbook,
+  PlaybookDefinition,
+  PlaybookExport,
+  PlaybookGetOptions,
+  PlaybookSummary,
+} from '../types/index.js';
 import type { HttpRef, PlaybookList } from './shapes.js';
 
 /** A playbook's endpoint. */
 const playbook = (name: string) => `/api/playbooks/${segment(name, 'name')}`;
+
+/** Reading one playbook in full. */
+const readApi = (http: HttpRef) => ({
+  /**
+   * One playbook in full. `.playwright` is the Playwright code `browser.play()` runs,
+   * in JavaScript unless `language: 'python'` asks otherwise.
+   */
+  get: async (name: string, options: PlaybookGetOptions = {}): Promise<PlaybookDefinition> =>
+    http().request<PlaybookDefinition>(
+      'GET',
+      playbook(name) + (options.language ? `?language=${options.language}` : ''),
+    ),
+});
 
 /** Builds `oya.playbooks`. */
 export const playbookApi = (http: HttpRef) => ({
@@ -19,6 +39,7 @@ export const playbookApi = (http: HttpRef) => ({
   },
   /** Replace a playbook with the draft a healed replay saved. Try it first with `browser.play('<name>:draft')`. */
   promote: async (name: string): Promise<Playbook> => http().request<Playbook>('POST', `${playbook(name)}/promote`, {}),
+  ...readApi(http),
   ...transferApi(http),
 });
 

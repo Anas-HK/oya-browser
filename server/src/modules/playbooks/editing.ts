@@ -3,14 +3,15 @@
  * defaults, secret names and, for a workflow, its variables) and replacing it.
  * A replacement passes the same checks an import does and is rendered before it
  * is stored, so an edit can never save steps this server could not replay, nor
- * one that would break the playbook list. Nothing here runs code: steps are data
- * a replay matches to the page, the same as a recording's.
+ * one that would break the playbook list. Nothing here runs code: steps are data,
+ * and the Playwright module a read returns is text for the caller to run.
  */
 import * as keyConfig from '../config/service.ts';
 import { HttpError } from '../../platform/errors.ts';
 import { Status } from '../../platform/http-status.ts';
 import { WORKFLOW_SCHEMA } from './constants.ts';
 import { asWorkflow, checkName, describe } from './catalog.ts';
+import { renderPlaywright } from './playwright.ts';
 import { carried, checkSteps, withoutSecretValues } from './transfer.ts';
 
 /** The name suffix a healed draft is stored under; a draft is promoted, not edited. */
@@ -25,9 +26,15 @@ function stored(apiKey: string, name: string) {
   return pb;
 }
 
-/** The playbook's whole definition, the fields an edit sends back, secrets' values left out. */
-export function definitionOf(apiKey: string, name: string) {
-  return { name, ...withoutSecretValues(carried(stored(apiKey, name))) };
+/**
+ * The playbook's whole definition, the fields an edit sends back, secrets' values left out,
+ * with its Playwright code in the language asked for: the module the SDK's play() fetches
+ * and runs. `code` is the same string under the name earlier SDKs documented.
+ */
+export function definitionOf(apiKey: string, name: string, language?: string) {
+  const pb = stored(apiKey, name);
+  const playwright = renderPlaywright({ ...pb, name }, language);
+  return { name, ...withoutSecretValues(carried(pb)), playwright, code: playwright };
 }
 
 /** A classic playbook's defaults: the edit's, plus the saved value of each secret the definition was sent without. */

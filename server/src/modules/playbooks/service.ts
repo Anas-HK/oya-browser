@@ -20,7 +20,7 @@ export { create, promote, rename, list, remove } from './catalog.ts';
 export { exportPlaybook, importPlaybook, EXPORT_FORMAT, EXPORT_VERSION } from './transfer.ts';
 export { answerField } from './answer.ts';
 export { runsOf, lastRuns, type RunRecord } from './history.ts';
-import { play as replay } from './replay.ts';
+import { healFrom, play as replay } from './replay.ts';
 import { record, type RunRecord } from './history.ts';
 import { REDACT_MIN_LENGTH } from './constants.ts';
 import { track } from '../telemetry/index.ts';
@@ -92,12 +92,26 @@ function withoutValues(text: string, vars: Record<string, unknown>) {
   return values.reduce((out, v) => out.split(v).join('[redacted]'), text);
 }
 
-/** Replays a playbook, counts the outcome and keeps it in the history, success or failure. */
-export function play(apiKey, browserId, pb, vars = {}, options = {}) {
+/** Counts a replay's outcome and keeps it in the history, success or failure. */
+function tracked(apiKey, browserId, pb, vars, work) {
   const steps = pb?.steps?.length ?? 0;
   const start = { browserId, startedAt: new Date().toISOString(), vars };
-  return replay(apiKey, browserId, pb, vars, options).then(
-    (result) => (counted(apiKey, steps, result), remember(apiKey, pb, start), result),
+  return work().then(
+    // An answer that only asks the caller to retry is not an outcome: the run is still going.
+    (result) => (result?.retry === undefined && (counted(apiKey, steps, result), remember(apiKey, pb, start)), result),
     (err) => (counted(apiKey, steps, undefined, true), remember(apiKey, pb, { ...start, err }), Promise.reject(err)),
   );
+}
+
+/** Replays a playbook, counts the outcome and keeps it in the history, success or failure. */
+export function play(apiKey, browserId, pb, vars = {}, options = {}) {
+  return tracked(apiKey, browserId, pb, vars, () => replay(apiKey, browserId, pb, vars, options));
+}
+
+/**
+ * Heals a replay the SDK ran as Playwright and that broke at `step` (one-based), counted and
+ * remembered as any other replay, so a healed run shows in the history whoever ran its steps.
+ */
+export function recover(apiKey, browserId, pb, { step, error }, vars = {}, options = {}) {
+  return tracked(apiKey, browserId, pb, vars, () => healFrom(apiKey, browserId, pb, step - 1, error, vars, options));
 }

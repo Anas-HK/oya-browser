@@ -95,6 +95,13 @@ server, CLI and package suites.
 - **Exception (maintainer decision, 2026-10-12):** the external front door passes standard page-session CDP methods it has no native answer for to that tab's own debugger, so Playwright, Puppeteer and Stagehand clients work. It lives only in `browser/src/main/app/cdp-passthrough.ts` (the one file `tests/unit/native-boundary.test.ts` exempts) and keeps ownership, Human Mode, persona and egress refusals. Do not remove it as a boundary violation, and do not extend debugger use beyond it; replace passed-through methods with native ones as they land.
 - Existing internal CDP dependencies are migration debt, not an exception to this requirement. Do not claim Oya is internally CDP-free or release it on that basis until enforcement and native integration tests prove it.
 
+## The SDK is the only interface (maintainer decision, 2026-12-13)
+
+- A playbook is Playwright code: record, generate Playwright, and `play()` runs that code. `play()` lives in the SDKs (`packages/sdk/src/play.ts`, `packages/python/src/oya_browser/_play.py`); given the caller's Playwright page, it fetches the code from `GET /playbooks/:name` and runs it on that page over the CDP front door. `play()` without a page, `examples/` and `qa/` must keep working unchanged: they still go to the server's replay until the Playwright path heals and signs in as it does. Do not add another replay engine, on the server or in the browser.
+- One step table (`server/src/modules/playbooks/playwright.ts`) renders every language; a new step type is added there once, with a line per dialect and a golden test in both.
+- REST, MCP, routines and the desktop app are to become clients of the SDK; they are not yet. New behaviour goes into the SDK first and those surfaces call it.
+- Migration debt, not an exception: the server's step replay (`replay.ts`, `POST .../play`) stays only for SDKs released before this decision and for `submit({ playbook })`, until those run the Playwright code through the SDK too. Healing and checkpoints wrap the Playwright run; they do not replace it.
+
 ## Production
 
 The production checklist the reviewers enforce is in `docs/PRODUCTION.md`. It applies.

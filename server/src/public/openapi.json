@@ -930,6 +930,113 @@
         }
       }
     },
+    "/api/browsers/{browserId}/playbooks/{name}/recover": {
+      "post": {
+        "tags": [
+          "Playbooks"
+        ],
+        "operationId": "recoverPlaybookStep",
+        "summary": "Recover a replay the SDK ran as Playwright on its own page when a step broke",
+        "description": "Called by the SDK's play() with a page. Tries the stored login first and answers retry: true when it signed in, so the SDK runs the step again. Otherwise the agent finishes the task on the page whose URL hashes to expectedUrlHash and its fix replaces the broken steps; with autoHeal false it answers retry: false. Read the status and error fields for failures after the response starts.",
+        "parameters": [
+          {
+            "name": "browserId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "step",
+                  "error",
+                  "expectedUrlHash"
+                ],
+                "properties": {
+                  "step": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "The one-based step that broke."
+                  },
+                  "error": {
+                    "type": "string",
+                    "description": "What Playwright said, first line only. Shown to the agent as a diagnostic."
+                  },
+                  "variables": {
+                    "type": "object"
+                  },
+                  "expectedUrlHash": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$",
+                    "description": "SHA-256 of the page's exact UTF-8 URL. Rejects duplicate matches."
+                  },
+                  "autoHeal": {
+                    "type": "boolean",
+                    "default": true
+                  },
+                  "retried": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "True when the step was already retried after a sign-in, so no second sign-in is tried."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Healed result, a retry answer, or error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "steps": {
+                      "type": "integer"
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "fellBack": {
+                      "type": "boolean"
+                    },
+                    "pacing": {
+                      "type": "string"
+                    },
+                    "timings": {
+                      "type": "object",
+                      "description": "Monotonic milliseconds for tabCheckMs, totalMs and each step. Command time is included in action time."
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/browsers/{browserId}/playbooks": {
       "post": {
         "tags": [
@@ -3499,6 +3606,20 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "javascript",
+                "python"
+              ],
+              "default": "javascript"
+            },
+            "description": "Which Playwright the playwright and code fields are written for."
           }
         ],
         "responses": {

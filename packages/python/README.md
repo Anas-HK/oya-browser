@@ -66,7 +66,7 @@ Stagehand v3's `cdpUrl`. Stagehand v4 runs inside its own browser extension, whi
 | `url()`, `tabs()`, `open_tab(url=None)`, `switch_tab(id)`, `close_tab(id)` | Tabs |
 | `handle_dialog(accept, prompt_text=None)` | Answer a `confirm()` or `prompt()` holding the page |
 | `ask(prompt, data=, secrets=)`, `extract(prompt, schema)` | A task in plain language; `secrets` are typed but never shown to the model |
-| `to_playbook(name)`, `play(name, data, auto_heal=True)` | Save the last task; replay it with no model, repairing a step a page changed |
+| `to_playbook(name)`, `play(name, data, auto_heal=True, page=None)` | Save the last task; replay it with no model, repairing a step a page changed; with `page`, as Playwright code run on your page |
 | `submit(prompt)` or `submit(playbook=...)` | A background run with `on_success`, `on_failure`, `on_human_attention`, `on_healed` callbacks |
 | `live_view_url()`, `live_stream_url()`, `share_url(control=False)`, `revoke_share(id)` | Watch it, embed its frames, or hand a person a scoped, expiring link |
 | `solve_captcha()`, `complete_mfa()`, `screenshot()`, `status()`, `stop()` | |
@@ -86,6 +86,30 @@ print(result["timings"])
 Use the same options with `await browser.play(...)`. A controller without a tab ID may supply `expected_url_hash`, the lowercase SHA-256 hex digest of the exact UTF-8 URL.
 
 An explicit mode or guard uses the versioned replay endpoint and requires a compatible server. Older servers fail without replaying. New browser images can resolve strong selectors with one-use references. Older engines use ordinary matching. A successful response includes the effective pacing and server timings in milliseconds. Each step separates action, readiness and checkpoint time. Command time is part of action time. The server total includes the starting tab check and excludes client transport and subsequent model calls.
+
+### Replay on your Playwright page
+
+A saved playbook is also Playwright code: `oya.playbooks.get(name, language="python")["playwright"]`. Pass the
+Playwright page you are driving and `play()` fetches that code and runs it in your process, on that page:
+
+```python
+page = ...  # your Playwright async page, connected with browser.cdp_url (pip install "oya-browser[playwright]")
+result = await browser.play("review", {"member": "M1"}, page=page)
+```
+
+On a page, secrets are not stored: pass them in `data`. `expected_url_hash` (the lowercase SHA-256 hex of the
+page's exact URL) stops the replay before its first step on any other page; `expected_tab_id` is refused, because
+a Playwright page has no tab id. A step that no longer fits is finished by the agent on that page, and its fix replaces the broken
+steps (`healed`); with `auto_heal=False` it raises `OyaError` (422) naming the step, with Playwright's error as its cause. A workflow published from the desktop recorder, and a placeholder with
+a filter other than `url`, such as `{{name|first}}`, have JavaScript code only. A healed draft
+(`"<name>:draft"`) is tried with `play()` without a page.
+
+Without `page`, and on the synchronous `Browser`, `play()` is unchanged: the server replays the recorded steps on
+the browser's active tab, heals a broken step, and accepts `pacing`, `expected_tab_id` and `expected_url_hash`.
+
+The code `play()` runs comes from the server your client points at (`base_url`, `OYA_BASE_URL` or `~/.oya/config.json`)
+and runs with your process's rights, so point the client only at a server you trust. Anyone holding an API key that
+can save playbooks can change what a later `play()` runs: guard those keys as you would deploy credentials.
 
 ### Background runs
 
@@ -109,7 +133,7 @@ Files ride in `data`: `browser.ask("Attach my resume", data={"resume": file("cv.
 | `oya.browser` | `start(persona=, provider=, name=, captcha=)`, `get(id)`, `list()`, `stop(ids)`, `stop_all()` |
 | `oya.desktop` | `connect(persona=None)`: the person's own desktop browser with their logins, paired if needed |
 | `Oya.signup(email)` | An agent's own key, saved to `~/.oya/config.json` |
-| `oya.playbooks` | `list()`, `get(name)`, `promote(name)`, `export(name)`, `import_(doc, name=, overwrite=)`, `remove(name)` |
+| `oya.playbooks` | `list()`, `get(name, language=)`, `promote(name)`, `export(name)`, `import_(doc, name=, overwrite=)`, `remove(name)` |
 | `oya.llm` | `answer(question, values)`: the text for a free-text field in an exported playbook |
 | `oya.personas` (`oya.profiles`) | `list`, `get`, `create`, `update`, `clone`, `preview`, `options`, `pin_proxy`, `remove`, `set_mfa`, `clear_mfa`, `set_credentials`, `credentials`, `clear_credentials`, `cookies`, `import_cookies`, `copy_cookies`, `clear_cookies` |
 | `oya.persona_groups` (`oya.profile_groups`) | `list`, `create`, `update`, `remove` |

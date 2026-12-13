@@ -13,6 +13,7 @@ import type {
   Element,
   MfaResult,
   Playbook,
+  PlaybookDefinition,
   PlayResult,
   RunData,
   RunInfo,
@@ -38,6 +39,8 @@ import type {
   TypeResult,
 } from './browser-shapes.js';
 import { OyaError } from './errors.js';
+import { llmApi } from './api/playbooks.js';
+import { onPage, recovered, refuseTabId, urlHash, type BrokenStep, type PlayPage, type Recovery } from './play.js';
 import { Run } from './run.js';
 import {
   AGENT_TIMEOUT_MS,
@@ -268,16 +271,41 @@ export class Browser {
    * recorded values where there are any. If a step no longer fits the page and
    * `autoHeal` is on (the default), the agent finishes the task and its fix
    * replaces the broken steps in the playbook (`healed`); off, the step's error is thrown.
+   * With `options.page`, the playbook's Playwright code is fetched and run here, on that page.
    */
   async play(name: string, data: RunData = {}, options: PlayOptions = {}): Promise<PlayResult> {
+    if (options.page) return this.playOn(options.page, name, data, options);
     const path = `/api/browsers/${segment(this.id)}/playbooks/${segment(name, 'name')}/play`;
     const { autoHeal = true, pacing, expectedTabId, expectedUrlHash } = options;
-    const guarded = [pacing, expectedTabId, expectedUrlHash].some((v) => v !== undefined);
-    const url = guarded ? path + '/v2' : path;
+    const url = [pacing, expectedTabId, expectedUrlHash].some((v) => v !== undefined) ? path + '/v2' : path;
     const body = { variables: data, autoHeal, pacing, expectedTabId, expectedUrlHash };
     return agentAnswer<PlayResult>(
       await this.http.request<AgentAnswer<PlayResult>>('POST', url, body, AGENT_TIMEOUT_MS),
     );
+  }
+
+  /**
+   * The playbook's Playwright code, run in this process on the caller's page; the server replays
+   * nothing. A broken step is reported to the server, which signs in or lets the agent finish.
+   */
+  private async playOn(page: PlayPage, name: string, data: RunData, options: PlayOptions): Promise<PlayResult> {
+    refuseTabId(options.expectedTabId);
+    const playbook = await this.http.request<PlaybookDefinition>('GET', `/api/playbooks/${segment(name, 'name')}`);
+    const context = { oya: { llm: llmApi(() => this.http) }, expectedUrlHash: options.expectedUrlHash };
+    const attempt = (from: number) => onPage(page, playbook, data, { ...context, from });
+    const flags = { variables: data, autoHeal: options.autoHeal !== false };
+    const result = await recovered(attempt, (broke, retried) => this.recover(page, name, broke, { ...flags, retried }));
+    return options.pacing ? { ...result, pacing: options.pacing } : result;
+  }
+
+  /** Tells the server a step broke on this page. A server too old to have the route leaves the error standing. */
+  private async recover(page: PlayPage, name: string, broke: BrokenStep, flags: object): Promise<Recovery> {
+    const path = `/api/browsers/${segment(this.id)}/playbooks/${segment(name, 'name')}/recover`;
+    const body = { step: broke.step, error: broke.detail, ...flags, expectedUrlHash: await urlHash(page) };
+    const answer = await this.http
+      .request<AgentAnswer<Recovery>>('POST', path, body, AGENT_TIMEOUT_MS)
+      .catch((error: unknown) => (isNotFound(error) ? { retry: false } : Promise.reject(error)));
+    return agentAnswer<Recovery>(answer as AgentAnswer<Recovery>);
   }
 
   /**
@@ -438,3 +466,6 @@ function consoleLink(baseUrl: string, id: string): string {
 function shareLink(baseUrl: string, id: string, token: string): string {
   return `${baseUrl}/live/${segment(id)}#t=${encodeURIComponent(token)}`;
 }
+
+/** Whether a call failed because the server has no such route or record. */
+const isNotFound = (error: unknown) => error instanceof OyaError && error.status === Status.NOT_FOUND;

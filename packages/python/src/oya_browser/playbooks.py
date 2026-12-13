@@ -21,9 +21,11 @@ class Playbooks(Namespace):
         """Every saved playbook, with any draft waiting on it."""
         return self._do(Call("GET", "/api/playbooks"), "playbooks")
 
-    def get(self, name: str) -> Any:
-        """One playbook, with its steps, variables and Playwright code."""
-        return self._do(Call("GET", _playbook(name)))
+    def get(self, name: str, language: str | None = None) -> Any:
+        """One playbook in full; ["playwright"] is the code play() runs, as JavaScript unless language="python"."""
+        return self._do(
+            Call("GET", _playbook(name) + (f"?language={segment(language, 'language')}" if language else ""))
+        )
 
     def remove(self, name: str) -> Any:
         """Deletes a playbook and its draft, or only the draft with "<name>:draft"."""

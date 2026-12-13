@@ -3,6 +3,7 @@
  * exported types: tab listings, dialog answers, share links and the like.
  * Named here so each field can say what it is.
  */
+import type { PlayPage } from './play.js';
 import type { RunData } from './types/index.js';
 
 /** What a browser command answers. */
@@ -59,11 +60,13 @@ export interface AskValues {
   secrets?: RunData;
 }
 
-/** How `play()` handles a step that no longer fits. */
+/** How `play()` runs a playbook. */
 export interface PlayOptions {
-  /** Classic replay keeps human pacing unless bounded readiness alone is requested. */
+  /** Your Playwright page: the playbook's Playwright code runs on it, in this process. Without one the server replays the steps. */
+  page?: PlayPage;
+  /** Classic replay keeps human pacing unless bounded readiness alone is requested. On a `page` it is only echoed back. */
   pacing?: 'human' | 'performance';
-  /** Require this exact tab to be active on submission. */
+  /** Require this exact tab to be active on submission. Refused with `page`, which has no tab id. */
   expectedTabId?: string | number;
   /** Require one active match for the SHA-256 of the exact URL, encoded in lowercase hex. */
   expectedUrlHash?: string;

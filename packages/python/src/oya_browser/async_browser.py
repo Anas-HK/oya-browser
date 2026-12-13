@@ -3,10 +3,12 @@
 from typing import Any
 
 from . import _ops as ops
+from . import _play as play
 from ._browser_base import BrowserBase, browser_use
 from ._constants import RUN_POLL_S, SHARE_EXPIRES_S, WAIT_FOR_DEFAULT_S
 from ._http import AsyncHttp, segment
 from ._run_watch import Callback, Callbacks
+from .playbooks import Llm
 from .run import AsyncRun
 
 
@@ -126,17 +128,37 @@ class AsyncBrowser(BrowserBase):
         data: dict[str, Any] | None = None,
         auto_heal: bool = True,
         *,
+        page: Any = None,
         pacing: str | None = None,
         expected_tab_id: str | int | None = None,
         expected_url_hash: str | None = None,
     ) -> dict[str, Any]:
-        """Replay classic steps with optional performance pacing and a starting tab guard.
+        """Replays a playbook with no model. With `page`, its Playwright code is fetched and run here, on that page.
 
-        An explicit pace or guard requires the versioned endpoint. URL hashes are
-        lowercase SHA-256 hex of the exact URL encoded in UTF-8.
+        `page` is the Playwright page you are driving. On it, `expected_url_hash` (lowercase SHA-256 hex of the
+        page's exact URL) stops the replay before its first step on any other page, and secrets come from `data`.
+        When a step breaks, a stored login is tried and the step retried; failing that the agent finishes on that
+        page, or with auto_heal=False OyaError (422) names the step. Without `page` the server replays the
+        recorded steps as it always has, on the browser's active tab, with healing and the versioned guards.
         """
-        call = ops.play(self.id, name, data, auto_heal, pacing, expected_tab_id, expected_url_hash)
-        return ops.agent_answer(await self._call(call))
+        if page is None:
+            call = ops.play(self.id, name, data, auto_heal, pacing, expected_tab_id, expected_url_hash)
+            return ops.agent_answer(await self._call(call))
+        play.refuse_tab_id(expected_tab_id)
+        playbook = await self._call(play.code(name))
+        oya = play.Client(Llm(self._http))
+
+        async def attempt(start: int) -> dict[str, Any]:
+            play.guard(page, expected_url_hash, start)
+            answer: dict[str, Any] = await play.on_page(page, playbook, data, oya, start)
+            return answer
+
+        async def ask(broke: play.BrokenStep, retried: bool) -> dict[str, Any]:
+            flags = {"autoHeal": auto_heal, "retried": retried}
+            return ops.agent_answer(await self._call(play.recover((self.id, name), broke, data, page, flags)))
+
+        result = await play.recovered(attempt, ask)
+        return {**result, **({"pacing": pacing} if pacing else {})}
 
     async def submit(
         self,

@@ -20,6 +20,30 @@ export interface Playbook {
   code: string;
 }
 
+/** A playbook in full, as `oya.playbooks.get()` reads it: its steps and the Playwright code `play()` runs. */
+export interface PlaybookDefinition {
+  /** The name it is played by. */
+  name: string;
+  /** The recorded steps, as data. */
+  steps: unknown[];
+  /** What each variable was recorded with; a secret has none. */
+  defaults?: Record<string, string>;
+  /** The variables whose values are never stored. */
+  secrets?: string[];
+  /** 2 for a workflow from the desktop recorder; absent for a recording. */
+  schemaVersion?: number;
+  /** The Playwright module: `export default async function run(page, vars, oya)`. */
+  playwright: string;
+  /** The same string as `playwright`, under its earlier name. */
+  code: string;
+}
+
+/** Which Playwright the code of `oya.playbooks.get()` is written for. */
+export interface PlaybookGetOptions {
+  /** `javascript` (the default) or `python`. */
+  language?: 'javascript' | 'python';
+}
+
 /** A free-text field a replay asks the model to fill: a comment, a reason, a question's answer. */
 export interface PlaybookAnswer {
   /** The variable that overrides it with fixed text. */

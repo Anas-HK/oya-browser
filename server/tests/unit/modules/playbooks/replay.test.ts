@@ -6,10 +6,11 @@
  */
 import { describe, it, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { ownDataDir } from '../../support/data-dir.ts';
 
 ownDataDir();
-const { play } = await import('../../../../src/modules/playbooks/replay.ts');
+const { play, healFrom } = await import('../../../../src/modules/playbooks/replay.ts');
 const keyConfig = await import('../../../../src/modules/config/service.ts');
 const { FIND_ATTEMPTS, FIND_RETRY_MS, NAVIGATE_TIMEOUT_MS, REPLAY_PAUSE_MS, REPLAY_SETTLE_MS } =
   await import('../../../../src/modules/playbooks/constants.ts');
@@ -530,6 +531,37 @@ describe('play', () => {
       const err = await outcome([link('https://a.test/lang/{{lang}}', { text: '{{lang}}' })], { lang: 'Deutsch' });
       assert.match(err?.message ?? '', /no element matching/);
       assert.deepEqual(navigations(), []);
+    });
+  });
+
+  describe('a step that broke in the caller’s own Playwright run', () => {
+    const URL_NOW = 'https://shop.test/login';
+    const HASH = createHash('sha256').update(URL_NOW).digest('hex');
+    const flow = () =>
+      pb([
+        { action: 'navigate', url: 'https://shop.test/{{dept}}' },
+        { action: 'click', el: { text: 'Go' } },
+      ]);
+    const onTab = (action) =>
+      action === 'list_tabs' ? { ok: true, data: { tabs: [{ active: true, id: 7, url: URL_NOW }] } } : page(action);
+
+    beforeEach(() => mock.timers.enable({ apis: ['setTimeout'] }));
+
+    it('signs in with the stored login, goes back to where the flow was, and asks the caller to retry', async () => {
+      answer = onTab;
+      const options = { expectedUrlHash: HASH, checkpoint: mock.fn(async () => true), autoHeal: false };
+      const result = await settled(healFrom(KEY, BROWSER, flow(), 1, 'Timeout', { dept: 'admin' }, options));
+      assert.equal(result.retry, true);
+      assert.deepEqual(commands().at(-1).params, { url: 'https://shop.test/admin' });
+    });
+
+    it('does not sign in twice: after a retry the error is left to the caller when healing is off', async () => {
+      answer = onTab;
+      const checkpoint = mock.fn(async () => true);
+      const options = { expectedUrlHash: HASH, checkpoint, autoHeal: false, retried: true };
+      const result = await settled(healFrom(KEY, BROWSER, flow(), 1, 'Timeout', {}, options));
+      assert.equal(result.retry, false);
+      assert.equal(checkpoint.mock.callCount(), 0);
     });
   });
 

@@ -249,6 +249,18 @@ A controller without a tab ID may supply `expectedUrlHash`, the lowercase SHA-25
 
 An explicit mode or guard uses the versioned replay endpoint and requires a compatible server. Older servers fail without replaying. New browser images can resolve strong selectors with one-use references. Older engines use ordinary matching. A successful response includes the effective pacing and server timings in milliseconds. Each step separates action, readiness and checkpoint time. Command time is part of action time. The server total includes the starting tab check and excludes client transport and subsequent model calls.
 
+### Replay on your Playwright page
+
+A saved playbook is also Playwright code: `(await oya.playbooks.get(name)).playwright` (or `{ language: 'python' }`). Pass the Playwright page you are driving and `play()` fetches that code and runs it in your process, on that page:
+
+```ts
+const result = await browser.play('review', { member: 'M1' }, { page });
+```
+
+On a page, secrets are not stored: pass them in `data`. `expectedUrlHash`, the lowercase SHA-256 hex of the page's exact URL, stops the replay before its first step on any other page; `expectedTabId` is refused, because a Playwright page has no tab id. A step that no longer fits is finished by the agent on that page, and its fix replaces the broken steps (`healed`); with `autoHeal: false` it throws `OyaError` (422) naming the step, with Playwright's error as its `cause`. The code comes from the `baseUrl` you configure and runs with your process's rights, so point the client only at a server you trust. Anyone holding an API key that can save playbooks can change what a later `play()` runs: guard those keys as you would deploy credentials.
+
+A healed draft (`'<name>:draft'`) is tried with `play()` without a page. Without `page`, `play()` is unchanged: the server replays the recorded steps on the browser's active tab, heals a broken step, and accepts `pacing`, `expectedTabId` and `expectedUrlHash`.
+
 ### Move a playbook to another environment
 
 ```js

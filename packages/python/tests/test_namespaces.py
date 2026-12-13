@@ -253,3 +253,12 @@ def test_a_server_error_raises_with_its_message_and_status():
     with pytest.raises(OyaError, match="Group name taken") as e:
         client.persona_groups.create("g")
     assert e.value.status == 409
+
+
+def test_a_playbook_is_read_with_its_playwright_code_in_the_language_asked_for(fake):
+    seen = []
+    f = fake({("GET", "/api/playbooks/menu"): lambda request: seen.append(request.url.query) or {"playwright": "x"}})
+    client = Oya(api_key="k", base_url=BASE, client=httpx.Client(base_url=BASE, transport=httpx.MockTransport(f)))
+    assert client.playbooks.get("menu", language="python")["playwright"] == "x"
+    client.playbooks.get("menu")
+    assert seen == [b"language=python", b""]

@@ -84,3 +84,14 @@ export const RUN_HISTORY_TRIES = 3;
 export const RUN_ERROR_MAX = 500;
 /** The shortest run value blanked from a stored error; shorter ones would wreck the message and hide nothing. */
 export const REDACT_MIN_LENGTH = 3;
+
+/** Base 16, for writing a character's code as a `\uXXXX` escape in generated Python. */
+export const HEX_RADIX = 16;
+/** A `\uXXXX` escape is always four hex digits. */
+export const UNICODE_ESCAPE_DIGITS = 4;
+/** A character outside the first Unicode plane is written `\UXXXXXXXX` in Python: eight hex digits. */
+export const LONG_ESCAPE_DIGITS = 8;
+/** The last code point a four-digit `\uXXXX` escape can name. */
+export const LAST_SHORT_CODE_POINT = 0xffff;
+/** The most of a caller's error text the healing agent is shown: enough for Playwright's first line, no more. */
+export const RECOVER_ERROR_MAX = 500;

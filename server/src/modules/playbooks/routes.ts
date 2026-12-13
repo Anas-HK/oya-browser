@@ -8,6 +8,7 @@ import { authMiddleware } from '../auth/service.ts';
 import { fingerprint } from '../../platform/audit.ts';
 import { enforce } from '../../platform/limits.ts';
 import { Status } from '../../platform/http-status.ts';
+import { RECOVER_ERROR_MAX } from './constants.ts';
 import * as playbooks from './service.ts';
 import { track } from '../telemetry/index.ts';
 import * as runs from './runs.ts';
@@ -60,6 +61,54 @@ function checkReplayBody(req, res, next) {
   if (body.variables === null) return res.status(Status.BAD_REQUEST).json({ error: 'Invalid replay variables.' });
   next();
 }
+
+/** What a recover request may carry; anything else is a typo that must not be ignored. */
+const recoverFields = new Set(['step', 'error', 'variables', 'expectedUrlHash', 'autoHeal', 'retried']);
+
+/** Whether a flag the caller may leave out is a boolean when it is there. */
+const flagOk = (flag) => flag === undefined || typeof flag === 'boolean';
+
+/** Why a recover body is refused, or null: the step must be one of the playbook's and the page must be named. */
+function recoverRefusal(body, total: number): string | null {
+  if (!body || typeof body !== 'object' || Object.keys(body).some((key) => !recoverFields.has(key)))
+    return 'Invalid recover options.';
+  if (!Number.isInteger(body.step) || body.step < 1 || body.step > total)
+    return `step must be a whole number from 1 to ${total}.`;
+  if (typeof body.error !== 'string' || !flagOk(body.autoHeal) || !flagOk(body.retried))
+    return 'error must be the text of what failed; autoHeal and retried must be true or false.';
+  if (typeof body.expectedUrlHash !== 'string') return 'expectedUrlHash is required: it names the page to finish on.';
+  return null;
+}
+
+/** The playbook a recover request names, when its variables and its body are valid. */
+function recoverable(key, name: string, body) {
+  const checked = playable(key, name, body?.variables ?? {});
+  const refusal = checked.error ? null : recoverRefusal(body, checked.pb.steps.length);
+  return refusal ? { status: Status.BAD_REQUEST, error: refusal } : checked;
+}
+
+/**
+ * POST /recover: the SDK ran the playbook's Playwright code on its own page and a step broke.
+ * A stored login is tried first (`retry: true` tells the SDK to run the step again); otherwise
+ * the agent finishes the task on that page and its fix replaces the broken steps, as a healed
+ * server replay does. The page is named by the hash of its URL and claimed before any action.
+ */
+router.post(
+  '/browsers/:browserId/playbooks/:name/recover',
+  authMiddleware,
+  enforce('chat'),
+  requireBrowser,
+  async (req, res) => {
+    const key = getKey(req);
+    const { pb, status, error } = recoverable(key, req.params.name, req.body);
+    if (error) return res.status(status).json({ error });
+    const { step, variables = {}, expectedUrlHash, autoHeal, retried } = req.body;
+    const broke = { step, error: req.body.error.slice(0, RECOVER_ERROR_MAX) };
+    const { browserId } = req.params;
+    const options = { expectedUrlHash, autoHeal, retried, checkpoint: quietCheckpointFor(key, browserId) };
+    await sendPlay(req, res, () => playbooks.recover(key, browserId, pb, broke, variables, options));
+  },
+);
 
 /** Both routes use identical ownership, variable validation, checkpoints and long response handling. */
 function replayRequest(versioned: boolean) {
@@ -118,9 +167,13 @@ router.delete('/playbooks/:name', authMiddleware, async (req, res) => {
   res.json({ ok: true });
 });
 
-/** GET /playbooks/:name, the playbook's whole definition for editing; secret defaults are left out. */
+/**
+ * GET /playbooks/:name, the playbook's whole definition and its Playwright code; secret
+ * defaults are left out. `?language=python` asks for the code as Playwright for Python.
+ */
 router.get('/playbooks/:name', authMiddleware, (req, res) => {
-  res.json(definitionOf(getKey(req), req.params.name));
+  const { language } = req.query;
+  res.json(definitionOf(getKey(req), req.params.name, typeof language === 'string' ? language : undefined));
 });
 
 /** PUT /playbooks/:name, replace the playbook's definition with an edited one, checked as an import is. */
