@@ -1,0 +1,112 @@
+--- a/v8/src/inspector/value-mirror.cc
++++ b/v8/src/inspector/value-mirror.cc
+@@ -10,6 +10,8 @@
+ 
+ #include "include/v8-container.h"
+ #include "include/v8-date.h"
++#include "include/v8-debug.h"
++#include "include/v8-exception.h"
+ #include "include/v8-function.h"
+ #include "include/v8-microtask-queue.h"
+ #include "include/v8-primitive-object.h"
+@@ -272,6 +274,10 @@ v8::MaybeLocal<v8::Value> getErrorProperty(v8::Local<v8::Context> context,
+                                            v8::Local<v8::String> name) {
+   v8::Isolate* isolate = v8::Isolate::GetCurrent();
+   v8::TryCatch tryCatch(isolate);
++  // Oya: formatting an error never runs page JS. A getter anywhere on the
++  // prototype chain, or a proxy trap, throws here instead and reads as absent.
++  v8::Isolate::DisallowJavascriptExecutionScope noScript(
++      isolate, v8::Isolate::DisallowJavascriptExecutionScope::THROW_ON_FAILURE);
+   v8::MicrotasksScope microtasksScope(context,
+                                       v8::MicrotasksScope::kDoNotRunMicrotasks);
+   v8::Local<v8::Value> descriptor;
+@@ -302,12 +308,42 @@ v8::MaybeLocal<v8::Value> getErrorProperty(v8::Local<v8::Context> context,
+   return object->Get(context, name);
+ }
+ 
++// Oya: the stack text built from the frames captured when the error was made,
++// never from its "stack" property. Reading that property runs the page's
++// Error.prepareStackTrace and caches the result, both of which a page can see.
++std::optional<String16> stackFromCapturedFrames(v8::Isolate* isolate,
++                                                v8::Local<v8::Object> object) {
++  v8::Local<v8::StackTrace> trace = v8::Exception::GetStackTrace(object);
++  if (trace.IsEmpty() || trace->GetFrameCount() == 0) return std::nullopt;
++  String16Builder stack;
++  for (int i = 0; i < trace->GetFrameCount(); ++i) {
++    v8::Local<v8::StackFrame> frame = trace->GetFrame(isolate, static_cast<uint32_t>(i));
++    if (frame.IsEmpty()) continue;
++    v8::Local<v8::String> script = frame->GetScriptNameOrSourceURL();
++    String16 location =
++        (script.IsEmpty() || script->Length() == 0
++             ? String16("<anonymous>")
++             : toProtocolString(isolate, script)) +
++        ":" + String16::fromInteger(frame->GetLineNumber()) + ":" +
++        String16::fromInteger(frame->GetColumn());
++    v8::Local<v8::String> function = frame->GetFunctionName();
++    stack.append("\n    at ");
++    if (function.IsEmpty() || function->Length() == 0) {
++      stack.append(location);
++    } else {
++      stack.append(toProtocolString(isolate, function) + " (" + location +
++                   ")");
++    }
++  }
++  return stack.toString();
++}
++
+ // Build a description from an exception using the following pattern:
+ //   * The first line is "<name || constructor name>: <message property>". We
+ //     use the constructor name if the "name" property is "Error". Most custom
+ //     Error subclasses don't overwrite the "name" property.
+-//   * The rest is the content of the "stack" property but only with the actual
+-//     stack trace part.
++//   * The rest is the stack trace captured when the error was created (Oya:
++//     never the "stack" property, which can run page JS).
+ String16 descriptionForError(v8::Local<v8::Context> context,
+                              v8::Local<v8::Object> object) {
+   v8::Isolate* isolate = v8::Isolate::GetCurrent();
+@@ -327,20 +363,7 @@ String16 descriptionForError(v8::Local<v8::Context> context,
+     }
+   }
+ 
+-  std::optional<String16> stack;
+-  {
+-    v8::Local<v8::Value> stackValue;
+-    if (getErrorProperty(context, object, toV8String(isolate, "stack"))
+-            .ToLocal(&stackValue) &&
+-        stackValue->IsString()) {
+-      String16 stackString =
+-          toProtocolString(isolate, stackValue.As<v8::String>());
+-      size_t pos = stackString.find("\n    at ");
+-      if (pos != String16::kNotFound) {
+-        stack = stackString.substring(pos);
+-      }
+-    }
+-  }
++  std::optional<String16> stack = stackFromCapturedFrames(isolate, object);
+ 
+   std::optional<String16> message;
+   {
+@@ -1631,11 +1654,21 @@ bool ValueMirror::getProperties(v8::Local<v8::Context> context,
+             setterMirror = ValueMirror::create(context, descriptor.set);
+           }
+           isAccessorProperty = getterMirror || setterMirror;
+-          if (name != "__proto__" && !getterFunction.IsEmpty() &&
++          // Oya: the builtin "stack" getter runs Error.prepareStackTrace, so a
++          // preview leaves it as an unread accessor.
++          if (name != "__proto__" && name != "stack" &&
++              !getterFunction.IsEmpty() &&
+               isBuiltinGetter(getterFunction) &&
+               !doesAttributeHaveObservableSideEffectOnGet(context, object,
+                                                           v8Name)) {
+             v8::TryCatch tryCatchFunction(isolate);
++            // Oya: a builtin getter on an error's chain (e.g. Array.prototype.join)
++            // can still reach page getters; for errors it throws instead.
++            std::optional<v8::Isolate::DisallowJavascriptExecutionScope> noScript;
++            if (object->IsNativeError()) {
++              noScript.emplace(isolate, v8::Isolate::DisallowJavascriptExecutionScope::
++                                            THROW_ON_FAILURE);
++            }
+             v8::Local<v8::Value> value;
+             if (object->Get(context, v8Name).ToLocal(&value)) {
+               if (value->IsPromise() &&

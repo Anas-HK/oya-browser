@@ -1124,3 +1124,30 @@ assertion, invalid relying-party rejection, cancellation, explicit opt-in,
 ephemeral-session admission and ownership. These are virtual credentials, not
 verification of physical authenticators, signed macOS entitlements or Windows
 credential UI.
+
+## Inspector console errors (written against pinned sources, not built, not verified)
+
+`patches/native-inspector-console-errors.patch` applies in `src` (V8
+`fedd021b538607860f9c56e5c193ad8dcd4f2bb1`, `src/inspector/value-mirror.cc`).
+With the CDP front door's page passthrough, a client's `Runtime.enable` makes the
+inspector describe every logged or thrown Error. Upstream it reads the error's
+`stack`, which runs the page's `Error.prepareStackTrace` and any getter on the
+error or its prototype chain. A page can see that, so it detects automation. The patch:
+
+- reads `name` and `message` under `DisallowJavascriptExecutionScope`, so a
+  getter or proxy trap throws instead of running and the value reads as absent;
+- builds the description's stack from the frames captured when the error was
+  created (`v8::Exception::GetStackTrace`), never from `stack`. Errors created
+  before `Runtime.enable` show `Name: message` with no frames;
+- leaves `stack` unread in object previews, and runs the other builtin getters
+  in an error's preview under the same scope, since one such as
+  `Array.prototype.join` can reach a page getter.
+
+The passthrough itself is unchanged. The overlay copy of this hunk is appended to
+the release tarball's `v8.patch`, with the `value-mirror.cc` baseline digest
+(`9f6ca75b…565eb2`) added to the `v8` manifest entry. `git apply --check` and
+`scripts/apply-native-source.mjs` succeed against the four pinned V8 baselines.
+It has not been compiled. `tests/integration/cdp-console-errors.mjs` is the
+probe, and it passes only on a Linux engine built with the patch. Still open:
+hiding `Runtime.addBinding` globals and not pausing workers under
+`waitForDebuggerOnStart`. Desktop (stock Electron) is unaffected.
