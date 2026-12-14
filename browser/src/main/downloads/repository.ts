@@ -9,10 +9,17 @@ import { randomUUID } from 'node:crypto';
 import { basename, extname, join } from 'node:path';
 import { NAME_ATTEMPTS } from './constants.ts';
 
-/** A site's suggested name, kept to a plain file name: no folders, never empty. */
-function plainName(suggested: string): string {
-  const name = basename(suggested.replace(/[\\\\/]/g, '_')).trim();
-  return name && name !== '.' && name !== '..' ? name : 'download';
+/** Characters that reorder text or are invisible: stripped, or "AuthKey\u202e8p.exe" could pass for a .p8 file. */
+const HIDDEN_CHARACTERS = /[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g;
+
+/**
+ * A site's suggested name, kept to the plain file name it is saved under: no folders, no hidden characters, no
+ * trailing dots or spaces (Windows drops those, which would make "x.exe." an .exe), never empty. Whatever checks a
+ * name or shows it to the person uses this, so what they approve is the file that is written.
+ */
+export function plainName(suggested: string): string {
+  const name = basename(suggested.replace(HIDDEN_CHARACTERS, '').replace(/[\\\\/]/g, '_')).replace(/[. ]+$/, '');
+  return name.trim() || 'download';
 }
 
 /** The `n`th name tried for `name`: itself, then "stem (2).ext", "stem (3).ext"… */
