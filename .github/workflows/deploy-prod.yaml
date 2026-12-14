@@ -627,8 +627,6 @@ jobs:
         # Product analytics and ops messages. Optional: each is a no-op when unset.
         POSTHOG_KEY: ${{ secrets.POSTHOG_KEY }}
         POSTHOG_HOST: ${{ secrets.POSTHOG_HOST }}
-        # RB2B visitor identification on the public pages. Optional: off when unset.
-        RB2B_ID: ${{ secrets.RB2B_ID }}
         # Meta's ad pixel on the public pages, with sign-ups as conversions. Optional: off when unset.
         META_PIXEL_ID: ${{ secrets.META_PIXEL_ID }}
         SLACK_OPS_WEBHOOK_SIGNUPS: ${{ secrets.SLACK_OPS_WEBHOOK_SIGNUPS }}
@@ -692,7 +690,7 @@ jobs:
           --from-literal=SLACK_SIGNING_SECRET="${SLACK_SIGNING_SECRET}" \
           --from-literal=POSTHOG_KEY="${POSTHOG_KEY}" \
           --from-literal=POSTHOG_HOST="${POSTHOG_HOST}" \
-          --from-literal=RB2B_ID="${RB2B_ID}" \
+          --from-literal=RB2B_ID="" \
           --from-literal=META_PIXEL_ID="${META_PIXEL_ID}" \
           --from-literal=SLACK_OPS_WEBHOOK_SIGNUPS="${SLACK_OPS_WEBHOOK_SIGNUPS}" \
           --from-literal=SLACK_OPS_WEBHOOK_EVENTS="${SLACK_OPS_WEBHOOK_EVENTS}" \
