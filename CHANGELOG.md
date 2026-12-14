@@ -6,6 +6,18 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Unreleased
 
+### Added
+
+- `ask()` and `extract()` keep the tokens the run used: `last_usage` in Python (SDK 0.3.2), `lastUsage` in TypeScript. A count the model did not report stays unknown, never zero.
+- `OYA_AGENT_LOW_EFFORT=1` lets the agent's steps ask the model for low reasoning effort; the check before done keeps full effort. Off by default.
+
+### Changed
+
+- Cloud browsers start sooner: the sandbox's time limit is set while the browser starts, not before it. A sandbox whose limit could not be set is deleted.
+- New cloud browser images get 2 vCPU and 4 GiB.
+- After a click that seems to change nothing, the agent looks again every 250 ms instead of once after 1.5 s.
+- Agent CDP commands sent in a burst share one control check; a takeover or a stopped session still refuses the next command at once.
+
 ## [1.0.362](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.362) · 2026-12-14
 
 ### Changed
