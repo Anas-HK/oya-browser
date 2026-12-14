@@ -1,9 +1,10 @@
 /**
  * The person's downloads, as Chrome keeps them: a file a page the person may use
  * downloads goes straight to the Downloads folder (no save dialog), and the
- * Downloads page lists it with its progress, per profile. A page an agent drives
- * keeps Electron's Save As dialog, so a person confirms what it writes; the file is
- * listed once they pick where, under the name they chose. Agents' browser contexts have their own
+ * Downloads page lists it with its progress, per profile. A download from a page an
+ * agent drives is staged in the temp folder while the person is asked whether the
+ * agent may save it (an agent cannot use a Save As dialog, so one would only stall);
+ * it reaches Downloads and the list only once they allow it. Agents' browser contexts have their own
  * download policy (native-downloads/) and are never installed here.
  */
 import { randomUUID } from 'node:crypto';
@@ -13,7 +14,7 @@ import type { AppServices } from '../app/services.ts';
 import type { JsonFile } from '../app/json-file.ts';
 import type { DownloadEntry } from '../../shared/library.ts';
 import { DOWNLOADS_KEPT, PROGRESS_INTERVAL_MS } from './constants.ts';
-import { claimPath, fileExists } from './repository.ts';
+import { claimPath, fileExists, removeFiles, settleStaged, stagingPath } from './repository.ts';
 
 /** The services downloads use: the Downloads folder and shell, and which profile is shown. */
 type Deps = Pick<AppServices, 'electron' | 'persona'>;
@@ -34,10 +35,12 @@ export class Downloads {
   started: (contents: WebContents) => void = () => {};
   /**
    * Whether the person may use the page a download started from. Only then is it saved
-   * without asking: from a page an agent drives, Electron's Save As dialog stays, so a
-   * person still confirms every file an agent would write to their disk.
+   * without asking: from a page an agent drives, `mayAgentSave` asks first, so a person
+   * still confirms every file an agent would write to their disk.
    */
   mayAutoSave: (contents: WebContents) => boolean = () => false;
+  /** Whether the person lets the agent on `contents` save `item` in `partition`. Refuses until main wires the prompt. */
+  mayAgentSave: (contents: WebContents, item: DownloadItem, partition: string) => Promise<boolean> = async () => false;
   /**
    * Hears each download as it is listed, with the page it came from, so the window that page is in can show it.
    * Told before `started`, which may close that page: a tab opened only to download is gone right after.
@@ -70,7 +73,7 @@ export class Downloads {
     this.installed.add(session);
     session.on('will-download', (_event, item, contents) => {
       this.sources.set(item, contents);
-      if (!this.mayAutoSave(contents)) return this.awaitChoice(item, partition);
+      if (!this.mayAutoSave(contents)) return this.hold(item, contents, partition);
       this.start(item, partition);
       this.started(contents);
     });
@@ -125,19 +128,33 @@ export class Downloads {
   }
 
   /**
-   * A page an agent drives started a download: Electron's Save As asks the person where, and it is listed
-   * only once they pick, at the path and under the name they chose. A Save As they cancel lists nothing.
-   * Electron has no "path chosen" event, but an update or the end always follows the choice.
+   * A page an agent drives started a download: it saves to a staging file at once (setting a path is what keeps
+   * Electron's Save As away, and the bytes keep coming, so a one-time file is not lost while the person reads),
+   * then the person is asked. Refused, it is cancelled or its staged file removed; nothing is listed.
    */
-  private awaitChoice(item: DownloadItem, partition: string): void {
-    let entry: StoredDownload | undefined;
-    const chosen = () => (entry ??= item.getSavePath() ? this.listed(item, item.getSavePath(), partition) : undefined);
-    item.on('updated', () => {
-      const e = chosen();
-      if (e) this.update(e, item);
-    });
-    // chosen() keeps the entry it made, so asking twice lists the download once.
-    item.once('done', (_event, state) => chosen() && this.finish(chosen() as StoredDownload, item, state));
+  private hold(item: DownloadItem, contents: WebContents, partition: string): void {
+    const staged = stagingPath(this.deps.electron.app.getPath('temp'));
+    item.setSavePath(staged);
+    let ended: string | undefined;
+    item.once('done', (_event, state) => (ended = state));
+    const deny = () => refuse(item, staged, !!ended);
+    const answered = (allowed: boolean) => (allowed ? this.adopt(item, { staged, partition }, () => ended) : deny());
+    // No free name in Downloads, or the question failed: the download is refused rather than left staged.
+    void this.mayAgentSave(contents, item, partition).then(answered).catch(deny);
+  }
+
+  /**
+   * The person allowed a held download: list it under a free name in Downloads, where it moves once it ends.
+   * The agent's tab stays open: it is the agent's, and a download-only tab closing is for the person's tabs.
+   */
+  private adopt(item: DownloadItem, at: Staged, ended: () => string | undefined): void {
+    const path = claimPath(this.deps.electron.app.getPath('downloads'), item.getFilename());
+    const entry = this.listed(item, path, at.partition);
+    const end = (state: string) => this.finish(entry, item, settleStaged(at.staged, path, state));
+    const state = ended();
+    if (state) return end(state);
+    item.on('updated', () => this.update(entry, item));
+    item.once('done', (_event, done) => end(done));
   }
 
   /** Puts a download saving at `path` at the top of the list, titled `title` (the chosen file's name by default). */
@@ -173,6 +190,21 @@ export class Downloads {
     this.file.write(this.entries);
     this.changed();
   }
+}
+
+/** A held download the person refused: cancelled if still coming, and its staged file removed either way. */
+function refuse(item: DownloadItem, staged: string, ended: boolean): void {
+  if (ended) return removeFiles(staged);
+  item.once('done', () => removeFiles(staged));
+  item.cancel();
+}
+
+/** Where a held download is staged, and the profile it belongs to. */
+interface Staged {
+  /** The temp file it is saving to until it ends. */
+  staged: string;
+  /** The profile's partition it was downloaded in. */
+  partition: string;
 }
 
 /** A new download as the page shows it: its file name `title`, where it came from, now. */

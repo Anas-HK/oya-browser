@@ -17,10 +17,11 @@ export interface MediaDenial {
 }
 
 /** The line every Allow dialog ends on: what Allow means, and where to undo it. */
-const REMEMBERED = 'Allow is remembered for this site in this profile; forget it any time under History and bookmarks.';
+export const REMEMBERED =
+  'Allow is remembered for this site in this profile; forget it any time under History and bookmarks.';
 
 /** Block first, so Enter and Escape both refuse. */
-const BLOCK_OR_ALLOW: Pick<MessageBoxOptions, 'buttons' | 'defaultId' | 'cancelId'> = {
+export const BLOCK_OR_ALLOW: Pick<MessageBoxOptions, 'buttons' | 'defaultId' | 'cancelId'> = {
   buttons: ['Block', 'Allow'],
   defaultId: 0,
   cancelId: 0,

@@ -8,8 +8,11 @@
  */
 import type { JsonFile } from './json-file.ts';
 
-/** What a site can be allowed (the microphone, the camera, the screen, notifications), or refused notifications. */
-export type SiteKind = 'audio' | 'video' | 'screen' | 'notifications' | 'notifications-blocked';
+/**
+ * What a site can be allowed (the microphone, the camera, the screen, notifications, an agent saving its
+ * downloads), or refused notifications.
+ */
+export type SiteKind = 'audio' | 'video' | 'screen' | 'notifications' | 'notifications-blocked' | 'agent-downloads';
 
 /** Partition, then origin, then what it may use. */
 type Grants = Record<string, Record<string, SiteKind[]>>;
