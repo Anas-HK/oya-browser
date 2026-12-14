@@ -27,23 +27,62 @@
           "Auth"
         ],
         "summary": "A proof-of-work puzzle to sign up with",
-        "description": "a proof-of-work puzzle to sign up with.",
+        "description": "No API key required. By default each server replica issues up to 10 puzzles per minute per caller address, with continuous refill.",
         "responses": {
           "200": {
             "description": "OK",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "type": "object",
+                  "required": [
+                    "challenge",
+                    "difficulty",
+                    "expires_at"
+                  ],
+                  "properties": {
+                    "challenge": {
+                      "type": "string"
+                    },
+                    "difficulty": {
+                      "type": "integer"
+                    },
+                    "expires_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
                 }
               }
             }
           },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
+          "429": {
+            "description": "Too many challenge requests. Wait for Retry-After before requesting another puzzle.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
-        "operationId": "getAuthAgentChallenge"
+        "operationId": "getAuthAgentChallenge",
+        "security": []
       }
     },
     "/api/auth/agent/signup": {
@@ -52,13 +91,29 @@
           "Auth"
         ],
         "summary": "Trade a solved challenge and an owner's email for an API key",
-        "description": "trade a solved challenge and an owner's email for an API key.",
+        "description": "No API key required. Exchange a solved challenge and the owner’s email for a key.",
         "requestBody": {
-          "required": false,
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "type": "object",
+                "required": [
+                  "email",
+                  "challenge",
+                  "nonce"
+                ],
+                "properties": {
+                  "email": {
+                    "type": "string"
+                  },
+                  "challenge": {
+                    "type": "string"
+                  },
+                  "nonce": {
+                    "type": "string"
+                  }
+                }
               }
             }
           }
@@ -74,11 +129,15 @@
               }
             }
           },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
+          "400": {
+            "description": "Invalid email or proof of work."
+          },
+          "429": {
+            "description": "Signup is subject to a separate daily limit per caller address."
           }
         },
-        "operationId": "postAuthAgentSignup"
+        "operationId": "postAuthAgentSignup",
+        "security": []
       }
     },
     "/api/browsers": {
@@ -2611,7 +2670,7 @@
         "security": [],
         "responses": {
           "200": {
-            "description": "Server status",
+            "description": "Server status, connected browsers and uptime in seconds.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4347,7 +4406,7 @@
         "security": [],
         "responses": {
           "200": {
-            "description": "Server status",
+            "description": "Server status, connected browsers and uptime in seconds.",
             "content": {
               "application/json": {
                 "schema": {

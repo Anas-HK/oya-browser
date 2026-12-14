@@ -9,7 +9,7 @@ import { MS_PER_SECOND } from '../platform/constants.ts';
 import { DISCOVERY_CACHE_CONTROL, DISCOVERY_MAX_AGE_SECONDS } from './constants.ts';
 
 /** Paths that all serve the single curated llms.txt index. */
-const LLMS_PATHS = ['/llms.txt', '/llm.txt', '/docs.txt', '/.well-known/llms.txt'];
+export const LLMS_PATHS = ['/llms.txt', '/llm.txt', '/docs.txt', '/.well-known/llms.txt'];
 
 /** Static maxAge in milliseconds for /.well-known files. */
 const WELL_KNOWN_MAX_AGE_MS = DISCOVERY_MAX_AGE_SECONDS * MS_PER_SECOND;

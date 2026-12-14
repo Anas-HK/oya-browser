@@ -138,6 +138,8 @@ export const DEFAULT_PROVISION_BURST = 20;
 export const DEFAULT_CONNECT_PER_MIN = 120;
 /** Browser connections a key may open in one burst. */
 export const DEFAULT_CONNECT_BURST = 60;
+/** Puzzles issued to one address per minute, independently of the daily signup cap. */
+export const DEFAULT_AGENT_CHALLENGES_PER_MIN = 10;
 /** New agent keys one caller address may sign up for in a day. */
 export const DEFAULT_AGENT_SIGNUPS_PER_DAY = 3;
 /** Install pings one address may send in an hour: a server sends one a day. */

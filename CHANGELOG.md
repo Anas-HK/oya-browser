@@ -6,6 +6,13 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Unreleased
 
+### Security
+
+- Limited cross-origin access to API, MCP, OAuth and discovery routes. The server now applies the configured origin list without ingress overrides. Secured the routing cookie and removed framework identification headers.
+- Prevented sibling sites from using or clearing console session cookies during refresh and logout.
+- Limited signup puzzles to 10 per minute per address on each replica by default. Clients receive a retry delay when they reach the limit.
+- Removed the release number from public health responses. Added security headers to the three hosted demo portals and disabled RB2B visitor identification in the production deployment configuration.
+
 ## [1.0.364](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.364) · 2026-12-14
 
 ### Added

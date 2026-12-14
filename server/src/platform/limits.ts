@@ -19,6 +19,7 @@ import * as usage from './usage.ts';
 import { Status } from './http-status.ts';
 import {
   BEARER_PREFIX_LENGTH,
+  DEFAULT_AGENT_CHALLENGES_PER_MIN,
   DEFAULT_AGENT_SIGNUPS_PER_DAY,
   DEFAULT_INSTALL_PINGS_PER_HOUR,
   DEFAULT_LOGINS_PER_HOUR,
@@ -51,6 +52,9 @@ const num = (name, fallback) => {
   const v = Number(process.env[name]);
   return Number.isFinite(v) && v >= 0 ? v : fallback;
 };
+
+/** A fractional rate still needs room for one whole challenge. */
+const challengesPerMinute = num('OYA_LIMIT_AGENT_CHALLENGES_PER_MIN', DEFAULT_AGENT_CHALLENGES_PER_MIN);
 
 /** perMinute 0 disables the limit. burst defaults to one minute's worth. */
 export const LIMITS = {
@@ -102,6 +106,8 @@ export const LIMITS = {
     perMinute: num('OYA_LIMIT_CONSOLE_ACCESS_PER_MIN', DEFAULT_CONSOLE_ACCESS_PER_MIN),
     burst: num('OYA_LIMIT_CONSOLE_ACCESS_PER_MIN', DEFAULT_CONSOLE_ACCESS_PER_MIN),
   },
+  // Puzzle requests consume their own allowance before any proof of work is performed.
+  agentChallenge: { perMinute: challengesPerMinute, burst: Math.max(1, challengesPerMinute) },
   // Keyed by caller address, not key: new agent keys per address, a day's worth at most.
   agentSignup: {
     perMinute: num('OYA_LIMIT_AGENT_SIGNUPS_PER_DAY', DEFAULT_AGENT_SIGNUPS_PER_DAY) / MINUTES_PER_DAY,
@@ -120,8 +126,9 @@ const buckets = new Map(); // `${limit}:${key}` -> { tokens, updated }
 
 /** Tops a bucket up for the time since it was last touched, capped at its burst. */
 function refill(entry, cfg, now) {
-  const elapsed = (now - entry.updated) / MS_PER_MINUTE;
-  entry.tokens = Math.min(cfg.burst, entry.tokens + elapsed * cfg.perMinute);
+  // Multiply before dividing so a partial minute does not round a one-second retry up to two.
+  const earned = ((now - entry.updated) * cfg.perMinute) / MS_PER_MINUTE;
+  entry.tokens = Math.min(cfg.burst, entry.tokens + earned);
   entry.updated = now;
 }
 
@@ -153,7 +160,8 @@ function bucketFor(id, cfg) {
 function refuse(name, key, cfg, shortfall) {
   const retryAfter = Math.ceil((shortfall / cfg.perMinute) * SECONDS_PER_MINUTE);
   metrics.rateLimited.inc({ limit: name });
-  usage.record(key, 'rate_limited');
+  // An anonymous puzzle caller has no billing account. Keep only the aggregate metric after its bucket expires.
+  if (name !== 'agentChallenge') usage.record(key, 'rate_limited');
   return { allowed: false, limit: cfg.perMinute, remaining: 0, retryAfter: Math.max(1, retryAfter) };
 }
 

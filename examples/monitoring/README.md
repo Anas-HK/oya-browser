@@ -4,7 +4,7 @@ Everything here reads your project with your own API key. Nothing changes anythi
 
 | You want to know                              | Call                       | Script                                           |
 | :-------------------------------------------- | :------------------------- | :----------------------------------------------- |
-| Is Oya up, and which version                  | `GET /api/health` (no key) |                                                  |
+| Server status, browser count and uptime       | `GET /api/health` (no key) |                                                  |
 | Your browsers, their health, the routing pool | `GET /api/fleet`           |                                                  |
 | Sessions, their state and cost, recent events | `GET /api/control`         | [`01-status.ts`](01-status.ts)                   |
 | This hour's usage and the allowance left      | `GET /api/usage`           | [`01-status.ts`](01-status.ts)                   |
@@ -42,7 +42,7 @@ export OYA=https://oyabrowser.com/api   # or your self-hosted server's /api
 
 ```bash
 curl -s $OYA/health | jq
-# { "status": "ok", "version": "1.0.205", "browsers": 2, "uptime": 81234.5 }
+# { "status": "ok", "browsers": 2, "uptime": 81234.5 }
 ```
 
 **Your fleet:** browsers by health, client and persona, open sessions, and the routing pool.

@@ -65,6 +65,8 @@ Checked by the `reliability` and `security` reviewers; argue with the rule here,
 
 ## Deploying
 
+Use the [domain security checklist](DOMAIN-SECURITY.md) for ingress, TLS, mail authentication and DNS changes.
+
 Data and auth in Supabase: make sure the repository can recreate the schema (migrations here, not in the dashboard), and run dev against a local database, never production data.
 
 ### WhatsApp reply policy rollout

@@ -42,6 +42,9 @@ patches:
             env:
             - name: OYA_PUBLIC_WS_URL
               value: wss://oyabrowser.com/ws
+            # Keep visitor identification off even if an older app-secrets still supplies an ID.
+            - name: RB2B_ID
+              value: ""
             # Where the admin page's Demos run (portal-mocks.yaml).
             - name: AVAILITY_MOCK_URL
               value: https://availity-mock.oyabrowser.com

@@ -1,3 +1,4 @@
+/** Configure the console build and the headers served by Next.js behind Express. */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { NextConfig } from "next";
@@ -59,6 +60,7 @@ const nextConfig: NextConfig = {
     NEXT_PUBLIC_REPLAY_EXAMPLE: readFileSync(join(__dirname, "src/components/dashboard/playground/replay.example.mjs"), "utf8"),
   },
   output: "standalone",
+  poweredByHeader: false,
   devIndicators: false,
   allowedDevOrigins: DEV_TUNNEL_ORIGINS,
   // This is a running App Router application. Express owns /api and the

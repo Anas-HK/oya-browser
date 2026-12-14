@@ -25,7 +25,7 @@ import { track } from '../telemetry/index.ts';
 import { generateKey } from './keys.ts';
 import { mfaRoutes } from './mfa-routes.ts';
 import { reviewerRoutes } from './reviewer.ts';
-import { issueSession, readRefreshCookie, clearSessionCookies } from './session-cookie.ts';
+import { issueSession, readRefreshCookie, clearSessionCookies, sameOrigin } from './session-cookie.ts';
 import { audit } from '../../platform/audit.ts';
 import { control } from '../control/service.ts';
 import { consume } from '../../platform/limits.ts';
@@ -177,7 +177,9 @@ router.post('/auth/refresh', async (req, res) => {
   const presented = req.body?.refresh_token || readRefreshCookie(req);
   if (!presented) return badRequest(res, 'refresh_token required');
   const session = async () => refreshed(req, res, await refreshSession(presented));
-  await guarded(res, Status.UNAUTHORIZED, session, () => clearSessionCookies(res));
+  await guarded(res, Status.UNAUTHORIZED, session, () => {
+    if (sameOrigin(req)) clearSessionCookies(res);
+  });
 });
 
 /**
@@ -218,8 +220,11 @@ async function revokeSession(req) {
  * cannot clear itself, and Supabase, so the tokens stop working everywhere.
  */
 router.post('/auth/logout', async (req, res) => {
+  const local = sameOrigin(req);
+  if (!local && !req.headers.authorization?.startsWith(BEARER) && !req.body?.refresh_token)
+    return res.status(Status.FORBIDDEN).json({ error: 'Sign out from the same origin or provide a token.' });
   await revokeSession(req);
-  clearSessionCookies(res);
+  if (local) clearSessionCookies(res);
   res.json({ ok: true });
 });
 

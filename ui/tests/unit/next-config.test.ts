@@ -5,6 +5,10 @@
 import { describe, expect, it } from 'vitest';
 import config from '../../next.config';
 
+it('omits framework identification on console responses', () => {
+  expect(config.poweredByHeader).toBe(false);
+});
+
 /** The redirects the config declares. */
 const redirects = () => config.redirects!();
 

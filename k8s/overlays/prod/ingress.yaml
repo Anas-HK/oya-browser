@@ -18,20 +18,12 @@ metadata:
     nginx.ingress.kubernetes.io/affinity: "cookie"
     nginx.ingress.kubernetes.io/session-cookie-name: "oya-browser-route"
     nginx.ingress.kubernetes.io/session-cookie-max-age: "10800"
+    nginx.ingress.kubernetes.io/session-cookie-secure: "true"
+    nginx.ingress.kubernetes.io/session-cookie-samesite: "Lax"
     # WebSocket support
     nginx.ingress.kubernetes.io/proxy-http-version: "1.1"
     nginx.ingress.kubernetes.io/upstream-hash-by: "$remote_addr"
-    # CORS, browsers and MCP clients connect from various origins. `*` is
-    # correct for a bearer-token API: a third-party page can send a request but
-    # has no way to obtain the Authorization header, so there is no ambient
-    # authority to abuse. allow-credentials is NOT set, deliberately, nothing
-    # here authenticates with cookies, and `*` plus credentials is invalid per
-    # the Fetch spec, which is how "just reflect the Origin" gets introduced
-    # later as a fix.
-    nginx.ingress.kubernetes.io/enable-cors: "true"
-    nginx.ingress.kubernetes.io/cors-allow-origin: "*"
-    nginx.ingress.kubernetes.io/cors-allow-methods: "GET,POST,PUT,DELETE,OPTIONS"
-    nginx.ingress.kubernetes.io/cors-allow-headers: "Content-Type,Authorization"
+    # Express owns CORS for client routes. An ingress policy would override its origin list.
 spec:
   ingressClassName: nginx
   tls:

@@ -119,6 +119,7 @@ Defaults are what the server uses when the variable is unset. For limits and quo
 | `OYA_LIMIT_CHAT_PER_MIN`, `OYA_LIMIT_CHAT_BURST` | `60`, `10` | Chat and `ask()` requests. |
 | `OYA_LIMIT_PROVISION_PER_MIN`, `OYA_LIMIT_PROVISION_BURST` | `20`, `20` | Browser starts. |
 | `OYA_LIMIT_CONNECT_PER_MIN`, `OYA_LIMIT_CONNECT_BURST` | `120`, `60` | CDP gateway connections. |
+| `OYA_LIMIT_AGENT_CHALLENGES_PER_MIN` | `10` | Signup puzzles per caller address per replica. One minute of burst capacity, at least one puzzle when enabled. A 429 includes Retry-After in seconds. |
 | `OYA_LIMIT_AGENT_SIGNUPS_PER_DAY` | `3` | Self-service agent keys per caller address per day. |
 | `OYA_QUOTA_MAX_BROWSERS` | `5000` | Browsers one key may hold at once. |
 | `OYA_QUOTA_SANDBOXES_HOUR` | `500` | Cloud browsers one key may start per hour. |

@@ -2,6 +2,8 @@
  * Oya Browser server, HTTP + WebSocket + MCP API.
  * API routes are served under /api; Next.js handles the frontend at /.
  */
+// Dependencies read server settings at module initialization, before the entry point runs.
+import 'dotenv/config';
 import { migrateLegacy } from './modules/control/migrate.ts';
 import { createEgressServer } from './modules/control/egress.ts';
 import { control } from './modules/control/service.ts';
@@ -13,7 +15,6 @@ import { startAssistants, stopAssistants } from './modules/assistants/index.ts';
 import { startCloudRoutines, stopCloudRoutines } from './modules/routines/cloud.ts';
 import { startOwnerChanges, stopOwnerChanges } from './app/owner-changes.ts';
 
-import 'dotenv/config';
 import { startFrontend } from './app/frontend.ts';
 import { startSentry } from './platform/sentry.ts';
 
@@ -43,7 +44,7 @@ process.on('unhandledRejection', (reason: any) => {
 import express from 'express';
 import { createServer } from 'http';
 import { WebSocketServer } from 'ws';
-import cors from 'cors';
+import { installHttpPolicy } from './app/http-policy.ts';
 import { router as apiRouter } from './app/api.ts';
 import { slackActionsRouter } from './modules/slack/service.ts';
 import { drain as drainAudit, startAnchoring, verifyStored as verifyAudit } from './platform/audit.ts';
@@ -81,7 +82,7 @@ import { answerBodyErrors } from './app/body-errors.ts';
 import { discoveryRouter } from './app/discovery.ts';
 import { apiKeyHeader, upgradeUrl } from './app/http.ts';
 import { DECIMAL, DEFAULT_PORT, INVALID_KEY_CLOSE_CODE } from './app/constants.ts';
-import { CORS_ORIGIN, HEADERS_TIMEOUT_MS, REQUEST_TIMEOUT_MS } from './app/constants.ts';
+import { HEADERS_TIMEOUT_MS, REQUEST_TIMEOUT_MS } from './app/constants.ts';
 import { billingWebhook, startReporting } from './modules/billing/index.ts';
 import * as license from './platform/license/index.ts';
 import { drainDownloads } from './modules/admin/index.ts';
@@ -121,6 +122,7 @@ warnIfNoAdmins();
 await control().store.get('meta', 'draining'); // fail fast when control storage is unreachable
 await migrateLegacy();
 const app = express();
+installHttpPolicy(app);
 app.get('/livez', (req, res) => res.json({ status: 'ok' }));
 app.get('/readyz', async (req, res) => {
   try {
@@ -138,8 +140,6 @@ startOwnerChanges();
 const egressServer = process.env.OYA_EGRESS_PORT ? createEgressServer() : null;
 egressServer?.listen(Number(process.env.OYA_EGRESS_PORT), process.env.OYA_EGRESS_HOST || '127.0.0.1');
 
-// Without credentials either way: the console is same-origin, and a split one carries its token in the body.
-app.use(cors({ origin: CORS_ORIGIN }));
 app.use(apiKeyHeader);
 
 // ── Legacy domain redirect: old hosts → canonical host ──

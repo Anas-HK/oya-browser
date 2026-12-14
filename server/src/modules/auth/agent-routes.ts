@@ -47,7 +47,16 @@ const welcome = (key: string) => ({
 });
 
 /** GET /auth/agent/challenge, a proof-of-work puzzle to sign up with. */
-router.get('/auth/agent/challenge', (_req, res) => res.json(issueChallenge()));
+router.get('/auth/agent/challenge', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const { allowed, retryAfter } = consume('agentChallenge', clientAddress(req));
+  if (allowed) return res.json(issueChallenge());
+  const unit = retryAfter === 1 ? 'second' : 'seconds';
+  res.set('Retry-After', String(retryAfter));
+  res.status(Status.TOO_MANY_REQUESTS).json({
+    error: `Too many challenge requests from this address. Try again in ${retryAfter} ${unit}.`,
+  });
+});
 
 /** The email to sign up with, once it, the puzzle and the caller's daily allowance all check out; else a 400 or 429. */
 function admitSignup(req) {
