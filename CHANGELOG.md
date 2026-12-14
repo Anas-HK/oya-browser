@@ -6,6 +6,10 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Unreleased
 
+### Fixed
+
+- Applied the server’s address limit before authentication even when playbook routes are mounted separately. Escaped script tags and line separators in generated JavaScript without changing the dialog answers Playwright receives.
+
 ## [1.0.367](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.367) · 2026-12-14
 
 ### Fixed

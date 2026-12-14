@@ -314,6 +314,16 @@ describe('renderPlaywright', () => {
       assert.match(render([{ action: 'handle_dialog' }]), /d\.accept\(\)\);/);
     });
 
+    it('round-trips a recorded answer as one literal without raw script tags or line separators', async () => {
+      const prompt_text = '"\'\\\r\n\u2028\u2029</script>`${name}😊'.repeat(100);
+      const code = render([{ action: 'handle_dialog', prompt_text }]);
+      assert.doesNotMatch(code, /<\/script>|[\u2028\u2029]/);
+      const { default: run } = await import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`);
+      const answers: string[] = [];
+      await run({ on: (event, handler) => handler({ accept: (text) => answers.push(text) }) });
+      assert.deepEqual(answers, [prompt_text]);
+    });
+
     it('installs no dialog handler when the recording dismissed its dialogs', () => {
       assert.doesNotMatch(render([{ action: 'handle_dialog', accept: false }]), /page\.on/);
     });

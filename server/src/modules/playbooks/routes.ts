@@ -17,6 +17,7 @@ import { runJob } from './jobs.ts';
 import { definitionOf, replacePlaybook } from './editing.ts';
 import { quietCheckpointFor } from './checkpoint.ts';
 import { getKey, longJson, requireBrowser } from '../../app/http.ts';
+import { addressCap } from '../../app/request-cap.ts';
 
 /** Playbook and run routes, mounted on the API router. */
 export const router = Router({ caseSensitive: true });
@@ -39,9 +40,17 @@ router.post('/browsers/:browserId/playbooks', authMiddleware, enforce('chat'), r
 /* A versioned endpoint fails closed even against an older server that ignores new options. */
 const playRoute = '/browsers/:browserId/playbooks/:name/play';
 /** Keep existing callers and responses compatible. */
-router.post(playRoute, authMiddleware, enforce('chat'), requireBrowser, replayRequest(false));
+router.post(playRoute, addressCap, authMiddleware, enforce('chat'), requireBrowser, replayRequest(false));
 /** POST /play/v2 validates the requested pace and starting tab before acting. */
-router.post(playRoute + '/v2', authMiddleware, enforce('chat'), requireBrowser, checkReplayBody, replayRequest(true));
+router.post(
+  playRoute + '/v2',
+  addressCap,
+  authMiddleware,
+  enforce('chat'),
+  requireBrowser,
+  checkReplayBody,
+  replayRequest(true),
+);
 
 const replayFields = new Set(['autoHeal', 'variables', 'pacing', 'expectedUrlHash', 'expectedTabId']);
 
@@ -95,6 +104,7 @@ function recoverable(key, name: string, body) {
  */
 router.post(
   '/browsers/:browserId/playbooks/:name/recover',
+  addressCap,
   authMiddleware,
   enforce('chat'),
   requireBrowser,
@@ -171,7 +181,7 @@ router.delete('/playbooks/:name', authMiddleware, async (req, res) => {
  * GET /playbooks/:name, the playbook's whole definition and its Playwright code; secret
  * defaults are left out. `?language=python` asks for the code as Playwright for Python.
  */
-router.get('/playbooks/:name', authMiddleware, (req, res) => {
+router.get('/playbooks/:name', addressCap, authMiddleware, (req, res) => {
   const { language } = req.query;
   res.json(definitionOf(getKey(req), req.params.name, typeof language === 'string' ? language : undefined));
 });
@@ -233,7 +243,7 @@ router.get('/runs/:runId', authMiddleware, (req, res) => {
 });
 
 /** POST /runs/:runId/respond, answer a run that is waiting for a person; 409 if it is not. */
-router.post('/runs/:runId/respond', authMiddleware, (req, res) => {
+router.post('/runs/:runId/respond', addressCap, authMiddleware, (req, res) => {
   const { response, attentionId } = req.body || {};
   if (!runs.respond(fingerprint(getKey(req)), req.params.runId, response, attentionId)) {
     const error = attentionId
