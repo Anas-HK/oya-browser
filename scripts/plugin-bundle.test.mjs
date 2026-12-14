@@ -27,21 +27,20 @@ test('the bundle has its manifest and the root no longer does', () => {
   assert.equal(existsSync('.claude-plugin/plugin.json'), false);
 });
 
-/** Where the part of the skill both copies share begins: the tool reference, after each copy's own setup. */
-const SHARED_FROM = '## Over MCP';
-
-/** The skill from the shared heading to the end. */
-const sharedPart = (path) => {
-  const text = read(path);
-  return text.slice(text.indexOf(SHARED_FROM));
-};
-
-/** The bundle's copy of the skill. */
+/** The bundle's copy of the skill: cloud browsing only, unlike skills/oya-browser, which npx skills installs. */
 const PLUGIN_SKILL = `${BUNDLE}/skills/oya-browser/SKILL.md`;
 
-test('the bundle skill shares the tool reference with skills/oya-browser, which npx skills installs', () => {
-  assert.ok(read(PLUGIN_SKILL).includes(SHARED_FROM));
-  assert.equal(sharedPart(PLUGIN_SKILL), sharedPart('skills/oya-browser/SKILL.md'));
+/**
+ * What Anthropic's directory policy refused in v1.0.333 (Dec 2026): CAPTCHA solving, proxies and
+ * stealth, stored-credential and one-time-code sign-in, and driving the user's own logged-in browser.
+ */
+const REFUSED_BY_DIRECTORY =
+  /captcha|proxy|proxies|stealth|fingerprint|sign_in|complete_mfa|saved_logins|existing logins|TOTP|mailbox/i;
+
+test('the bundle skill and manifests offer nothing the directory policy refuses', () => {
+  for (const path of [PLUGIN_SKILL, `${BUNDLE}/.claude-plugin/plugin.json`, '.claude-plugin/marketplace.json']) {
+    assert.doesNotMatch(read(path), REFUSED_BY_DIRECTORY, path);
+  }
 });
 
 test('the bundle skill has no download-and-run command', () => {
@@ -85,7 +84,10 @@ test('the OpenAI ZIP describes the authorization endpoints served by Oya Cloud',
   const { url, extensions } = mcpServers['oya-browser'];
   const { origin } = new URL(url);
   assert.deepEqual(extensions['com.openai'].auth, {
-    type: 'oauth', authorizationUrl: `${origin}/authorize`, tokenUrl: `${origin}/token`,
-    registrationUrl: `${origin}/register`, client: { mode: 'dcr' },
+    type: 'oauth',
+    authorizationUrl: `${origin}/authorize`,
+    tokenUrl: `${origin}/token`,
+    registrationUrl: `${origin}/register`,
+    client: { mode: 'dcr' },
   });
 });

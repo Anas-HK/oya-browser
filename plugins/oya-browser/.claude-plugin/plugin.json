@@ -1,7 +1,7 @@
 {
   "name": "oya-browser",
   "displayName": "Oya Browser",
-  "description": "Real Chrome browsers for agents: MCP tools and a browsing skill. Oya Cloud signs in with your Oya account; the free desktop app needs none.",
+  "description": "A real Chrome browser in Oya Cloud for Claude, separate from your own browser, that you can watch live and take over. Signs in with your Oya account.",
   "version": "1.0.367",
   "author": {
     "name": "OyadotAI",
@@ -10,18 +10,7 @@
   "homepage": "https://oyabrowser.com",
   "privacyPolicyUrl": "https://oyabrowser.com/privacy",
   "repository": "https://github.com/oya-browser/oya-browser",
-  "keywords": [
-    "browser",
-    "automation",
-    "mcp",
-    "chrome",
-    "playwright",
-    "playbooks",
-    "coding-agent",
-    "claude-code",
-    "scraping",
-    "captcha"
-  ],
+  "keywords": ["browser", "automation", "mcp", "chrome", "web-testing", "screenshots", "forms", "claude-code"],
   "mcpServers": {
     "oya": {
       "type": "http",

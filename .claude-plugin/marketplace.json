@@ -1,6 +1,6 @@
 {
   "name": "oya",
-  "description": "Oya Cloud plugins for Claude Code. For local desktop browsing, use Connect in the Oya app.",
+  "description": "Oya Cloud plugins for Claude Code.",
   "owner": {
     "name": "Oya",
     "url": "https://oyabrowser.com"
@@ -9,22 +9,10 @@
     {
       "name": "oya-browser",
       "source": "./plugins/oya-browser",
-      "description": "Real Chrome browsers for agents. Oya Cloud MCP tools sign in with your Oya account; the free desktop app connects with no account or key.",
+      "description": "A real Chrome browser in Oya Cloud, separate from your own browser, that you can watch live and take over. Signs in with your Oya account.",
       "homepage": "https://oyabrowser.com",
       "repository": "https://github.com/oya-browser/oya-browser",
-      "keywords": [
-        "browser",
-        "automation",
-        "mcp",
-        "chrome",
-        "scraping",
-        "captcha",
-        "ai-agent",
-        "browser-agent",
-        "agent-skills",
-        "sdk",
-        "logins"
-      ],
+      "keywords": ["browser", "automation", "mcp", "chrome", "web-testing", "screenshots", "forms", "ai-agent"],
       "category": "automation"
     }
   ]
