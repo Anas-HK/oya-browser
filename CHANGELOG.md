@@ -6,6 +6,8 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Unreleased
 
+## [1.0.363](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.363) · 2026-12-14
+
 ### Added
 
 - `ask()` and `extract()` keep the tokens the run used: `last_usage` in Python (SDK 0.3.2), `lastUsage` in TypeScript. A count the model did not report stays unknown, never zero.
