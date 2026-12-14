@@ -6,6 +6,10 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Unreleased
 
+### Fixed
+
+- Version 1.0.365 was tagged but never deployed: a test file failed the format check. This release carries its changes.
+
 ## [1.0.365](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.365) · 2026-12-14
 
 ### Security
