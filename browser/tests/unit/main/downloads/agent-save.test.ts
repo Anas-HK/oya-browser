@@ -121,3 +121,31 @@ it('different files arriving together are each asked about', async () => {
   assert.deepEqual(await Promise.all([first, ask()]), [true, false]);
   assert.equal(shown.length, 2);
 });
+
+it('a name ending in dots or spaces is judged by the extension it is saved with', async () => {
+  const { ask, shown, named } = setup([1, 1]);
+  named('Installer.exe. ');
+  await ask();
+  assert.match(shown[0].options.detail, /“Installer\.exe”.*asked every time/);
+  await ask();
+  assert.equal(shown.length, 2, 'the Allow was not remembered');
+});
+
+it('an invisible character cannot hide a runnable extension', () => {
+  const { detail } = agentSavePrompt('https://a.test', 'setup.ex​e');
+  assert.match(detail!, /“setup\.exe”.*asked every time/);
+});
+
+it('copies of a runnable file arriving together are each asked about', async () => {
+  const { ask, shown, named } = setup([1, 0]);
+  named('run.command');
+  assert.deepEqual(await Promise.all([ask(), ask()]), [true, false]);
+  assert.equal(shown.length, 2);
+});
+
+it('archives, disk images, pages and location files are asked about every time', () => {
+  for (const name of ['a.zip', 'a.tar.gz', 'a.iso', 'a.html', 'a.webloc', 'a.url', 'a.mobileconfig', 'a.docm']) {
+    assert.match(agentSavePrompt('https://a.test', name).detail!, /asked every time/, name);
+  }
+  assert.doesNotMatch(agentSavePrompt('https://a.test', 'report.pdf').detail!, /asked every time/);
+});
