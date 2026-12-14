@@ -6,6 +6,10 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Unreleased
 
+### Fixed
+
+- Versions 1.0.365 and 1.0.366 were tagged but never deployed: their release checks failed on a test's formatting and on a test double that lacked a new locator call. This release carries their changes.
+
 ## [1.0.366](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.366) · 2026-12-14
 
 ### Fixed

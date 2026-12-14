@@ -74,16 +74,23 @@ assert.ok(!code.includes('ZZ0000000001'), 'values stay out of the generated code
 
 // Run the export against a fake page to prove it parses and calls what it should.
 const calls = [];
-const loc = (desc) => ({
-  first: () => ({
-    click: async () => calls.push(['click', desc]),
-    fill: async (v) => calls.push(['fill', desc, v]),
-    selectOption: async (o) => calls.push(['select', desc, o.label]),
-  }),
-});
+const loc = (desc) => {
+  // or() and locator() narrow a real locator; the fake keeps the first description, which is what is asserted.
+  const found = {
+    first: () => ({
+      click: async () => calls.push(['click', desc]),
+      fill: async (v) => calls.push(['fill', desc, v]),
+      selectOption: async (o) => calls.push(['select', desc, o.label]),
+    }),
+    or: () => found,
+    locator: () => found,
+  };
+  return found;
+};
 const fake = {
   goto: async (u) => calls.push(['goto', u]),
   getByText: loc,
+  getByTitle: loc,
   getByTestId: loc,
   getByLabel: loc,
   getByPlaceholder: loc,
@@ -144,17 +151,24 @@ assert.throws(() => sanitizeSteps([{ action: 'navigate', url: 'https://x.test' }
 const demoedCode = renderPlaywright({ name: 'portal-login', steps: clean });
 assert.ok(!demoedCode.includes('mouse'), 'nothing unreplayable reaches the code');
 const recCalls = [];
-const recLoc = (desc) => ({
-  first: () => ({
-    click: async () => recCalls.push(['click', desc]),
-    fill: async (v) => recCalls.push(['fill', desc, v]),
-    selectOption: async (o) => recCalls.push(['select', desc, o.label]),
-  }),
-});
+const recLoc = (desc) => {
+  // or() and locator() narrow a real locator; the fake keeps the first description, which is what is asserted.
+  const found = {
+    first: () => ({
+      click: async () => recCalls.push(['click', desc]),
+      fill: async (v) => recCalls.push(['fill', desc, v]),
+      selectOption: async (o) => recCalls.push(['select', desc, o.label]),
+    }),
+    or: () => found,
+    locator: () => found,
+  };
+  return found;
+};
 await new Function(demoedCode.replace('export default ', 'return '))()(
   {
     goto: async (u) => recCalls.push(['goto', u]),
     getByText: recLoc,
+    getByTitle: recLoc,
     getByTestId: recLoc,
     getByLabel: recLoc,
     getByPlaceholder: recLoc,
@@ -206,16 +220,23 @@ assert.ok(
   'secret defaults are excluded defensively',
 );
 const fieldCalls = [];
-const fieldLoc = (desc) => ({
-  first: () => ({
-    click: async () => fieldCalls.push(['click', desc]),
-    fill: async (v) => fieldCalls.push(['fill', desc, v]),
-    selectOption: async (o) => fieldCalls.push(['select', desc, o.label]),
-  }),
-});
+const fieldLoc = (desc) => {
+  // or() and locator() narrow a real locator; the fake keeps the first description, which is what is asserted.
+  const found = {
+    first: () => ({
+      click: async () => fieldCalls.push(['click', desc]),
+      fill: async (v) => fieldCalls.push(['fill', desc, v]),
+      selectOption: async (o) => fieldCalls.push(['select', desc, o.label]),
+    }),
+    or: () => found,
+    locator: () => found,
+  };
+  return found;
+};
 const fieldPage = {
   goto: async (u) => fieldCalls.push(['goto', u]),
   getByText: fieldLoc,
+  getByTitle: fieldLoc,
   getByTestId: fieldLoc,
   getByLabel: fieldLoc,
   getByPlaceholder: fieldLoc,
