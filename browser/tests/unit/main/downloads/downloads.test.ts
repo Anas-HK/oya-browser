@@ -6,19 +6,22 @@
 import { it, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import { mkdtempSync, rmSync, existsSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, existsSync, writeFileSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Downloads, type StoredDownload } from '../../../../src/main/downloads/index.ts';
 
 let folder = '';
+let temp = '';
 beforeEach(() => {
   folder = mkdtempSync(join(tmpdir(), 'oya-downloads-'));
+  temp = mkdtempSync(join(tmpdir(), 'oya-staging-'));
   mock.timers.enable({ apis: ['setTimeout'] });
 });
 afterEach(() => {
   mock.timers.reset();
   rmSync(folder, { recursive: true, force: true });
+  rmSync(temp, { recursive: true, force: true });
 });
 
 /** A page's download: its address, suggested name and bytes, saved where it is told. */
@@ -48,8 +51,20 @@ class FakeItem extends EventEmitter {
   getTotalBytes = () => this.total;
   /** Records the save path. */
   setSavePath = (path: string) => void (this.path = path);
-  /** Where it is saving: '' until a path is set or the person picks one in Save As. */
+  /** Where it is saving: '' until a path is set. */
   getSavePath = () => this.path;
+  /** Whether it was cancelled. */
+  cancelled = false;
+  /** Cancels it, as Electron does: the transfer ends as cancelled. */
+  cancel = () => {
+    this.cancelled = true;
+    this.emit('done', {}, 'cancelled');
+  };
+  /** The transfer finishes: its bytes are written where it was saving. */
+  complete(bytes = 'key') {
+    writeFileSync(this.path, bytes);
+    this.emit('done', {}, 'completed');
+  }
 }
 
 /** Downloads over a kept list, a session, and the shown profile `partition`. */
@@ -61,7 +76,7 @@ function setup(kept: StoredDownload[] | null = null) {
     openPath: async (p: string) => void opened.push(p),
     showItemInFolder: (p: string) => opened.push(`folder:${p}`),
   };
-  const electron = { app: { getPath: () => folder }, shell };
+  const electron = { app: { getPath: (name: string) => (name === 'temp' ? temp : folder) }, shell };
   const file = { read: () => saved, write: (v: StoredDownload[]) => void (saved = JSON.parse(JSON.stringify(v))) };
   const downloads = new Downloads({ electron, persona } as any, file);
   const session = new EventEmitter();
@@ -179,80 +194,6 @@ it('keeps only the scheme of a data: address, which carries the whole file', () 
   assert.equal(downloads.list()[0].url, 'data:');
 });
 
-/** Downloads where every page is one an agent drives, so each download goes to the Save As dialog. */
-function agentSetup() {
-  const parts = setup();
-  parts.downloads.mayAutoSave = () => false;
-  return parts;
-}
-
-it('a download from a page an agent drives is listed once the person picks where, under the name they chose', () => {
-  const { downloads, start } = agentSetup();
-  const item = start();
-  assert.deepEqual(downloads.list(), [], 'nothing while Save As is open');
-  item.path = join(folder, 'Q3 report.pdf');
-  item.emit('updated', {}, 'progressing');
-  assert.equal(downloads.list().length, 1);
-  assert.equal(downloads.list()[0].title, 'Q3 report.pdf');
-  item.emit('done', {}, 'completed');
-  assert.equal(downloads.list().length, 1, 'listed once');
-  assert.equal(downloads.list()[0].state, 'completed');
-});
-
-it('a Save As the person cancels is never listed', () => {
-  const { downloads, start } = agentSetup();
-  start().emit('done', {}, 'cancelled');
-  assert.deepEqual(downloads.list(), []);
-});
-
-it('progress before a path is chosen lists nothing', () => {
-  const { downloads, start } = agentSetup();
-  start().emit('updated', {}, 'progressing');
-  assert.deepEqual(downloads.list(), []);
-});
-
-it('the chosen path is used as it is, never claimed or renamed', () => {
-  const { downloads, start, opened } = agentSetup();
-  const item = start();
-  const chosen = join(folder, 'mine.pdf');
-  let told = '';
-  item.setSavePath = (path: string) => void (told = path);
-  item.path = chosen;
-  item.emit('done', {}, 'completed');
-  assert.equal(told, '', 'Oya never sets the save path of a file the person placed');
-  assert.equal(existsSync(chosen), false, 'and never creates a file for it');
-  writeFileSync(chosen, 'x');
-  assert.equal(downloads.reveal(downloads.list()[0].id), true);
-  assert.deepEqual(opened, [`folder:${chosen}`]);
-});
-
-it('a tiny file that goes straight to done after the choice is listed as saved', () => {
-  const { downloads, start } = agentSetup();
-  const item = start();
-  item.path = join(folder, 'tiny.txt');
-  item.emit('done', {}, 'completed');
-  assert.equal(downloads.list()[0].state, 'completed');
-});
-
-it('a chosen download that fails or is cancelled later says so', () => {
-  const { downloads, start } = agentSetup();
-  const cancelled = start();
-  cancelled.path = join(folder, 'a.pdf');
-  cancelled.emit('updated', {}, 'progressing');
-  cancelled.emit('done', {}, 'cancelled');
-  const failed = start(new FakeItem(undefined, 'b.zip'));
-  failed.path = join(folder, 'b.zip');
-  failed.emit('updated', {}, 'interrupted');
-  failed.emit('done', {}, 'interrupted');
-  assert.deepEqual(
-    downloads.list().map((d) => [d.title, d.state]),
-    [
-      ['b.zip', 'interrupted'],
-      ['a.pdf', 'cancelled'],
-    ],
-  );
-});
-
 it('a transient interruption keeps a download in progress: only its end says how it went', () => {
   const { downloads, start } = setup();
   const item = start();
@@ -275,21 +216,103 @@ it('a download names the page it came from before a download-only tab closes', (
   assert.deepEqual(order, ['listed:page:true', 'started']);
 });
 
-it('a Save As download names its page only once a path is chosen, and never when cancelled', () => {
-  const { downloads } = agentSetup();
-  const session = new EventEmitter();
-  const told: string[] = [];
-  downloads.listedFrom = (id) => told.push(id);
-  downloads.install(session as any, 'persist:oya-b');
-  const cancelled = new FakeItem();
-  session.emit('will-download', {}, cancelled, {});
-  cancelled.emit('done', {}, 'cancelled');
-  const chosen = new FakeItem(undefined, 'b.zip');
-  session.emit('will-download', {}, chosen, {});
-  chosen.emit('updated', {}, 'progressing');
-  assert.equal(told.length, 0, 'nothing before a path is chosen');
-  chosen.path = join(folder, 'b.zip');
-  chosen.emit('updated', {}, 'progressing');
-  chosen.emit('done', {}, 'completed');
-  assert.equal(told.length, 1, 'once, when it is listed');
+/** Downloads where every page is one an agent drives, and the person answers `answer` when asked. */
+function agentSetup() {
+  const parts = setup();
+  const asked: string[] = [];
+  let answer!: (allowed: boolean) => void;
+  parts.downloads.mayAutoSave = () => false;
+  parts.downloads.mayAgentSave = (_c, item) => (
+    asked.push(item.getFilename()),
+    new Promise<boolean>((resolve) => (answer = resolve))
+  );
+  const decide = async (allowed: boolean) => (answer(allowed), await new Promise((r) => setImmediate(r)));
+  return { ...parts, asked, decide };
+}
+
+it('a download an agent starts is staged out of Downloads and asked about, never sent to Save As', () => {
+  const { downloads, start, asked } = agentSetup();
+  const item = start();
+  assert.equal(item.path.startsWith(temp), true, 'a path is set, so Electron shows no Save As');
+  assert.deepEqual(asked, ['report.pdf']);
+  assert.deepEqual(downloads.list(), [], 'nothing listed until the person allows it');
+});
+
+it('allowed while it downloads, it is listed and moves to Downloads when it finishes', async () => {
+  const { downloads, start, decide } = agentSetup();
+  const item = start();
+  await decide(true);
+  assert.equal(downloads.list()[0].state, 'progressing');
+  item.complete();
+  assert.equal(readFileSync(join(folder, 'report.pdf'), 'utf8'), 'key');
+  assert.equal(existsSync(item.path), false, 'the staged file is gone');
+  assert.equal(downloads.list()[0].state, 'completed');
+});
+
+it('a file that finished before the person allowed it still reaches Downloads', async () => {
+  const { downloads, start, decide } = agentSetup();
+  start().complete();
+  await decide(true);
+  assert.equal(readFileSync(join(folder, 'report.pdf'), 'utf8'), 'key');
+  assert.equal(downloads.list()[0].state, 'completed');
+});
+
+it('blocked while it downloads, it is cancelled and leaves no file and no entry', async () => {
+  const { downloads, start, decide } = agentSetup();
+  const item = start();
+  writeFileSync(item.path, 'partial');
+  await decide(false);
+  assert.equal(item.cancelled, true);
+  assert.equal(existsSync(item.path), false);
+  assert.deepEqual(readdirSync(folder), []);
+  assert.deepEqual(downloads.list(), []);
+});
+
+it('blocked after it finished, its staged file is removed', async () => {
+  const { downloads, start, decide } = agentSetup();
+  const item = start();
+  item.complete();
+  await decide(false);
+  assert.equal(existsSync(item.path), false);
+  assert.deepEqual(readdirSync(folder), []);
+  assert.deepEqual(downloads.list(), []);
+});
+
+it('an allowed download that fails leaves nothing half-written in Downloads', async () => {
+  const { downloads, start, decide } = agentSetup();
+  const item = start();
+  await decide(true);
+  item.emit('done', {}, 'interrupted');
+  assert.deepEqual(readdirSync(folder), []);
+  assert.equal(downloads.list()[0].state, 'interrupted');
+});
+
+it('an allowed file that cannot be moved into Downloads stays staged rather than being lost', async () => {
+  const { downloads, start, decide } = agentSetup();
+  const item = start();
+  await decide(true);
+  rmSync(folder, { recursive: true, force: true });
+  item.complete();
+  assert.equal(readFileSync(item.path, 'utf8'), 'key', 'a one-time file is kept');
+  assert.equal(downloads.list()[0].state, 'interrupted');
+});
+
+it('with no free name in Downloads, an allowed download is refused and leaves nothing staged', async () => {
+  const { downloads, start, decide } = agentSetup();
+  rmSync(folder, { recursive: true, force: true });
+  const item = start();
+  writeFileSync(item.path, 'partial');
+  await decide(true);
+  assert.equal(item.cancelled, true);
+  assert.equal(existsSync(item.path), false);
+  assert.deepEqual(downloads.list(), []);
+});
+
+it('the agent keeps its tab: allowing a download never closes it', async () => {
+  const { downloads, start, decide } = agentSetup();
+  let closed = false;
+  downloads.started = () => void (closed = true);
+  start();
+  await decide(true);
+  assert.equal(closed, false);
 });

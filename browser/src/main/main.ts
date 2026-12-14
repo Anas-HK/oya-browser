@@ -42,7 +42,14 @@ import { SESSION_TABS_FILE, TAB_HEALTH_FILE } from './tabs/constants.ts';
 import { TabHealthLog } from './tabs/tab-health.ts';
 import { WindowBounds } from './shell/window-bounds.ts';
 import { WINDOW_BOUNDS_FILE } from './shell/constants.ts';
-import { Downloads, DownloadBubble, DOWNLOADS_FILE, closeDownloadOnlyTab, personMayUse } from './downloads/index.ts';
+import {
+  AgentSaves,
+  Downloads,
+  DownloadBubble,
+  DOWNLOADS_FILE,
+  closeDownloadOnlyTab,
+  personMayUse,
+} from './downloads/index.ts';
 import { ExternalApps } from './app/external-apps.ts';
 import { Notifications } from './notifications/index.ts';
 import type { AppServices } from './app/services.ts';
@@ -254,6 +261,8 @@ ctx.downloads.changed = () => (announceBookmarks(ctx), ctx.downloadBubble.announ
 ctx.downloads.listedFrom = (id, contents) => ctx.downloadBubble.began(id, contents);
 ctx.downloads.started = (contents) => closeDownloadOnlyTab(ctx, contents);
 ctx.downloads.mayAutoSave = (contents) => personMayUse(ctx, contents);
+const agentSaves = new AgentSaves(ctx);
+ctx.downloads.mayAgentSave = (contents, item, partition) => agentSaves.allowed(contents, item, partition);
 ctx.recorder = new Recorder(ctx);
 ctx.socket = new ControlSocket(ctx);
 ctx.commands = new CommandRunner(ctx);
