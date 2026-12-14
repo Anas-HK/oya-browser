@@ -10,7 +10,7 @@ ownDataDir();
 const { TOOL_HANDLERS } = await import('../../../../src/modules/agent/tool-handlers.ts');
 const { BROWSER_TOOLS } = await import('../../../../src/modules/agent/tools.ts');
 const recorder = await import('../../../../src/modules/agent/recorder.ts');
-const { MAX_ANALYSIS_CHARS, NAVIGATE_TIMEOUT_MS, CLICK_RECHECK_MS } =
+const { MAX_ANALYSIS_CHARS, NAVIGATE_TIMEOUT_MS, CLICK_RECHECK_MS, CLICK_RECHECK_POLL_MS } =
   await import('../../../../src/modules/agent/constants.ts');
 const { scriptedBrowser } = await import('../../support/agent.ts');
 
@@ -146,21 +146,60 @@ describe('tool handlers', () => {
     assert.match(await run('click', { element_id: 1 }), /Element Index/);
   });
 
-  it('looks again once before saying a click changed nothing, so a tab it opened or a slow redraw is reported', async (t) => {
-    t.mock.timers.enable({ apis: ['setTimeout'] });
+  describe('a click that seems to change nothing', () => {
     const page = (url) => ({
       ok: true,
       data: { facts: { url, title: 't', elements: '1 total' }, elements: [{ id: 1, type: 'button', text: 'Go' }] },
     });
-    const pages = [page('https://a.test/'), page('https://a.test/'), page('https://new.test/')];
-    answer = (action) => (action === 'analyze' ? pages.shift() : { ok: true, data: {} });
-    await run('analyze_page');
-    const said = run('click', { element_id: 1 });
-    for (let i = 0; i < 5; i += 1) await new Promise(setImmediate);
-    t.mock.timers.tick(CLICK_RECHECK_MS);
-    const out = await said;
-    assert.match(out, /Changed: the page moved to https:\/\/new\.test\//);
-    assert.doesNotMatch(out, /Nothing on the page changed/);
+    let reads;
+
+    /** Clicks with these pages to read after the first, ticking the clock one poll at a time; returns what was said. */
+    async function clickWith(t, urls) {
+      t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+      const pages = [page('https://a.test/'), ...urls.map(page)];
+      reads = 0;
+      answer = (action) =>
+        action === 'analyze' ? (reads++, pages.shift() ?? page(urls.at(-1))) : { ok: true, data: {} };
+      await run('analyze_page');
+      reads = 0;
+      let done = false;
+      const said = run('click', { element_id: 1 }).finally(() => (done = true));
+      for (let i = 0; i < 100 && !done; i += 1) {
+        for (let j = 0; j < 5; j += 1) await new Promise(setImmediate);
+        t.mock.timers.tick(CLICK_RECHECK_POLL_MS);
+      }
+      return said;
+    }
+
+    it('reports a tab it opened or a slow redraw as soon as it lands', async (t) => {
+      const out = await clickWith(t, ['https://a.test/', 'https://a.test/', 'https://new.test/']);
+      assert.match(out, /Changed: the page moved to https:\/\/new\.test\//);
+      assert.equal(reads, 3, 'stopped reading once the page moved');
+    });
+
+    it('still looks again after a first read that took longer than CLICK_RECHECK_MS', async (t) => {
+      t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+      const pages = [page('https://a.test/'), page('https://a.test/'), page('https://new.test/')];
+      answer = (action) => {
+        if (action !== 'analyze') return { ok: true, data: {} };
+        if (pages.length === 2) t.mock.timers.tick(CLICK_RECHECK_MS + 100); // the slow first read after the click
+        return pages.shift();
+      };
+      await run('analyze_page');
+      let done = false;
+      const said = run('click', { element_id: 1 }).finally(() => (done = true));
+      for (let i = 0; i < 100 && !done; i += 1) {
+        for (let j = 0; j < 5; j += 1) await new Promise(setImmediate);
+        t.mock.timers.tick(CLICK_RECHECK_POLL_MS);
+      }
+      assert.match(await said, /Changed: the page moved to https:\/\/new\.test\//);
+    });
+
+    it('stops looking after CLICK_RECHECK_MS when the page never moves', async (t) => {
+      const out = await clickWith(t, ['https://a.test/']);
+      assert.doesNotMatch(out, /Changed: the page moved/);
+      assert.equal(reads, 1 + CLICK_RECHECK_MS / CLICK_RECHECK_POLL_MS);
+    });
   });
 
   describe('select_option', () => {

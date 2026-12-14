@@ -92,6 +92,12 @@ export const MAX_SHARE_SECONDS = MAX_SHARE_DAYS * SECONDS_PER_DAY;
 export const TAKEOVER_REQUEST_MS = 10_000;
 /** A human's hold on a browser, renewed while they are active. */
 export const HUMAN_CONTROL_MS = 300_000;
+/**
+ * How long an agent command admitted by the control store vouches for the next ones in the same
+ * burst. Within it they are admitted here without a store round trip; a takeover made by this
+ * process ends it at once, one made elsewhere is seen within it.
+ */
+export const COMMAND_RECHECK_MS = 250;
 
 /** Events in the project overview. */
 export const OVERVIEW_EVENTS = 100;

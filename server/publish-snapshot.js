@@ -31,6 +31,23 @@ if (!apiKey) {
   process.exit(1);
 }
 
+// Daytona's default size leaves Electron, rendering in software at 1920x1080, short of CPU: pages
+// load slower than on other hosts. Sizes are fixed per snapshot, so a change reaches browsers from
+// the next release on. Daytona bills per vCPU and GiB, so raising them raises what each browser costs.
+const SNAPSHOT_CPU = 2;
+const SNAPSHOT_MEMORY_GIB = 4;
+const sizes = [
+  process.env.OYA_SNAPSHOT_CPU || SNAPSHOT_CPU,
+  process.env.OYA_SNAPSHOT_MEMORY_GIB || SNAPSHOT_MEMORY_GIB,
+];
+const [cpu, memory] = sizes.map(Number);
+const resources = { cpu, memory };
+// Plain digits only: Number() would also take "1e3" or "0x2" and ask Daytona for a thousand vCPU.
+if (!sizes.every((size) => /^[1-9]\d{0,2}$/.test(String(size)))) {
+  console.error('OYA_SNAPSHOT_CPU and OYA_SNAPSHOT_MEMORY_GIB must be whole numbers above 0.');
+  process.exit(2);
+}
+
 const { Daytona } = await import('@daytona/sdk');
 const daytona = new Daytona({
   apiKey,
@@ -41,9 +58,9 @@ const daytona = new Daytona({
 // Daytona has no registry credentials on a snapshot, so it pulls anonymously.
 // A private image fails here rather than at provision time, which is the whole
 // point of doing it in the pipeline.
-console.log(`[snapshot] creating "${name}" from ${image}`);
+console.log(`[snapshot] creating "${name}" from ${image} with ${resources.cpu} vCPU, ${resources.memory} GiB`);
 try {
-  await daytona.snapshot.create({ name, image }, { onLogs: (line) => console.log(`[daytona] ${line}`) });
+  await daytona.snapshot.create({ name, image, resources }, { onLogs: (line) => console.log(`[daytona] ${line}`) });
   console.log(`[snapshot] created: ${name}`);
 } catch (err) {
   const msg = err?.message || String(err);

@@ -6,7 +6,7 @@ import { sendCommand } from '../browsers/socket.ts';
 import { elementsOf, setElements } from './recorder.ts';
 import { analysisText } from './element-index.ts';
 import { changeNote, hasChanged } from './changes.ts';
-import { CLICK_RECHECK_MS, PAGE_FORMAT } from './constants.ts';
+import { CLICK_RECHECK_MS, CLICK_RECHECK_POLL_MS, PAGE_FORMAT } from './constants.ts';
 
 /** What the model is told when an element id is not in the latest analysis. */
 export const ELEMENT_GONE = 'Error: Element not found. Call analyze_page and use a current id.';
@@ -30,13 +30,20 @@ const analyze = (browserId) => sendCommand(browserId, 'analyze', { format: PAGE_
  * The page an action left behind. One that should have moved and has not yet is
  * read once more after a moment: a link that opens a new tab, or a form that posts
  * to its server and redraws, lands just after the first look, and "nothing changed"
- * then sent the model to click again, or submit twice.
+ * then sent the model to click again, or submit twice. It is read every
+ * CLICK_RECHECK_POLL_MS until it moves, for no longer than CLICK_RECHECK_MS in all.
  */
 async function settledPage(browserId, expected) {
-  const r = await analyze(browserId);
-  if (!expected || !r.ok || hasChanged(browserId, r.data)) return r;
-  await new Promise((resolve) => setTimeout(resolve, CLICK_RECHECK_MS));
-  return analyze(browserId);
+  let r = await analyze(browserId);
+  if (!expected) return r;
+  // Counted from after the first read, as the one fixed wait was, so a slow first read still gets another look.
+  const deadline = Date.now() + CLICK_RECHECK_MS;
+  // The deadline counts the reads too, so a slow page is read fewer times, and never for longer than before.
+  while (r.ok && !hasChanged(browserId, r.data) && Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, Math.min(CLICK_RECHECK_POLL_MS, deadline - Date.now())));
+    r = await analyze(browserId);
+  }
+  return r;
 }
 
 /** The CSS selector for an element id from the latest analysis. */

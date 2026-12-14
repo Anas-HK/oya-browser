@@ -93,10 +93,23 @@ export function isNotFound(err) {
 export async function create(config, spec) {
   const daytona = await client(config);
   const sandbox = await daytona.create(daytonaSpec(config, spec), { timeout: SANDBOX_CREATE_TIMEOUT_S });
-  // Hard cap behind the idle stop, so a wedged sandbox still stops billing.
-  await sandbox.setTtl(config.ttlMinutes + SANDBOX_TTL_GRACE_MINUTES);
-  await startBrowser(sandbox, config);
+  await capAndStart(sandbox, config);
   return { id: sandbox.id };
+}
+
+/**
+ * Sets the hard cap behind the idle stop, so a wedged sandbox still stops billing, and starts the
+ * browser. The cap needs nothing from the browser checks, so it runs alongside them instead of
+ * adding a round trip to every start.
+ */
+async function capAndStart(sandbox, config) {
+  const ttl = sandbox.setTtl(config.ttlMinutes + SANDBOX_TTL_GRACE_MINUTES);
+  const [ttlSet, browser] = await Promise.allSettled([ttl, startBrowser(sandbox, config)]);
+  // Without its hard cap a sandbox can bill forever, and the browser in it may already be enrolling.
+  if (ttlSet.status === 'rejected') await sandbox.delete().catch(() => {});
+  // A browser that could not start wins: its error says why the start failed.
+  if (browser.status === 'rejected') throw browser.reason;
+  if (ttlSet.status === 'rejected') throw ttlSet.reason;
 }
 
 /** The spec in Daytona's words. */

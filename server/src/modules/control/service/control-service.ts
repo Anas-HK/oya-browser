@@ -14,7 +14,7 @@ import { adopt, assertProvisioning, cancel, complete, update } from './lifecycle
 import { drain, holdProvider, releaseProvider } from './holds.ts';
 import { redeem, ticket } from './tickets.ts';
 import { authenticate, credential, issue, revoke, share } from './credentials.ts';
-import { beginCommand, takeover } from './takeover.ts';
+import { beginCommand, recheckCommands, takeover } from './takeover.ts';
 import { emit, slackSink, testWebhook, webhook, webhookConfig } from './webhooks.ts';
 import { DEFAULT_EVENT_LIMIT } from '../store/constants.ts';
 
@@ -96,7 +96,12 @@ export class ControlService {
   }
   /** Patch a session. `fence` rejects a stale worker; terminal and stopping sessions cannot be moved back. */
   async update(key, id, changes, options: any = {}) {
-    return update(this.store, key, id, changes, options);
+    try {
+      return await update(this.store, key, id, changes, options);
+    } finally {
+      // A session stopping or changing state must not keep admitting commands on an earlier check.
+      recheckCommands(this.store, id);
+    }
   }
   /** A browser connected to this replica: reserve it if nothing did, re-check capacity after a disconnect, and mark it ready here. */
   async adopt(key, options: any = {}) {

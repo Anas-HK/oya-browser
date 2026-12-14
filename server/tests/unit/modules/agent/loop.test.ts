@@ -665,6 +665,39 @@ describe('agentLoop', () => {
     assert.match(JSON.stringify(llm.requests[3].messages.at(-1)), /the confirmation page is not shown/);
   });
 
+  it('asks for low effort on each step only when OYA_AGENT_LOW_EFFORT is on, and never on the check before done', async (t) => {
+    const run = async () => {
+      const llm = stubLlm([
+        toolReply(['navigate', { url: 'https://a.test' }]),
+        textReply('DONE: saved'),
+        textReply(JSON.stringify({ verdict: 'pass' })),
+      ]);
+      const google = { ...LLM, baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai' };
+      await agentLoop(ctx({ verify: true, llm: google }), start());
+      return llm.requests.map((r) => r.reasoning_effort);
+    };
+    assert.deepEqual(await run(), [undefined, undefined, undefined]);
+    process.env.OYA_AGENT_LOW_EFFORT = '1';
+    t.after(() => delete process.env.OYA_AGENT_LOW_EFFORT);
+    assert.deepEqual(await run(), ['low', 'low', undefined]);
+  });
+
+  it('still shows the checker the screenshot when the page could not be read, the two being read together', async () => {
+    answer = (a, params) =>
+      a === 'analyze'
+        ? { ok: false, error: 'busy' }
+        : { ok: true, data: { screenshot: `data:image/${params?.format};base64,SHOT` } };
+    const llm = stubLlm([
+      toolReply(['navigate', { url: 'https://a.test' }]),
+      textReply('DONE: saved'),
+      textReply(JSON.stringify({ verdict: 'pass' })),
+    ]);
+    await agentLoop(ctx({ verify: true }), start());
+    const asked = JSON.stringify(llm.requests[2].messages.at(-1));
+    assert.match(asked, /the page could not be read/);
+    assert.match(asked, /base64,SHOT/);
+  });
+
   it('shows the checker the page redacted, as every other model call is', async () => {
     answer = (a) =>
       a === 'analyze'

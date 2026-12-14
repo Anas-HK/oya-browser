@@ -63,8 +63,9 @@ async function evidenceFor(ctx, messages: any[], answer: string) {
 
 /** The checker's question: the evidence as text, and the screenshot when one may be taken. */
 async function question(ctx, messages: any[], answer: string) {
-  const text = await evidenceFor(ctx, messages, answer);
-  const shot = await takeScreenshot(ctx.browserId, ctx.secrets).catch(() => ({ image: undefined }));
+  // Both only read the page, so they need not wait for each other.
+  const shooting = takeScreenshot(ctx.browserId, ctx.secrets).catch(() => ({ image: undefined }));
+  const [text, shot] = await Promise.all([evidenceFor(ctx, messages, answer), shooting]);
   if (!shot.image) return text;
   return [
     { type: 'text', text },

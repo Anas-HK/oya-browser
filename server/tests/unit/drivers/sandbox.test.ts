@@ -97,6 +97,50 @@ describe('createSandbox', () => {
     assert.equal(box.delete.mock.callCount(), 1);
   });
 
+  it('checks the browser while the hard TTL is still being set, so the TTL adds no round trip', async () => {
+    let setTtl;
+    const box: any = fakeSandbox();
+    box.setTtl = mock.fn(() => new Promise((resolve) => (setTtl = resolve)));
+    mock.method(daytona, 'create', async () => box);
+    const made = sandbox.createSandbox({ apiKey: 'user-key' });
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(box.process.executeCommand.mock.callCount(), 1, 'browser probe ran before the TTL answered');
+    setTtl();
+    await made;
+  });
+
+  it('deletes a sandbox whose hard TTL could not be set, since it could otherwise bill forever', async () => {
+    const box: any = fakeSandbox();
+    box.setTtl = mock.fn(async () => {
+      throw new Error('ttl refused');
+    });
+    mock.method(daytona, 'create', async () => box);
+    await assert.rejects(sandbox.createSandbox({ apiKey: 'user-key' }), /ttl refused/);
+    assert.equal(box.delete.mock.callCount(), 1);
+  });
+
+  it('reports a wrong snapshot, not the TTL failure on the sandbox it deleted', async () => {
+    const box: any = fakeSandbox({ image: '' });
+    box.setTtl = mock.fn(async () => {
+      throw new Error('sandbox gone');
+    });
+    mock.method(daytona, 'create', async () => box);
+    await assert.rejects(sandbox.createSandbox({ apiKey: 'user-key' }), { status: Status.CONFLICT });
+  });
+
+  it('deletes a sandbox with no hard TTL even when its browser also failed to start', async () => {
+    const box: any = fakeSandbox({ running: false });
+    box.setTtl = mock.fn(async () => {
+      throw new Error('ttl refused');
+    });
+    box.process.createSession = mock.fn(async () => {
+      throw new Error('no session');
+    });
+    mock.method(daytona, 'create', async () => box);
+    await assert.rejects(sandbox.createSandbox({ apiKey: 'user-key' }), /no session/);
+    assert.equal(box.delete.mock.callCount(), 1);
+  });
+
   it('requires an API key', async () => {
     await assert.rejects(sandbox.createSandbox({}), { status: Status.BAD_REQUEST, message: 'An API key is required' });
   });

@@ -72,6 +72,12 @@ export const VERIFY_PAGE_CHARS = 12_000;
 export const VERIFY_CALLS_SHOWN = 40;
 /** OYA_AGENT_VERIFY=0 turns the check before done off (it costs one short model call per run). */
 export const AGENT_VERIFY = process.env.OYA_AGENT_VERIFY !== '0';
+/**
+ * OYA_AGENT_LOW_EFFORT=1 asks the model to think less on each step (Gemini's reasoning_effort
+ * "low"); the check before done keeps its full effort. Off by default: it is faster, and it stays
+ * off until a run on the task suite shows it passes as many tasks as full effort does.
+ */
+export const agentLowEffort = () => process.env.OYA_AGENT_LOW_EFFORT === '1';
 /** Recent calls the loop guard remembers: enough for the longest cycle twice over, and then some. */
 export const GUARD_HISTORY = 12;
 /** Hex characters of a result's digest kept in a call's key: plenty to tell two results apart. */
@@ -88,6 +94,8 @@ export const DEFAULT_MAX_ITERATIONS = '200';
 export const RUN_SCRIPT_OUTPUT_CHARS = 8_000;
 /** How long after an action that seemed to change nothing the page is read once more. */
 export const CLICK_RECHECK_MS = 1500;
+/** How often the page is read during that wait: most redraws land well inside it, and the model need not wait them out. */
+export const CLICK_RECHECK_POLL_MS = 250;
 /** How long wait_for waits by default, in ms. */
 export const WAIT_FOR_DEFAULT_MS = 10_000;
 /** The longest wait_for may wait, in ms: under the browser command's own timeout. */

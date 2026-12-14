@@ -28,7 +28,7 @@ import {
 import { newGuard, afterCall, afterEmpty, failed, type Guard } from './guards.ts';
 import { verify, recheck } from './verifier.ts';
 import { CHALLENGE_TOOLS, CHALLENGE_HANDLERS, type Challenges } from './challenge-tools.ts';
-import { RECONNECT_WAIT_MS, VERIFY_ROUNDS } from './constants.ts';
+import { agentLowEffort, RECONNECT_WAIT_MS, VERIFY_ROUNDS } from './constants.ts';
 import { llmCost } from '../billing/index.ts';
 
 /** Tools after which the page may have changed, so the caller's checkpoint runs. */
@@ -375,7 +375,8 @@ async function handleToolCalls(ctx: LoopContext, allMessages, msg) {
 async function requestFor(ctx: LoopContext, messages) {
   const { baseUrl, model, transport } = ctx.llm;
   const apiKey = ctx.llm.freshKey ? await ctx.llm.freshKey() : ctx.llm.openaiKey;
-  return { baseUrl, apiKey, model, messages, tools: toolsFor(ctx), transport };
+  const effort = agentLowEffort() ? { effort: 'low' as const } : {};
+  return { baseUrl, apiKey, model, messages, tools: toolsFor(ctx), transport, ...effort };
 }
 
 /** Asks the model for its next move, billing the tokens. */

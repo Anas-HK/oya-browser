@@ -6,6 +6,7 @@
 import { describe, it, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { readySession, scratchService } from '../../../support/control.ts';
+import { COMMAND_RECHECK_MS } from '../../../../../src/modules/control/service/constants.ts';
 
 const A = 'key-a',
   B = 'key-b',
@@ -130,6 +131,104 @@ describe('beginCommand', () => {
     await assert.rejects(service.beginCommand('s'), { code: 'control_paused' });
     const settle = await service.beginCommand('s', 'alice');
     await settle();
+  });
+
+  describe('a burst of agent commands', () => {
+    /** Counts the store's command admissions. */
+    const admissions = () => mock.method(service.store, 'beginCommand');
+
+    it('takes one store slot for commands admitted within COMMAND_RECHECK_MS of each other', async () => {
+      const asked = admissions();
+      const first = await service.beginCommand('s');
+      const second = await service.beginCommand('s');
+      assert.equal(asked.mock.callCount(), 1);
+      assert.equal(await inFlight(), 1);
+      await first();
+      assert.equal(await inFlight(), 1, 'the slot is held until the last command of the burst settles');
+      await second();
+      assert.equal(await inFlight(), 0);
+    });
+
+    it('asks the store again once COMMAND_RECHECK_MS has passed, without ever dropping to no slot', async () => {
+      const asked = admissions();
+      const first = await service.beginCommand('s');
+      mock.timers.tick(COMMAND_RECHECK_MS);
+      const second = await service.beginCommand('s');
+      assert.equal(asked.mock.callCount(), 2);
+      assert.equal(await inFlight(), 1);
+      await first();
+      await second();
+      assert.equal(await inFlight(), 0);
+    });
+
+    it('refuses the next agent command as soon as an operator asks for control here', async () => {
+      const settle = await service.beginCommand('s');
+      await act('request');
+      await assert.rejects(service.beginCommand('s'), { code: 'control_paused' });
+      await settle();
+    });
+
+    it('keeps the operator waiting until the whole burst has settled', async () => {
+      const first = await service.beginCommand('s');
+      const second = await service.beginCommand('s');
+      await act('request');
+      await first();
+      await assert.rejects(act('acquire'), { code: 'commands_pending' });
+      await second();
+      assert.equal((await act('acquire')).mode, 'human');
+    });
+
+    it('does not let an admission answered during a takeover vouch for the commands after it', async () => {
+      const begin = service.store.beginCommand.bind(service.store);
+      let answer;
+      mock.method(service.store, 'beginCommand', async (...args) => {
+        const fence = await begin(...args);
+        await new Promise((resolve) => (answer = resolve));
+        return fence;
+      });
+      const admitting = service.beginCommand('s');
+      await new Promise(setImmediate);
+      mock.method(service.store, 'beginCommand', begin);
+      await act('request');
+      answer();
+      const settle = await admitting;
+      await assert.rejects(service.beginCommand('s'), { code: 'control_paused' });
+      await settle();
+    });
+
+    it('refuses the next agent command as soon as the session is stopped here', async () => {
+      const settle = await service.beginCommand('s');
+      await service.update(A, 's', { state: 'cleanup_pending' });
+      await assert.rejects(service.beginCommand('s'), { code: 'control_paused' });
+      await settle();
+    });
+
+    it('still ends the burst, leaking only the one slot, when the old slot could not be given back', async () => {
+      const first = await service.beginCommand('s');
+      mock.timers.tick(COMMAND_RECHECK_MS);
+      const finish = service.store.finishCommand.bind(service.store);
+      mock.method(service.store, 'finishCommand', async () => {
+        throw new Error('store down');
+      });
+      const second = await service.beginCommand('s');
+      mock.method(service.store, 'finishCommand', finish);
+      await first();
+      await second();
+      // The burst gave its own slot back; only the one the store refused to release is left, as before.
+      assert.equal(await inFlight(), 1);
+    });
+
+    it('refuses a pause made elsewhere once COMMAND_RECHECK_MS has passed', async () => {
+      const settle = await service.beginCommand('s');
+      await service.store.transact(async (tx) => {
+        const x = await tx.get('session', 's');
+        x.control = { mode: 'paused' };
+        tx.put('session', 's', x);
+      });
+      mock.timers.tick(COMMAND_RECHECK_MS);
+      await assert.rejects(service.beginCommand('s'), { code: 'control_paused' });
+      await settle();
+    });
   });
 
   it('lets commands for an unknown session through ungated', async () => {
