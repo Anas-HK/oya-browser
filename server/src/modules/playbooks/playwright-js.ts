@@ -98,9 +98,13 @@ const TAB_FINDER = [
   `  };`,
 ];
 
+/** Keep the recorded answer on one source line, even in a script embedded in HTML. */
+const promptLiteral = (text: string) =>
+  JSON.stringify(text).replaceAll('<', '\\u003c').replaceAll('\u2028', '\\u2028').replaceAll('\u2029', '\\u2029');
+
 /** Playwright blocks the page on a dialog nobody answers, so the module answers as the recording did. */
 const dialogHandler = (m: Module) =>
-  m.dialog ? [`  page.on('dialog', (d) => d.accept(${m.dialog.text ? s(m.dialog.text) : ''}));`] : [];
+  m.dialog ? [`  page.on('dialog', (d) => d.accept(${m.dialog.text ? promptLiteral(m.dialog.text) : ''}));`] : [];
 
 /** Hands the number of the step that broke to whoever runs the module. */
 const CATCH = [`  } catch (error) {`, `    error.oyaStep = step;`, `    throw error;`, `  }`];

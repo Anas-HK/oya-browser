@@ -204,14 +204,33 @@ export function enforce(name) {
  */
 export function limitRequests(req, res, next) {
   if (UNCAPPED_PATHS.has(req.path)) return next();
-  const byAddress = consume('globalAddress', `a:${clientAddress(req)}`);
-  if (!byAddress.allowed) return answer('globalAddress', byAddress, res, next);
+  if (!Object.hasOwn(req, ADDRESS_ADMISSION)) {
+    const byAddress = consume('globalAddress', addressKey(req));
+    if (!byAddress.allowed) return answer('globalAddress', byAddress, res, next);
+  }
   if (!LIMITS.global.perMinute) return next();
   answer('global', consume('global', requestKey(req)), res, next);
 }
 
 /** Paths under /api that probes and scrapers poll without a token: a 429 there would restart a healthy pod. */
-const UNCAPPED_PATHS = new Set(['/health', '/metrics']);
+export const UNCAPPED_PATHS = new Set(['/health', '/metrics']);
+
+/** Express records address admission on the request itself, never in a client-supplied header. */
+export const ADDRESS_ADMISSION = 'oyaAddressLimit';
+
+/** The same address bucket protects the full stack and routers mounted independently. */
+export const addressKey = (req) => `a:${clientAddress(req)}`;
+
+/** Reset only the address bucket requested by the Express store. */
+export function resetAddress(key: string) {
+  buckets.delete(`globalAddress:${key}`);
+}
+
+/** Keep the same refusal and headers whether admission happened at the app or a route. */
+export function refuseAddress(res, retryAfter: number) {
+  const limit = LIMITS.globalAddress.perMinute;
+  answer('globalAddress', { allowed: false, limit, remaining: 0, retryAfter }, res, undefined);
+}
 
 /** Who a request counts against: its token's digest, or its address when it carries none. */
 function requestKey(req) {
