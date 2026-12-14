@@ -6,6 +6,8 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Unreleased
 
+## [1.0.364](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.364) · 2026-12-14
+
 ### Added
 
 - `OYA_AGENT_TOOLS_ON_DEMAND=1` holds the browser's own tools (bookmarks, history, notifications, shortcuts, console, network, traces) back until the agent asks for them with `more_tools`, which shortens every model call. Off by default; on in production.
