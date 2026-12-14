@@ -49,3 +49,9 @@ patches:
               value: https://carelon-mock.oyabrowser.com
             - name: RADMD_MOCK_URL
               value: https://radmd-mock.oyabrowser.com
+            # The agent's two speed switches, turned on here by the owner's decision (2026-12-14); both are off
+            # by default in the server. Remove a line to switch one back off.
+            - name: OYA_AGENT_TOOLS_ON_DEMAND
+              value: "1"
+            - name: OYA_AGENT_OPENING_READ
+              value: "1"

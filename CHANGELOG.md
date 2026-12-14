@@ -6,6 +6,17 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Unreleased
 
+### Added
+
+- `OYA_AGENT_TOOLS_ON_DEMAND=1` holds the browser's own tools (bookmarks, history, notifications, shortcuts, console, network, traces) back until the agent asks for them with `more_tools`, which shortens every model call. Off by default; on in production.
+- `OYA_AGENT_OPENING_READ=1` reads the page before the model's first turn, so a run does not spend a model call asking for it. Gemini endpoints only. Off by default; on in production.
+- `OYA_AGENT_TRACE_USAGE=1` logs one line per model call with its sizes, tool names and token counts, never page content. Off by default.
+
+### Changed
+
+- An action that lands on another address answers with that page's words as well as its elements, so the agent no longer runs scripts to find text the element list did not carry.
+- The agent no longer spends a turn only to mark its plan's last step done.
+
 ## [1.0.363](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.363) · 2026-12-14
 
 ### Added
