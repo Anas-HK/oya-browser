@@ -105,7 +105,10 @@ class AsyncBrowser(BrowserBase):
 
     async def ask(self, prompt: str, data: dict[str, Any] | None = None, secrets: dict[str, Any] | None = None) -> str:
         """A task in plain language, on this key's model. `secrets` are typed for the agent but never shown to it."""
-        return str(ops.agent_answer(await self._call(ops.ask(self.id, prompt, data, secrets))).get("text", ""))
+        result = await self._call(ops.ask(self.id, prompt, data, secrets))
+        self.last_usage = ops.usage_of(result)
+        result = ops.agent_answer(result)
+        return str(result.get("text", ""))
 
     async def extract(
         self,
@@ -115,7 +118,9 @@ class AsyncBrowser(BrowserBase):
         secrets: dict[str, Any] | None = None,
     ) -> Any:
         """ask() for data: the answer comes back in the shape of the JSON `schema`; raises 422 when it could not."""
-        return ops.extract_data(await self._call(ops.ask(self.id, prompt, data, secrets, schema)))
+        result = await self._call(ops.ask(self.id, prompt, data, secrets, schema))
+        self.last_usage = ops.usage_of(result)
+        return ops.extract_data(result)
 
     async def to_playbook(self, name: str) -> dict[str, Any]:
         """Saves the last ask() as a playbook: Playwright code with the values as variables."""

@@ -162,6 +162,19 @@ describe('Browser agent calls', () => {
     });
   });
 
+  it('ask keeps the tokens the server counted for the run', async () => {
+    const usage = { input: 900, output: 40 };
+    const { b } = await browser({ 'POST /api/browsers/b1/chat': { body: { text: 'DONE', usage } } });
+    await b.ask('go');
+    assert.deepEqual(b.lastUsage, usage);
+  });
+
+  it('ask leaves a partial token count unknown rather than half-counted', async () => {
+    const { b } = await browser({ 'POST /api/browsers/b1/chat': { body: { text: 'DONE', usage: { input: 900 } } } });
+    await b.ask('go');
+    assert.equal(b.lastUsage, undefined);
+  });
+
   it('ask throws a failure the server put in a 200 body', async () => {
     const { b } = await browser({ 'POST /api/browsers/b1/chat': { body: { error: 'quota', status: 429 } } });
     await assert.rejects(b.ask('go'), { status: 429, message: 'quota' });

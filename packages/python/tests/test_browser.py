@@ -48,6 +48,29 @@ def test_ask_sends_data_and_secrets_and_returns_the_text(fake):
     }
 
 
+def test_ask_keeps_the_tokens_the_server_counted_for_the_run(fake):
+    f = fake({("POST", "/api/browsers/b1/chat"): {"text": "DONE", "usage": {"input": 900, "output": 40}}})
+    b = browser(f)
+    b.ask("Title?")
+    assert b.last_usage == {"input": 900, "output": 40}
+
+
+def test_a_run_with_no_reported_tokens_leaves_usage_unknown_rather_than_zero(fake):
+    f = fake({("POST", "/api/browsers/b1/chat"): {"text": "DONE", "usage": {"input": "900"}}})
+    b = browser(f)
+    b.ask("Title?")
+    assert b.last_usage is None
+
+
+def test_a_failed_ask_does_not_keep_the_previous_runs_tokens(fake):
+    f = fake({("POST", "/api/browsers/b1/chat"): {"error": "Model refused", "status": 400}})
+    b = browser(f)
+    b.last_usage = {"input": 1, "output": 1}
+    with pytest.raises(OyaError):
+        b.ask("x")
+    assert b.last_usage is None
+
+
 def test_ask_with_no_data_leaves_data_and_secrets_out_rather_than_sending_null(fake):
     f = fake({("POST", "/api/browsers/b1/chat"): {"text": "Example Domain"}})
     browser(f).ask("Title?")

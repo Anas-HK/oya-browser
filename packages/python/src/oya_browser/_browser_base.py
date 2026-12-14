@@ -30,6 +30,8 @@ class BrowserBase:
         """Where Playwright, Puppeteer or browser-use connect; single use, see fresh_cdp_url()."""
         self.reused: bool = info.get("reused") is True
         """True when start() handed over a browser that was already running, such as the desktop app."""
+        self.last_usage: dict[str, int] | None = None
+        """Tokens the last ask() or extract() used, every model call in the run included; None when unreported."""
         self._auto_captcha = auto_captcha
         self._base_url = http.origin.base_url
 

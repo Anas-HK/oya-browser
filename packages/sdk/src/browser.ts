@@ -37,6 +37,7 @@ import type {
   Task,
   TicketData,
   TypeResult,
+  RunUsage,
 } from './browser-shapes.js';
 import { OyaError } from './errors.js';
 import { llmApi } from './api/playbooks.js';
@@ -82,6 +83,8 @@ export class Browser {
   readonly cdpUrl?: string;
   /** True when `start()` handed over a browser that was already running, such as the desktop app. */
   readonly reused: boolean;
+  /** Tokens the last `ask()` or `extract()` used, every model call in the run included; undefined when unreported. */
+  lastUsage?: RunUsage;
 
   /** How this browser reaches the API: with its lane on every request when it shares someone's browser. */
   private readonly http: Http;
@@ -236,7 +239,10 @@ export class Browser {
   async ask(prompt: string, { data, secrets }: AskValues = {}): Promise<string> {
     const body = { messages: [{ role: 'user', content: prompt }], data, secrets };
     const path = `/api/browsers/${segment(this.id)}/chat`;
-    return agentAnswer(await this.http.request<AgentAnswer<AgentText>>('POST', path, body, AGENT_TIMEOUT_MS)).text;
+    const reply = await this.http.request<AgentAnswer<AgentText>>('POST', path, body, AGENT_TIMEOUT_MS);
+    this.lastUsage = usageOf(reply);
+    const res = agentAnswer(reply);
+    return res.text;
   }
 
   /**
@@ -246,7 +252,9 @@ export class Browser {
   async extract<T = unknown>(prompt: string, schema: Record<string, unknown>, values: AskValues = {}): Promise<T> {
     const body = { messages: [{ role: 'user', content: prompt }], ...values, schema };
     const path = `/api/browsers/${segment(this.id)}/chat`;
-    const res = agentAnswer(await this.http.request<AgentAnswer<AgentText>>('POST', path, body, AGENT_TIMEOUT_MS));
+    const reply = await this.http.request<AgentAnswer<AgentText>>('POST', path, body, AGENT_TIMEOUT_MS);
+    this.lastUsage = usageOf(reply);
+    const res = agentAnswer(reply);
     if (res.failed || res.data === undefined) throw new OyaError(res.text, Status.UNPROCESSABLE, res);
     return res.data as T;
   }
@@ -471,3 +479,14 @@ function shareLink(baseUrl: string, id: string, token: string): string {
 
 /** Whether a call failed because the server has no such route or record. */
 const isNotFound = (error: unknown) => error instanceof OyaError && error.status === Status.NOT_FOUND;
+
+/** A token count the server could really have sent: a whole number, never negative. */
+const isCount = (n: unknown) => Number.isInteger(n) && (n as number) >= 0;
+
+/** A run's tokens as the server reported them, or undefined: a missing or partial count is never read as zero. */
+function usageOf(reply: unknown): RunUsage | undefined {
+  const usage = (reply as Partial<AgentText> | null)?.usage;
+  return usage && isCount(usage.input) && isCount(usage.output)
+    ? { input: usage.input!, output: usage.output! }
+    : undefined;
+}

@@ -66,6 +66,17 @@ def agent_answer(result: Any) -> dict[str, Any]:
     return result
 
 
+def usage_of(result: Any) -> dict[str, int] | None:
+    """A run's token counts as the server reported them, or None: a missing count is never read as zero."""
+    usage = result.get("usage") if isinstance(result, dict) else None
+    if not isinstance(usage, dict):
+        return None
+    input_tokens, output_tokens = usage.get("input"), usage.get("output")
+    if type(input_tokens) is not int or type(output_tokens) is not int or min(input_tokens, output_tokens) < 0:
+        return None
+    return {"input": input_tokens, "output": output_tokens}
+
+
 def extract_data(result: Any) -> Any:
     """A structured extract() answer; raises 422 when the agent reports it could not extract."""
     res = agent_answer(result)
