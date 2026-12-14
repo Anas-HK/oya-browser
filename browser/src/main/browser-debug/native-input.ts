@@ -48,15 +48,23 @@ function debugMouseAdapter(): NativeMouse {
   }
   return native;
 }
+/**
+ * The control shield is mounted over the page because an agent holds control, so on macOS it is
+ * always above the page the agent drives. The native addon dispatches through the window and
+ * would hit the shield; `sendInputEvent` goes to the owned page's own WebContents, as on other
+ * platforms, so the shield cannot catch it and no other view can receive it. Any other native
+ * layer above the page is still refused.
+ */
+function shieldedOnly(page: NativePage): boolean {
+  return process.platform === 'darwin' && debugMouseWindow(page).obstruction === 'browser_control_shield';
+}
 /** Entry refusal precedes every page preparation and therefore can promise zero input effects. */
 export function requireDebugMouseAvailable(page: NativePage): void {
   if (process.platform !== 'darwin') return;
   const reason = debugMouseWindow(page).obstruction;
-  if (!reason) return;
+  if (!reason || reason === 'browser_control_shield') return;
   const text =
-    reason === 'browser_control_shield'
-      ? 'Native mouse input is unavailable in this macOS Oya configuration while the browser control shield is active. No scrolling, focus change or input occurred. This is a browser control limitation, separate from page DOM overlays. Diagnostics remain available; native interaction cannot currently be verified in this configuration.'
-      : 'Native mouse input is unavailable because a browser-native layer prevents verified delivery to this owned page. No scrolling, focus change or input occurred. Diagnostics remain available; native interaction cannot currently be verified in this configuration.';
+    'Native mouse input is unavailable because a browser-native layer prevents verified delivery to this owned page. No scrolling, focus change or input occurred. Diagnostics remain available; native interaction cannot currently be verified in this configuration.';
   throw Object.assign(Error(text), { code: 'native_input_unavailable', reason, dispatched: [] });
 }
 /** A later native obstruction reports preparation honestly rather than reusing entry's zero-effect copy. */
@@ -70,7 +78,7 @@ const ACTIVATION_WAIT_MS = 1000,
   ACTIVATION_POLL_MS = 20;
 /** Window activation may settle asynchronously; no pointer-focus provenance exists while waiting. */
 export async function prepareDebugMouse(page: NativePage, guard: () => void, sent: string[]): Promise<void> {
-  if (process.platform !== 'darwin') return;
+  if (process.platform !== 'darwin' || shieldedOnly(page)) return;
   guard();
   const target = debugMouseWindow(page),
     deadline = Date.now() + ACTIVATION_WAIT_MS;
@@ -101,7 +109,7 @@ export function sendDebugMouse(page: NativePage, point: DebugPoint, type: string
   guard();
   const zoom = page.webContents.getZoomFactor();
   if (!Number.isFinite(zoom) || zoom <= 0) throw Error('Native page zoom unavailable');
-  if (process.platform !== 'darwin')
+  if (process.platform !== 'darwin' || shieldedOnly(page))
     return sendDebugStockMouse(page, { x: point.x * zoom, y: point.y * zoom }, type, guard);
   return withNativePointerFocus(page.webContents, () =>
     dispatchDebugResponder(page, { x: point.x * zoom, y: point.y * zoom }, type, guard),
