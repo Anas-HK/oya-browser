@@ -31,14 +31,18 @@ const OUT = join(dirname(fileURLToPath(import.meta.url)), 'results');
 const CALL_TIMEOUT_MS = 30_000;
 /** How many times a hung or dropped call is tried. Sends carry a message id, so a repeat is the same message. */
 const CALL_TRIES = 4;
-/** fetch that gives up on a hung connection and tries again, so one stalled request cannot end a whole run. */
+/** Lowest HTTP status that means the server failed rather than refused: tried again like a dropped call. */
+const SERVER_ERROR = 500;
+/** fetch that tries again after a hung connection or a server error, so one bad moment cannot end a whole run. */
 async function patient(url, init) {
   for (let attempt = 1; ; attempt++) {
     try {
-      return await fetch(url, { ...init, signal: AbortSignal.timeout(CALL_TIMEOUT_MS) });
+      const res = await fetch(url, { ...init, signal: AbortSignal.timeout(CALL_TIMEOUT_MS) });
+      if (res.status < SERVER_ERROR || attempt >= CALL_TRIES) return res;
     } catch (error) {
       if (attempt >= CALL_TRIES) throw error;
     }
+    await new Promise((r) => setTimeout(r, POLL_MS));
   }
 }
 /** One authenticated JSON call to the assistants API. */
@@ -64,7 +68,12 @@ async function send(assistantId, contact, text, n) {
     await new Promise((r) => setTimeout(r, POLL_MS));
     turn = await api(`${path}/messages/${receipt.id}`);
   }
-  return { state: turn.state, reply: turn.reply ?? '', error: turn.error, trace: turn.state === 'completed' ? undefined : turn.trace };
+  return {
+    state: turn.state,
+    reply: turn.reply ?? '',
+    error: turn.error,
+    trace: turn.state === 'completed' ? undefined : turn.trace,
+  };
 }
 /** Deterministic checks for one reply; each failure is a readable line. */
 function ruleFailures(check, reply) {
@@ -101,7 +110,13 @@ async function runCase(c, ids, stamp) {
     const out = await send(id, contact, t.text, n);
     transcript += `Contact: ${t.text}\nAssistant: ${out.reply}\n`;
     const fails = out.state === 'completed' ? ruleFailures(t, out.reply) : [`turn ${out.state}: ${out.error ?? ''}`];
-    turns.push({ text: t.text, ...out, fails, rubric: t.rubric, judged: out.state === 'completed' ? await judge(t.rubric, transcript) : null });
+    turns.push({
+      text: t.text,
+      ...out,
+      fails,
+      rubric: t.rubric,
+      judged: out.state === 'completed' ? await judge(t.rubric, transcript) : null,
+    });
   }
   return { ...c, turns };
 }
@@ -119,7 +134,10 @@ function markdown(results) {
     for (const t of r.turns) {
       lines.push(`**Contact:** ${t.text}`, '', `**Assistant:** ${t.reply || '_(no reply)_'}`, '');
       for (const f of t.fails) lines.push(`- ❌ ${f}`);
-      if (t.rubric) lines.push(`- ${t.judged ? (t.judged.pass ? '✅' : '❌') + ' judge: ' + t.judged.why : '👀 review'}: ${t.rubric}`);
+      if (t.rubric)
+        lines.push(
+          `- ${t.judged ? (t.judged.pass ? '✅' : '❌') + ' judge: ' + t.judged.why : '👀 review'}: ${t.rubric}`,
+        );
       lines.push('');
     }
   }
@@ -140,11 +158,16 @@ async function main() {
     results.push(r);
   }
   mkdirSync(OUT, { recursive: true });
-  writeFileSync(join(OUT, stamp + '.json'), JSON.stringify(results, (_k, v) => (v instanceof RegExp ? String(v) : v), 2));
+  writeFileSync(
+    join(OUT, stamp + '.json'),
+    JSON.stringify(results, (_k, v) => (v instanceof RegExp ? String(v) : v), 2),
+  );
   writeFileSync(join(OUT, stamp + '.md'), markdown(results));
   const blocked = results.filter((r) => verdict(r) === 'BLOCKED').length;
   const failed = results.filter((r) => verdict(r) === 'FAIL').length;
-  console.log(`\n${results.filter(passed).length}/${results.length} passed, ${failed} failed, ${blocked} blocked on Move inputs · report: ${join(OUT, stamp + '.md')}`);
+  console.log(
+    `\n${results.filter(passed).length}/${results.length} passed, ${failed} failed, ${blocked} blocked on Move inputs · report: ${join(OUT, stamp + '.md')}`,
+  );
   process.exitCode = failed ? 1 : 0;
 }
 await main();
