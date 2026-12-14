@@ -9,6 +9,7 @@ import { notesHere, rememberNote } from './site-notes.ts';
 import { executeTool } from './executor.ts';
 import { DIALOG_BLOCKED } from '../../drivers/dialogs.ts';
 import { recordStep, elementOf, forgetHandle, restartRun } from './recorder.ts';
+import { leftSince, pageUrl } from './changes.ts';
 import { batchOf, currentId, ELEMENT_MOVED, type Batch } from './batch.ts';
 import { fill, redact } from './placeholders.ts';
 import { trimContext } from './context.ts';
@@ -305,8 +306,8 @@ async function invoke(ctx: LoopContext, name, args) {
 }
 
 /** Records a call that worked, from the element as it was before it acted, and checkpoints when it may have changed the page. */
-async function afterSuccess(ctx: LoopContext, name, args, acted) {
-  await recordStep(ctx.browserId, name, args, ctx.values, acted);
+async function afterSuccess(ctx: LoopContext, name, args, acted, left = false) {
+  await recordStep(ctx.browserId, name, args, ctx.values, acted, left);
   if (!stopRequested(ctx) && PAGE_CHANGING.has(name)) await ctx.checkpoint?.();
 }
 
@@ -341,8 +342,9 @@ async function callTool(ctx: LoopContext, tc, batch: Batch) {
   const name = tc.function?.name;
   const args = aimedArgs(ctx, tc, batch);
   ctx.onToolCall?.({ name, args: args || parseArgs(tc.function?.arguments) });
+  const from = pageUrl(ctx.browserId);
   const { result, acted } = await runAimed(ctx, name, args);
-  if (ran(result)) await afterSuccess(ctx, name, args, acted);
+  if (ran(result)) await afterSuccess(ctx, name, args, acted, leftSince(ctx.browserId, from));
   return told(ctx, name, args, guarded(ctx, name, args, String(result)));
 }
 

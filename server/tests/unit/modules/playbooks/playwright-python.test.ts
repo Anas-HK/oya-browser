@@ -41,8 +41,12 @@ const GOLDEN: Array<[string, any, string[], string[]]> = [
   [
     'click by text',
     { action: 'click', el: { text: 'Reports', tag: 'a' } },
-    ['await page.getByText("Reports", { exact: true }).first().click();'],
-    ['await page.get_by_text("Reports", exact=True).first.click()'],
+    [
+      'await page.getByText("Reports", { exact: true }).or(page.getByTitle("Reports", { exact: true })).locator("visible=true").first().click();',
+    ],
+    [
+      'await page.get_by_text("Reports", exact=True).or_(page.get_by_title("Reports", exact=True)).locator("visible=true").first.click()',
+    ],
   ],
   [
     'type',
@@ -155,6 +159,35 @@ const GOLDEN: Array<[string, any, string[], string[]]> = [
     ['await page.getByTestId("n").first().fill(vars["note"] ?? (await oya.llm.answer("Why?", vars)));'],
     [
       'await page.get_by_test_id("n").first.fill((vars["note"] if vars.get("note") is not None else await oya.llm.answer("Why?", vars)))',
+    ],
+  ],
+  [
+    'a click aimed by its data',
+    { action: 'click', el: { tag: 'li', text: '{{cpt}} - CT head' } },
+    ['await page.getByText(`${vars["cpt"]}`).first().click();'],
+    ['await page.get_by_text(str(vars["cpt"])).first.click()'],
+  ],
+  [
+    'typing into a named field with only surrounding words for a label',
+    { action: 'type', text: 'x', el: { tag: 'input', text: 'Any Yes No', name: 'created_at[from]' } },
+    ['await page.locator("input[name=\\"created_at[from]\\"]").first().fill("x");'],
+    ['await page.locator("input[name=\\"created_at[from]\\"]").first.fill("x")'],
+  ],
+  [
+    'a step that loaded another page waits for it',
+    { action: 'click', leaves: true, el: { testId: 'go' } },
+    [
+      'const was = page.url();',
+      'await page.getByTestId("go").first().click();',
+      'await page.waitForURL((url) => url.href !== was, { timeout: 10000 }).catch(() => {});',
+    ],
+    [
+      'was = page.url',
+      'await page.get_by_test_id("go").first.click()',
+      'try:',
+      'await page.wait_for_url(lambda url: url != was, timeout=10000)',
+      'except Exception:',
+      'pass',
     ],
   ],
   [
@@ -300,7 +333,10 @@ describe('renderPlaywright in Python', () => {
 
   it('writes an emoji as one character, so the text still matches the page', () => {
     const [line] = linesFor({ action: 'click', el: { text: 'Cart \u{1F600}', tag: 'a' } }, 'python');
-    assert.equal(line, 'await page.get_by_text("Cart \\U0001f600", exact=True).first.click()');
+    assert.equal(
+      line,
+      'await page.get_by_text("Cart \\U0001f600", exact=True).or_(page.get_by_title("Cart \\U0001f600", exact=True)).locator("visible=true").first.click()',
+    );
   });
 
   it('refuses a placeholder filter, whose source is JavaScript', () => {

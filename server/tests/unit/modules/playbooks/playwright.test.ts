@@ -139,7 +139,10 @@ describe('renderPlaywright', () => {
       assert.equal(click({ tag: 'a', href: '/x', domId: 'd' }), 'page.locator("a[href=\\"/x\\"]")');
       assert.equal(click({ domId: 'd', ariaLabel: 'a' }), 'page.locator("[id=\\"d\\"]")');
       assert.equal(click({ ariaLabel: 'a', text: 'x' }), 'page.getByLabel("a", { exact: true })');
-      assert.equal(click({ text: 'Go', name: 'n' }), 'page.getByText("Go", { exact: true })');
+      assert.equal(
+        click({ text: 'Go', name: 'n' }),
+        'page.getByText("Go", { exact: true }).or(page.getByTitle("Go", { exact: true })).locator("visible=true")',
+      );
       assert.equal(click({ name: 'n', tag: 'input', placeholder: 'p' }), 'page.locator("input[name=\\"n\\"]")');
       assert.equal(click({ name: 'n' }), 'page.locator("[name=\\"n\\"]")');
       assert.equal(click({ placeholder: 'p', path: 'form > input' }), 'page.getByPlaceholder("p")');
@@ -172,7 +175,10 @@ describe('renderPlaywright', () => {
     it('never aims at an id a framework invented for that render', () => {
       // The failure this came from: a recorded Send button whose only id was
       // Ember's, which belongs to a different element on the next render.
-      assert.equal(click({ domId: 'ember80', text: 'Send', tag: 'button' }), 'page.getByText("Send", { exact: true })');
+      assert.equal(
+        click({ domId: 'ember80', text: 'Send', tag: 'button' }),
+        'page.getByText("Send", { exact: true }).or(page.getByTitle("Send", { exact: true })).locator("visible=true")',
+      );
       assert.equal(click({ domId: 'mwCg', path: 'p > a' }), 'page.locator("p > a")');
     });
 
@@ -206,7 +212,10 @@ describe('renderPlaywright', () => {
         lineFor({ action: 'select_option', option: 'Two', el: { tag: 'select', text: 'Dropdown' } }),
         'await page.getByLabel("Dropdown").first().selectOption({ label: "Two" });',
       );
-      assert.equal(click({ tag: 'button', text: 'Go' }), 'page.getByText("Go", { exact: true })');
+      assert.equal(
+        click({ tag: 'button', text: 'Go' }),
+        'page.getByText("Go", { exact: true }).or(page.getByTitle("Go", { exact: true })).locator("visible=true")',
+      );
     });
 
     it('fills an answer step from vars, or from the model through oya.llm.answer', () => {
@@ -402,5 +411,11 @@ describe('renderPlaywright', () => {
       steps: [{ action: 'press_key', key: 'Tab' }],
     });
     assert.equal(single.includes('tabAt'), false);
+  });
+
+  it('waits for the page a step loaded, but not when the next step moves to another tab', () => {
+    const go = { action: 'click', leaves: true, el: { testId: 'go' } };
+    assert.match(render([go]), /waitForURL/);
+    assert.doesNotMatch(render([go, { action: 'switch_tab', tabUrl: 'https://a.test/x' }]), /waitForURL/);
   });
 });

@@ -47,10 +47,15 @@ describe('playbook catalog', () => {
       }
     });
 
-    it('refuses a run that only navigates, or no run at all', async () => {
-      await assert.rejects(catalog.create(KEY, 'b-1', 'x', { steps: [RUN.steps[0]] }), {
+    it('saves a run that only opened a page, since opening it again is the replay', async () => {
+      const described = await catalog.create(KEY, 'b-1', 'look', { steps: [RUN.steps[0]] });
+      assert.equal(described.steps, 1);
+    });
+
+    it('refuses a run with no steps, or no run at all', async () => {
+      await assert.rejects(catalog.create(KEY, 'b-1', 'x', { steps: [] }), {
         status: 409,
-        message: /only visited pages/,
+        message: /did nothing on a page/,
       });
       await assert.rejects(catalog.create(KEY, 'b-never', 'x'), {
         status: 409,

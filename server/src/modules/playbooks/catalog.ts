@@ -64,11 +64,14 @@ export function checkName(name) {
     throw new HttpError(Status.BAD_REQUEST, 'Playbook name must be 1-64 letters, digits, _ or -');
 }
 
-/** Refuses a run with nothing to replay, saying whether there was a run at all. */
+/**
+ * Refuses a run with nothing to replay, saying whether there was a run at all. A run that only opened
+ * pages is kept: when the answer was already on the page, opening that page again is the whole replay.
+ */
 function checkReplayable(run, steps) {
-  if (steps.some((s) => s.action !== 'navigate')) return;
+  if (steps.length) return;
   const why = run
-    ? 'Nothing to replay: this run only visited pages. Playbooks replay clicks, typing and other actions.'
+    ? 'Nothing to replay: this run did nothing on a page a playbook can open again.'
     : 'Nothing to save: run ask() on this browser first.';
   throw new HttpError(Status.CONFLICT, why);
 }

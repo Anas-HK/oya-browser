@@ -45,6 +45,17 @@ describe('recorder', () => {
     });
   }
 
+  it('marks a step that loaded another page, and only an act that can do so unannounced', async () => {
+    const run = await started('about:blank');
+    await recorder.recordStep(BROWSER, 'select_option', { option: '200' }, {}, undefined, true);
+    await recorder.recordStep(BROWSER, 'select_option', { option: '20' }, {});
+    await recorder.recordStep(BROWSER, 'navigate', { url: 'https://a.test/next' }, {}, undefined, true);
+    assert.deepEqual(
+      run.steps.map((step) => step.leaves),
+      [true, undefined, undefined],
+    );
+  });
+
   it('starts a run from the page the browser is on', async () => {
     const run = await started();
     assert.deepEqual(run.steps, [{ action: 'navigate', url: 'https://a.test/start', start: true }]);

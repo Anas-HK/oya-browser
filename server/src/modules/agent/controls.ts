@@ -5,8 +5,9 @@
 import { sendCommand } from '../browsers/socket.ts';
 import { elementsOf, setElements } from './recorder.ts';
 import { analysisText } from './element-index.ts';
-import { changeNote, hasChanged, noteAnalysis, pageUrl } from './changes.ts';
-import { CLICK_RECHECK_MS, CLICK_RECHECK_POLL_MS, PAGE_FORMAT } from './constants.ts';
+import { changeNote, coverGrew, documentOf, hasChanged, noteAnalysis, pageUrl } from './changes.ts';
+import { replayPageReady } from './page-tool-handlers.ts';
+import { CLICK_RECHECK_MS, CLICK_RECHECK_POLL_MS, COVER_WAIT_MS, PAGE_FORMAT } from './constants.ts';
 
 /** What the model is told when an element id is not in the latest analysis. */
 export const ELEMENT_GONE = 'Error: Element not found. Call analyze_page and use a current id.';
@@ -43,11 +44,19 @@ async function settledPage(browserId, expected) {
     await new Promise((resolve) => setTimeout(resolve, Math.min(CLICK_RECHECK_POLL_MS, deadline - Date.now())));
     r = await analyze(browserId);
   }
-  return r;
+  return r.ok && coverGrew(browserId, r.data) ? uncovered(browserId, r) : r;
 }
 
-/** An address without its #fragment, which names a place in a document rather than another one. */
-const documentOf = (url: string) => url.split('#')[0];
+/**
+ * The page once what covered it has had time to go: a filter applied to a grid draws a loading mask first,
+ * and the model, shown the page under it, read "no records" and went looking elsewhere. A cover that stays
+ * (an open menu, a dialog) costs one quiet moment and a second read.
+ */
+async function uncovered(browserId, covered) {
+  await replayPageReady(browserId, false, COVER_WAIT_MS);
+  const r = await analyze(browserId);
+  return r.ok ? r : covered;
+}
 
 /**
  * Whether the action landed on a document the model has not read: another address than the last

@@ -171,6 +171,22 @@ describe('tool handlers', () => {
       return run('click', { element_id: 1 });
     }
 
+    it('waits out a loading mask before answering, so the rows under it are not read as the result', async () => {
+      const masked = page('https://a.test/', 'We could not find any records');
+      masked.data.facts.covered = '106 visible elements could not be reached at any sampled point';
+      const pages = [page('https://a.test/', 'Dashboard'), masked, page('https://a.test/', '12 records found')];
+      const asked = [];
+      answer = (action) => {
+        asked.push(action);
+        if (action === 'run_script') return { ok: true, data: { value: { met: true } } };
+        return action === 'analyze' ? pages.shift() : { ok: true, data: {} };
+      };
+      await run('analyze_page');
+      await run('click', { element_id: 1 });
+      assert.deepEqual(asked, ['analyze', 'click', 'analyze', 'run_script', 'analyze']);
+      assert.equal(pages.length, 0);
+    });
+
     it('answers with the words of a page it has just arrived at, so a total needs no second read', async () => {
       const said = await land('https://a.test/', 'https://a.test/reviews');
       assert.match(said, /Changed: the page moved to https:\/\/a\.test\/reviews/);

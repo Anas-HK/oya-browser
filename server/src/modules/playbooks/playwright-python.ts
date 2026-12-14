@@ -170,6 +170,9 @@ export const python: Dialect = {
   css: (selector) => `page.locator(${py(selector)})`,
   byLabel: (parts, exact) => `page.get_by_label(${text(parts)}${exactly(exact)})`,
   byText: (parts, exact) => `page.get_by_text(${text(parts)}${exactly(exact)})`,
+  // Visible only: a page's hidden search button carries the same title as the grid's "Search", and comes first.
+  byName: (parts) =>
+    `page.get_by_text(${text(parts)}, exact=True).or_(page.get_by_title(${text(parts)}, exact=True)).locator("visible=true")`,
   byPlaceholder: (words) => `page.get_by_placeholder(${py(words)})`,
   goto: (url) => [`await page.goto(${url})`],
   click: (locator) => onFirst(locator, 'click()'),
@@ -205,5 +208,14 @@ export const python: Dialect = {
     `(vars[${py(key)}] if vars.get(${py(key)}) is not None else await oya.llm.answer(${py(question)}, vars))`,
   appear: (locator, ms) => [`await ${locator}.first.wait_for(timeout=${ms})`],
   optional: (lines) => [`try:`, ...lines.map((line) => `    ${line}`), `except Exception:`, `    pass`],
+  // The wait may time out and the run carries on: a page that did not move this time is not a broken step.
+  leaving: (lines, ms) => [
+    `was = page.url`,
+    ...lines,
+    `try:`,
+    `    await page.wait_for_url(lambda url: url != was, timeout=${ms})`,
+    `except Exception:`,
+    `    pass`,
+  ],
   module,
 };

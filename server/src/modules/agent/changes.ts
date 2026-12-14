@@ -84,6 +84,14 @@ export function hasChanged(browserId: string, data: any) {
   return differences(before.facts, data.facts).length > 0 || errors.length > 0;
 }
 
+/**
+ * Whether more of the page is covered than at the last read. A list being fetched again draws a loading
+ * mask over itself, and a page read under that mask shows the old rows, or none, as if they were the result.
+ */
+export function coverGrew(browserId: string, data: any) {
+  return countOf(data?.facts?.covered) > countOf(seen.get(browserId)?.facts.covered);
+}
+
 /** Remembers an analysis the model reads whole, so the next action is compared with it. */
 export const noteAnalysis = (browserId: string, data: any) => void remember(browserId, data);
 
@@ -92,3 +100,12 @@ export const forgetPage = (browserId: string) => void seen.delete(browserId);
 
 /** The url of the page the last analysis showed, or undefined before one. */
 export const pageUrl = (browserId: string): string | undefined => seen.get(browserId)?.facts.url;
+
+/** An address without its fragment: a jump within the page leaves the same document loaded. */
+export const documentOf = (url: string) => url.split('#')[0];
+
+/** Whether the page now holds another document than the one at `from`: what a replay must wait for after the same act. */
+export function leftSince(browserId: string, from?: string) {
+  const now = pageUrl(browserId);
+  return Boolean(from && now && documentOf(from) !== documentOf(now));
+}

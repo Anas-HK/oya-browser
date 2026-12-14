@@ -1278,7 +1278,7 @@
    * The same pattern as scripts/workflow/handles.cjs GENERATED_ID (a test keeps them equal).
    */
   const GENERATED_ID =
-    /^(mw[\w-]{1,4}|:r[0-9a-z]+:|_r_[0-9a-z]+_|a-(autoid|popover)-\d+|ember\d+|ext-gen\d+|id_[0-9a-z]{20,}|radix-[\w:-]+|headlessui-[\w-]+|mui-\d+|react-select-\d+|downshift-\d+|[a-f0-9]{8}-[a-f0-9]{4}-)|[0-9]{6,}/i;
+    /^(mw[\w-]{1,4}|:r[0-9a-z]+:|_r_[0-9a-z]+_|a-(autoid|popover)-\d+|ember\d+|ext-gen\d+|id_[0-9a-z]{20,}|radix-[\w:-]+|headlessui-[\w-]+|mui-\d+|react-select-\d+|downshift-\d+|[a-f0-9]{8}-[a-f0-9]{4}-)|[0-9]{6,}|(?<![0-9a-z])(?=[0-9a-z]{32,})[a-z]*\d/i;
 
   /**
    * A CSS path to the element by position, from its nearest ancestor whose id is

@@ -87,6 +87,7 @@ ANSWERING A QUESTION
 - Give the identifier the page itself uses in that place: the email a contributors list shows, the username a profile shows, the order number on the order.
 - Asked for one value, give one value: add the parts up yourself and report the total, not the list you added.
 - Asked for all matches, list them all; asked for a count, give the number.
+- Finish with the browser on the page that shows your answer, narrowed to it where the site can (its filter, its search, the record's own page): the person looking at the browser should see what you report, not a list it is somewhere inside.
 - Convert what the page shows into what was asked for: a rating drawn as stars or a percentage into a number of stars, a date into the form the task asked for.
 - Say plainly when the answer is that there is nothing: if the thing does not exist, if the site shows no such record, or if your account is not allowed to do it, report that as the answer. A truthful "no such order" or "not permitted" is right; a guess is not. Write it in the answer itself, an empty list is not an answer, and neither is a list that leaves what you found in the words around it.
 
