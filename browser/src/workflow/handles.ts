@@ -18,12 +18,13 @@ import { MAX_LIVE_COUNT_NAME_CHARS } from './constants.ts';
  * Ids a framework makes up per render, which look like handles and are not:
  * Wikipedia's Parsoid numbers every node `mwAQ`, `mwCg`; React's useId gives
  * `:r3:` (18) and `_r_3e_` (19); Amazon counts `a-autoid-83`; Ember, ExtJS,
- * Radix, Headless UI, MUI and the select libraries have their own. A recording
+ * Radix, Headless UI, MUI and the select libraries have their own; Magento names
+ * its grid buttons `id_` plus 32 random characters. A recording
  * that aims at one finds a different element, or none, the next time the page
  * renders. scripts/analyzer.js holds the same pattern; a test keeps them equal.
  */
 export const GENERATED_ID =
-  /^(mw[\w-]{1,4}|:r[0-9a-z]+:|_r_[0-9a-z]+_|a-(autoid|popover)-\d+|ember\d+|ext-gen\d+|radix-[\w:-]+|headlessui-[\w-]+|mui-\d+|react-select-\d+|downshift-\d+|[a-f0-9]{8}-[a-f0-9]{4}-)|[0-9]{6,}/i;
+  /^(mw[\w-]{1,4}|:r[0-9a-z]+:|_r_[0-9a-z]+_|a-(autoid|popover)-\d+|ember\d+|ext-gen\d+|id_[0-9a-z]{20,}|radix-[\w:-]+|headlessui-[\w-]+|mui-\d+|react-select-\d+|downshift-\d+|[a-f0-9]{8}-[a-f0-9]{4}-)|[0-9]{6,}/i;
 
 /** Whether this id will still name the same element after a re-render. */
 export function stableId(domId: unknown): boolean {
@@ -120,6 +121,16 @@ export function volatileTarget(href: unknown): boolean {
   }
 }
 
+/** Targets a page writes on links that navigate nowhere: a script opens a menu or a dialog instead. */
+const PLACEHOLDER_TARGET = /^\s*(#!?|javascript:.*)?\s*$/i;
+
+/**
+ * Whether a link's target cannot single it out: the analyzer saw it on other links
+ * too, or it is a placeholder every scripted link on the page shares.
+ */
+const sharedTarget = (el: ElementFacts): boolean =>
+  Boolean(el.hrefRepeats) || PLACEHOLDER_TARGET.test(String(rawTargetOf(el) ?? ''));
+
 /** One handle: how to read it off an element, and what else must agree for it to mean anything. */
 export interface Handle {
   /** Its name. */
@@ -145,7 +156,9 @@ export interface Handle {
  */
 export const HANDLES: readonly Handle[] = [
   { kind: 'testId', of: (el) => el.testId },
-  { kind: 'href', of: (el) => (isLink(el) ? targetOf(el) : undefined), scope: 'tag' },
+  // `ambiguous` for a target the page repeats or one that goes nowhere: `a[href="#"]` is every
+  // menu opener on the page, so aiming with it clicked the first one, not the recorded one.
+  { kind: 'href', of: (el) => (isLink(el) ? targetOf(el) : undefined), scope: 'tag', ambiguous: sharedTarget },
   // An id the page author wrote. One this render invented is not a handle at all.
   { kind: 'domId', of: (el) => (stableId(el.domId) ? el.domId : undefined) },
   { kind: 'ariaLabel', of: (el) => (el.ariaLabel ? withoutLiveCount(el.ariaLabel) : undefined), scope: 'tag' },

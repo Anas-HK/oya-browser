@@ -43,6 +43,27 @@ describe('the order of trust', () => {
     );
   });
 
+  it('offers nothing of a target that goes nowhere, since every scripted link shares it', () => {
+    for (const rawHref of ['#', '#!', 'javascript:void(0)', 'JavaScript:;']) {
+      const kinds = handlesOf({ tag: 'a', rawHref, text: 'Marketing' }).map((h) => h.kind);
+      assert.deepEqual(kinds, ['text'], rawHref);
+    }
+  });
+
+  it('offers nothing of a target the page repeats on other links', () => {
+    assert.deepEqual(
+      handlesOf({ tag: 'a', rawHref: '/orders', hrefRepeats: 'true', text: 'Orders' }).map((h) => h.kind),
+      ['text'],
+    );
+  });
+
+  it('still offers a target that is a real in-page anchor', () => {
+    assert.deepEqual(
+      handlesOf({ tag: 'a', rawHref: '#pricing' }).map((h) => h.kind),
+      ['href'],
+    );
+  });
+
   it('offers a link its own target before any id', () => {
     assert.deepEqual(
       handlesOf({ tag: 'a', domId: 'mwCg', rawHref: '/wiki/X' }).map((h) => h.kind),
@@ -65,8 +86,16 @@ describe('the order of trust', () => {
 
 describe('stableId', () => {
   it('keeps an id a person wrote and refuses one a render made up', () => {
-    for (const id of ['search-conversations', 'authWizardNextButton']) assert.equal(stableId(id), true, id);
-    for (const id of ['ember80', 'mwCg', ':r3:', 'ext-gen1023', 'user_1234567890'])
+    for (const id of ['search-conversations', 'authWizardNextButton', 'id_card_number'])
+      assert.equal(stableId(id), true, id);
+    for (const id of [
+      'ember80',
+      'mwCg',
+      ':r3:',
+      'ext-gen1023',
+      'user_1234567890',
+      'id_4Wg7Up3OLZhDz6IDldzbra0Tmi2x7pSg',
+    ])
       assert.equal(stableId(id), false, id);
   });
 });
