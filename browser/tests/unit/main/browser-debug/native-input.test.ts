@@ -15,7 +15,11 @@ interface Sent {
   /** Electron's event name. */ type: string;
 }
 const bounds = { x: 0, y: 0, width: 900, height: 600 };
-const window = { isDestroyed: () => false, isVisible: () => true, isMinimized: () => false } as unknown as BrowserWindow;
+const window = {
+  isDestroyed: () => false,
+  isVisible: () => true,
+  isMinimized: () => false,
+} as unknown as BrowserWindow;
 
 /** A page whose input is recorded, under the given native layer, as if on macOS. */
 function setup(obstruction?: DebugObstruction) {
@@ -39,7 +43,10 @@ it('sends a click under the control shield to the owned page itself', () => {
   try {
     const { page, events } = setup('browser_control_shield');
     assert.doesNotThrow(() => requireDebugMouseAvailable(page));
-    assert.deepEqual(sendDebugMouse(page, { x: 10, y: 20 }, 'mouseClick', () => {}), ['mousedown', 'mouseup']);
+    assert.deepEqual(
+      sendDebugMouse(page, { x: 10, y: 20 }, 'mouseClick', () => {}),
+      ['mousedown', 'mouseup'],
+    );
     assert.deepEqual(events, ['mouseDown', 'mouseUp']);
   } finally {
     Object.defineProperty(process, 'platform', { value: real, configurable: true });
