@@ -6,6 +6,8 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Unreleased
 
+## [1.0.365](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.365) · 2026-12-14
+
 ### Security
 
 - Limited cross-origin access to API, MCP, OAuth and discovery routes. The server now applies the configured origin list without ingress overrides. Secured the routing cookie and removed framework identification headers.
