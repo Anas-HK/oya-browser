@@ -114,13 +114,14 @@ describe('agent discovery manifests', () => {
     assert.equal(manifest.remotes[0].url, 'https://oyabrowser.com/mcp/pool');
   });
 
-  it('keeps plugins/oya-browser/.claude-plugin/plugin.json valid with MCP config and broadened coding-agent metadata', () => {
+  it('keeps plugins/oya-browser/.claude-plugin/plugin.json valid with MCP config and cloud-browser metadata', () => {
     const plugin = JSON.parse(readFileSync(join(ROOT, 'plugins/oya-browser/.claude-plugin/plugin.json'), 'utf8'));
     assert.equal(plugin.mcpServers.oya.url, 'https://oyabrowser.com/mcp/pool');
-    assert.match(plugin.description, /desktop app/i);
+    // The directory listing is the cloud browser only; the desktop app is not part of the plugin.
+    assert.match(plugin.description, /Oya Cloud/i);
     assert.equal(plugin.mcpServers.oya.headers, undefined, 'the directory refuses a key read from the user machine');
     assert.match(plugin.privacyPolicyUrl, /^https:\/\/oyabrowser\.com\/privacy$/);
-    for (const kw of ['playwright', 'playbooks', 'coding-agent', 'claude-code']) {
+    for (const kw of ['browser', 'web-testing', 'claude-code']) {
       assert.ok(plugin.keywords.includes(kw), `plugin.json keywords omits ${kw}`);
     }
   });
