@@ -149,3 +149,13 @@ it('archives, disk images, pages and location files are asked about every time',
   }
   assert.doesNotMatch(agentSavePrompt('https://a.test', 'report.pdf').detail!, /asked every time/);
 });
+
+it('tabs and Unicode spaces mixed with trailing dots cannot hide a runnable extension', () => {
+  for (const name of ['setup.exe.\t', 'setup.exe. ', 'setup.exe 　.']) {
+    assert.match(
+      agentSavePrompt('https://a.test', name).detail!,
+      /“setup\.exe”.*asked every time/,
+      JSON.stringify(name),
+    );
+  }
+});

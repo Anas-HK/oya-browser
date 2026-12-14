@@ -18,7 +18,8 @@ const HIDDEN_CHARACTERS = /[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g;
  * name or shows it to the person uses this, so what they approve is the file that is written.
  */
 export function plainName(suggested: string): string {
-  const name = basename(suggested.replace(HIDDEN_CHARACTERS, '').replace(/[\\\\/]/g, '_')).replace(/[. ]+$/, '');
+  // \s covers tabs and Unicode spaces too, so no mix of them and dots can survive at the end.
+  const name = basename(suggested.replace(HIDDEN_CHARACTERS, '').replace(/[\\\\/]/g, '_')).replace(/[.\s]+$/, '');
   return name.trim() || 'download';
 }
 
