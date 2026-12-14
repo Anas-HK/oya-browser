@@ -74,6 +74,12 @@ export interface LlmProvider {
   readonly name: string;
   /** Whether this provider serves `baseUrl`. */
   handles(baseUrl: string): boolean;
+  /**
+   * What a tool call the server wrote itself must carry as `extra_content` for the endpoint at `baseUrl` to
+   * take it in the conversation's history; undefined when the endpoint may refuse one (a thinking model wants
+   * its own reasoning in front of every call), and it is then never sent one.
+   */
+  writtenCallMark?(baseUrl: string): Record<string, unknown> | undefined;
   /** Sends one request (one attempt) and answers it OpenAI-shaped; throws LlmError on failure. */
   send(request: ChatRequest): Promise<ChatResponse>;
 }

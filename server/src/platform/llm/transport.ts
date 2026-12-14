@@ -114,3 +114,9 @@ export async function withRetries<T>(attempt: () => Promise<T>, wait = pause): P
     }
   }
 }
+
+/**
+ * What Gemini 3 and later take in place of a thought signature on a function call the client ran itself:
+ * Google documents this value for exactly that, and refuses the call (400) with no signature at all.
+ */
+export const WRITTEN_CALL_SIGNATURE = 'skip_thought_signature_validator';

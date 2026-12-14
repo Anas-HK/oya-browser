@@ -13,7 +13,7 @@ import { batchOf, currentId, ELEMENT_MOVED, type Batch } from './batch.ts';
 import { fill, redact } from './placeholders.ts';
 import { trimContext } from './context.ts';
 import { takeScreenshot, addImageTurn } from './screenshot.ts';
-import { chatCompletion } from '../../platform/llm.ts';
+import { chatCompletion, providerFor } from '../../platform/llm.ts';
 import type { ModelTransport } from '../../platform/llm/index.ts';
 import { metrics } from '../../platform/metrics.ts';
 import * as usage from '../../platform/usage.ts';
@@ -28,8 +28,17 @@ import {
 import { newGuard, afterCall, afterEmpty, failed, type Guard } from './guards.ts';
 import { verify, recheck } from './verifier.ts';
 import { CHALLENGE_TOOLS, CHALLENGE_HANDLERS, type Challenges } from './challenge-tools.ts';
-import { agentLowEffort, RECONNECT_WAIT_MS, VERIFY_ROUNDS } from './constants.ts';
+import {
+  agentLowEffort,
+  agentOpeningRead,
+  OPENING_READ_ID,
+  RECONNECT_WAIT_MS,
+  toolsOnDemand,
+  VERIFY_ROUNDS,
+} from './constants.ts';
 import { llmCost } from '../billing/index.ts';
+import { requestShape, traceCall, usageTraced } from './usage-trace.ts';
+import { LOCKED, MORE_TOOLS, isExtra, unlocked } from './extra-tools.ts';
 
 /** Tools after which the page may have changed, so the caller's checkpoint runs. */
 const PAGE_CHANGING = new Set([
@@ -117,6 +126,10 @@ export type LoopContext = {
   signal?: AbortSignal;
   /** Whether a browser tool waits for a browser that dropped its socket to come back (a run that outlives its request). */
   awaitReconnect?: boolean;
+  /** Set once the model asked for the browser's own tools (more_tools), which are then offered to the run's end. */
+  extras?: boolean;
+  /** Model calls the loop has made so far, numbering the usage trace's lines. */
+  calls?: number;
   /** The run's tokens so far, every model call and the check before done included, for the caller to show per run. */
   usage?: RunUsage;
   /** Told the run's tokens so far after each model call, so a run the caller stops still shows what it used. */
@@ -199,6 +212,7 @@ const LOCAL_TOOLS: Record<string, (ctx: LoopContext, args: any) => Promise<strin
   return_data: async (ctx, args) => returnData(ctx, args),
   remember: rememberNote,
   update_plan: async (ctx, args) => ((ctx.plan = Array.isArray(args.steps) ? args.steps : []), planText(ctx.plan)),
+  more_tools: async (ctx) => bringExtras(ctx),
   restart_recording: async (ctx) => (
     await restartRun(ctx.browserId, ctx.values),
     'Recording restarted: do the task again from the start.'
@@ -214,8 +228,14 @@ const runLocal = (ctx: LoopContext, name, args) =>
   Object.hasOwn(LOCAL_TOOLS, name) ? LOCAL_TOOLS[name](ctx, args) : CHALLENGE_HANDLERS[name](ctx.challenges);
 
 /** The tools offered this run: the ones this browser does, the plan, a person, and the challenges when the run has them. */
-const toolsFor = (ctx: LoopContext) => [
-  ...toolsOn(actionsOf(ctx.browserId)),
+const toolsFor = (ctx: LoopContext) => {
+  const { core, extras } = browserTools(ctx);
+  // The browser's own come last, so a run that never asks for them sends the same list, and the same cached start, on every call.
+  return [...core, ...runTools(ctx), ...extras];
+};
+
+/** The tools the loop answers itself or adds for this run: the plan, a restart, a person, challenges, the data to return, a note. */
+const runTools = (ctx: LoopContext) => [
   UPDATE_PLAN,
   RESTART_RECORDING,
   REQUEST_HUMAN,
@@ -223,6 +243,27 @@ const toolsFor = (ctx: LoopContext) => [
   ...(ctx.schema ? [returnDataTool(ctx.schema)] : []),
   ...(ctx.apiKey ? [REMEMBER] : []),
 ];
+
+/**
+ * This browser's tools, as the run is offered them. With tools on demand, the browser's own are
+ * held back behind more_tools until the model asks; a browser that has none of them is not offered it.
+ */
+function browserTools(ctx: LoopContext) {
+  const all = toolsOn(actionsOf(ctx.browserId));
+  if (!toolsOnDemand()) return { core: all, extras: [] };
+  const own = all.filter(isExtra);
+  const extras = ctx.extras ? own : own.length ? [MORE_TOOLS] : [];
+  return { core: all.filter((tool) => !isExtra(tool)), extras };
+}
+
+/** Brings the browser's own tools for the rest of the run, and says which they are and how to use them. */
+function bringExtras(ctx: LoopContext) {
+  ctx.extras = true;
+  return unlocked(browserTools(ctx).extras.map((tool) => tool.function.name));
+}
+
+/** Whether the call is for one of the browser's own tools before more_tools brought it. */
+const locked = (ctx: LoopContext, name) => toolsOnDemand() && !ctx.extras && isExtra({ function: { name } });
 
 /**
  * Said instead of running a script on a task that holds secrets. redact() only
@@ -244,12 +285,19 @@ async function inBrowser(ctx: LoopContext, name, args) {
   return executeTool(ctx.browserId, name, filled(args, ctx.values), ctx.files);
 }
 
+/** Why a call is not run at all, when it is not: the run was stopped, the tool is not offered yet, or a script could read a secret. */
+function refusedCall(ctx: LoopContext, name): string | undefined {
+  if (stopRequested(ctx)) return `Error: tool not run. ${ctx.stop}`;
+  if (locked(ctx, name)) return LOCKED;
+  return name === 'run_script' && Object.keys(ctx.secrets || {}).length ? NO_SCRIPTS : undefined;
+}
+
 /** Runs a call: a local tool here, anything else in the browser. */
 async function invoke(ctx: LoopContext, name, args) {
   try {
-    if (stopRequested(ctx)) return `Error: tool not run. ${ctx.stop}`;
+    const refused = refusedCall(ctx, name);
+    if (refused) return refused;
     if (isLocal(ctx, name)) return await runLocal(ctx, name, args);
-    if (name === 'run_script' && Object.keys(ctx.secrets || {}).length) return NO_SCRIPTS;
     return await inBrowser(ctx, name, args);
   } catch (err) {
     return `Error: ${err.message}`;
@@ -379,10 +427,19 @@ async function requestFor(ctx: LoopContext, messages) {
   return { baseUrl, apiKey, model, messages, tools: toolsFor(ctx), transport, ...effort };
 }
 
+/** Sends the request, logging what it was made of and what it cost when the usage trace is on. */
+async function traced(ctx: LoopContext, request) {
+  const shape = usageTraced() ? requestShape(request.messages, request.tools) : undefined;
+  const asked = Date.now();
+  const completion = await chatCompletion(request);
+  traceCall((ctx.calls = (ctx.calls || 0) + 1), shape, completion.usage, Date.now() - asked);
+  return completion;
+}
+
 /** Asks the model for its next move, billing the tokens. */
 async function complete(ctx: LoopContext, allMessages) {
   await ctx.budget?.();
-  const completion = await chatCompletion(await requestFor(ctx, allMessages));
+  const completion = await traced(ctx, await requestFor(ctx, allMessages));
   // Every iteration of the agentic loop bills, so account per iteration
   // rather than once per request. Each is also one agent step, the unit the
   // platform fee is on, whoever's model it ran on; the verifier's calls are not steps.
@@ -484,10 +541,28 @@ const withUsage = (ctx: LoopContext, result: AgentResult): AgentResult =>
 const answered = (ctx: LoopContext, text: string): AgentResult =>
   withUsage(ctx, { text, toolCalls: [], failed: failed(text), ...(ctx.data !== undefined && { data: ctx.data }) });
 
+/** Whether the conversation is at its very start: nothing answered and nothing read yet. */
+const untouched = (allMessages) => !allMessages.some((m) => m.role === 'assistant' || m.role === 'tool');
+
+/**
+ * Starts the run's loop guard, and reads the page before the model's first turn, as the analyze_page call it would have opened with, so
+ * the run does not spend a model call asking. It goes through the same path as a call the model made:
+ * redacted, guarded and kept alike. Only for a provider that takes a call the server wrote, and not
+ * once the conversation holds an answer or a read of its own.
+ */
+async function openingRead(ctx: LoopContext, allMessages) {
+  ctx.guard ??= newGuard();
+  if (!agentOpeningRead() || !untouched(allMessages)) return;
+  const mark = providerFor(ctx.llm.baseUrl).writtenCallMark?.(ctx.llm.baseUrl);
+  if (!mark) return;
+  const call = { id: OPENING_READ_ID, extra_content: mark, function: { name: 'analyze_page', arguments: '{}' } };
+  await handleToolCalls(ctx, allMessages, { content: null, tool_calls: [call] });
+}
+
 /** Loops until the model answers in text, or CHAT_MAX_ITERATIONS runs out. */
 export async function agentLoop(ctx: LoopContext, allMessages): Promise<AgentResult> {
   const maxIterations = parseInt(process.env.CHAT_MAX_ITERATIONS || DEFAULT_MAX_ITERATIONS, 10);
-  ctx.guard ??= newGuard();
+  await openingRead(ctx, allMessages);
   for (let iterations = 0; iterations < maxIterations; iterations++) {
     wrapUp(allMessages, maxIterations - iterations, maxIterations);
     const text = stopRequested(ctx) || (await iterate(ctx, allMessages));

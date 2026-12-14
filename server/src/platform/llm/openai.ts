@@ -4,7 +4,7 @@
  * default strategy, serving any base URL no other provider claims.
  */
 import type { ChatRequest, LlmProvider } from './types.ts';
-import { baseOf, postJson } from './transport.ts';
+import { baseOf, postJson, WRITTEN_CALL_SIGNATURE } from './transport.ts';
 import { geminiSchema } from './gemini-schema.ts';
 
 /**
@@ -48,6 +48,9 @@ function bodyFor(r: ChatRequest) {
 export const openai: LlmProvider = {
   name: 'openai',
   handles: () => true,
+  // Gemini's own endpoint only: any other compatible server is unknown, and one that refuses the call fails the whole run.
+  writtenCallMark: (baseUrl) =>
+    takesEffort(baseUrl) ? { google: { thought_signature: WRITTEN_CALL_SIGNATURE } } : undefined,
   send: (request) =>
     postJson(
       `${baseOf(request.baseUrl)}/chat/completions`,

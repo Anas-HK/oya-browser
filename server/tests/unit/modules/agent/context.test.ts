@@ -48,6 +48,14 @@ describe('condenseOldPages', () => {
     condenseOldPages(messages);
     assert.equal(messages.filter((m) => m.role === 'tool')[0].content, 'Clicked element 3');
   });
+
+  it('keeps the guide more_tools answered with, however long, since the tools it brought stay offered', () => {
+    const guide = 'how to use them '.repeat(500);
+    const asked = { role: 'assistant', content: null, tool_calls: [{ id: 'm0', function: { name: 'more_tools' } }] };
+    const messages = [...HEAD, asked, { role: 'tool', tool_call_id: 'm0', content: guide }, ...toolTurn('b', 1, PAGE)];
+    condenseOldPages(messages);
+    assert.equal(messages[3].content, guide);
+  });
 });
 
 describe('trimContext', () => {

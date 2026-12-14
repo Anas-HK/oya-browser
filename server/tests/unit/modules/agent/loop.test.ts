@@ -682,6 +682,90 @@ describe('agentLoop', () => {
     assert.deepEqual(await run(), ['low', 'low', undefined]);
   });
 
+  describe('the opening page read', () => {
+    // Native Gemini, the provider that takes a call the server wrote; it speaks its own request shape.
+    const GEMINI = { ...LLM, baseUrl: 'https://aiplatform.googleapis.com/v1/publishers/google' };
+    const said = (text) => ({ candidates: [{ content: { parts: [{ text }] } }] });
+    const flagOn = (t) => {
+      process.env.OYA_AGENT_OPENING_READ = '1';
+      t.after(() => delete process.env.OYA_AGENT_OPENING_READ);
+    };
+    /** Every part the model's first request carried, whatever its shape. */
+    const firstParts = (llm) => JSON.stringify(llm.requests[0].contents ?? llm.requests[0].messages);
+
+    it('hands the model the page with its first request, as an analyze_page call it made, when the flag is on', async (t) => {
+      flagOn(t);
+      const llm = stubLlm([said('DONE: read')]);
+      await agentLoop(ctx({ llm: GEMINI }), start());
+      const parts = llm.requests[0].contents.flatMap((c) => c.parts);
+      assert.equal(parts.find((p) => p.functionCall)?.functionCall.name, 'analyze_page');
+      assert.equal(parts.find((p) => p.functionCall)?.thoughtSignature, 'skip_thought_signature_validator');
+      assert.equal(parts.find((p) => p.functionResponse)?.functionResponse.name, 'analyze_page');
+      assert.ok(browser.calls.some((c) => c.action === 'analyze'));
+    });
+
+    it('leaves the model to ask for the page itself while the flag is off', async () => {
+      const llm = stubLlm([said('DONE: read')]);
+      await agentLoop(ctx({ llm: GEMINI }), start());
+      assert.doesNotMatch(firstParts(llm), /functionCall/);
+    });
+
+    it('marks the call as Gemini asks on its OpenAI-style endpoint too', async (t) => {
+      flagOn(t);
+      const llm = stubLlm([textReply('DONE: read')]);
+      const google = { ...LLM, baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai' };
+      await agentLoop(ctx({ llm: google }), start());
+      const asked = llm.requests[0].messages.find((m) => m.tool_calls);
+      assert.equal(asked.tool_calls[0].function.name, 'analyze_page');
+      assert.deepEqual(asked.tool_calls[0].extra_content, {
+        google: { thought_signature: 'skip_thought_signature_validator' },
+      });
+    });
+
+    it('writes no call for a provider that may refuse one it did not make', async (t) => {
+      flagOn(t);
+      const llm = stubLlm([textReply('DONE: read')]);
+      await agentLoop(ctx(), start());
+      assert.doesNotMatch(firstParts(llm), /analyze_page|tool_calls/);
+    });
+
+    it('reads nothing on a follow-up, whose conversation already holds an answer', async (t) => {
+      flagOn(t);
+      const llm = stubLlm([said('DONE: read')]);
+      const chat = [...start(), { role: 'assistant', content: 'earlier' }, { role: 'user', content: 'and now?' }];
+      await agentLoop(ctx({ llm: GEMINI }), chat);
+      assert.doesNotMatch(firstParts(llm), /functionCall/);
+    });
+
+    it('hands over the error when the page cannot be read, and the run goes on', async (t) => {
+      flagOn(t);
+      answer = (a) => (a === 'analyze' ? { ok: false, error: 'busy' } : { ok: true, data: {} });
+      const llm = stubLlm([said('FAILED: no page')]);
+      const result = await agentLoop(ctx({ llm: GEMINI }), start());
+      assert.match(firstParts(llm), /Error/);
+      assert.equal(result.failed, true);
+    });
+  });
+
+  it('traces each model call when OYA_AGENT_TRACE_USAGE is on, numbered in order, and not otherwise', async (t) => {
+    const info = t.mock.method(console, 'info', () => {});
+    const run = () => {
+      stubLlm([toolReply(['navigate', { url: 'https://a.test' }]), textReply('DONE: saved')]);
+      return agentLoop(ctx(), start());
+    };
+    await run();
+    assert.equal(info.mock.callCount(), 0);
+    process.env.OYA_AGENT_TRACE_USAGE = '1';
+    t.after(() => delete process.env.OYA_AGENT_TRACE_USAGE);
+    await run();
+    const lines = info.mock.calls.map((c) => JSON.parse(String(c.arguments[0]).replace('[agent-usage] ', '')));
+    assert.deepEqual(
+      lines.map((l) => l.step),
+      [1, 2],
+    );
+    assert.deepEqual(lines[1].called, ['navigate']);
+  });
+
   it('still shows the checker the screenshot when the page could not be read, the two being read together', async () => {
     answer = (a, params) =>
       a === 'analyze'

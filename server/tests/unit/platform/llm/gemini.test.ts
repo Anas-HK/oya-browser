@@ -1,7 +1,7 @@
 /** Native Gemini diagnostics serialize an explicit output limit and retain caller cancellation. */
 import { afterEach, it, mock } from 'node:test';
 import assert from 'node:assert/strict';
-import { gemini } from '../../../../src/platform/llm/gemini.ts';
+import { fromGemini, gemini } from '../../../../src/platform/llm/gemini.ts';
 afterEach(() => mock.restoreAll());
 it('propagates diagnostic limits to the native Gemini request', async () => {
   const abort = new AbortController();
@@ -33,4 +33,18 @@ it('sends an OpenAI-style audio part to native Gemini as inline audio data', asy
     { text: 'Transcribe.' },
     { inlineData: { mimeType: 'audio/wav', data: 'UklGRg==' } },
   ]);
+});
+it('reports cached prompt tokens where OpenAI does, as part of the prompt count, and nothing when Gemini reports none', () => {
+  const usageMetadata = {
+    promptTokenCount: 900,
+    cachedContentTokenCount: 700,
+    candidatesTokenCount: 10,
+    thoughtsTokenCount: 5,
+  };
+  assert.deepEqual(fromGemini({ candidates: [], usageMetadata }).usage, {
+    prompt_tokens: 900,
+    completion_tokens: 15,
+    prompt_tokens_details: { cached_tokens: 700 },
+  });
+  assert.deepEqual(fromGemini({ candidates: [] }).usage, { prompt_tokens: 0, completion_tokens: 0 });
 });

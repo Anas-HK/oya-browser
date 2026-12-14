@@ -78,6 +78,22 @@ export const AGENT_VERIFY = process.env.OYA_AGENT_VERIFY !== '0';
  * off until a run on the task suite shows it passes as many tasks as full effort does.
  */
 export const agentLowEffort = () => process.env.OYA_AGENT_LOW_EFFORT === '1';
+/**
+ * OYA_AGENT_TOOLS_ON_DEMAND=1 holds the browser's own tools (notifications, bookmarks, history,
+ * shortcuts, developer tools) back until the model asks for them (extra-tools.ts), which makes every
+ * call shorter. Off by default: it stays off until runs on tasks that need those tools show the
+ * model asks for them as reliably as it used them when they were always there.
+ */
+export const toolsOnDemand = () => process.env.OYA_AGENT_TOOLS_ON_DEMAND === '1';
+/**
+ * OYA_AGENT_OPENING_READ=1 reads the page before the model's first turn and hands it over as if the model
+ * had asked, which is what nearly every run spends its first call asking for. Off by default: the page then
+ * reaches the model before it asked for it, and a run bills one step fewer, both of which are the owner's call.
+ * A run that answers without acting has then read a page, so it is checked before done like any other.
+ */
+export const agentOpeningRead = () => process.env.OYA_AGENT_OPENING_READ === '1';
+/** The id of the tool call the opening read is written under. It starts with the tool's name, which is where Gemini's adapter reads a result's tool from. */
+export const OPENING_READ_ID = 'analyze_page:opening';
 /** Recent calls the loop guard remembers: enough for the longest cycle twice over, and then some. */
 export const GUARD_HISTORY = 12;
 /** Hex characters of a result's digest kept in a call's key: plenty to tell two results apart. */

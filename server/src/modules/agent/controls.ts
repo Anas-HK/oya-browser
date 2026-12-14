@@ -5,7 +5,7 @@
 import { sendCommand } from '../browsers/socket.ts';
 import { elementsOf, setElements } from './recorder.ts';
 import { analysisText } from './element-index.ts';
-import { changeNote, hasChanged } from './changes.ts';
+import { changeNote, hasChanged, noteAnalysis, pageUrl } from './changes.ts';
 import { CLICK_RECHECK_MS, CLICK_RECHECK_POLL_MS, PAGE_FORMAT } from './constants.ts';
 
 /** What the model is told when an element id is not in the latest analysis. */
@@ -46,25 +46,59 @@ async function settledPage(browserId, expected) {
   return r;
 }
 
+/** An address without its #fragment, which names a place in a document rather than another one. */
+const documentOf = (url: string) => url.split('#')[0];
+
+/**
+ * Whether the action landed on a document the model has not read: another address than the last
+ * page it was shown, or any page when a run has shown it none yet (its opening navigate).
+ * Asked before the change note remembers the new page.
+ */
+function arrivedElsewhere(browserId: string, data): boolean {
+  const before = pageUrl(browserId);
+  const after = data?.facts?.url;
+  return !!after && (!before || documentOf(before) !== documentOf(after));
+}
+
 /** The CSS selector for an element id from the latest analysis. */
 export const byId = (elementId) => `[data-ac-id="${elementId}"]`;
 
 /**
- * The elements of the page an action left behind, added to what the action
- * says, with what it changed (changes.ts). Without it the model must call
- * analyze_page after every click merely to learn the new ids, which costs a
- * round trip and a whole page; the elements alone are short and are what it
- * needs to act again. `expected` says the action should visibly change the page.
+ * The page an action left behind, added to what the action says, with what it
+ * changed (changes.ts). Without it the model must call analyze_page after every
+ * click merely to learn the new ids, which costs a round trip and a whole page.
+ * On the same page the elements alone are sent: they are short and are what it
+ * needs to act again. On a page it has just arrived at, the words come too: it
+ * has read none of them, and a total, a message or an answer that is not an
+ * element otherwise costs it another call, or several scripts, to find.
+ * `expected` says the action should visibly change the page.
  */
 export async function withControls(browserId, said, expected = false) {
   const r = await settledPage(browserId, expected);
-  if (!r.ok || !r.data?.elements?.length) return said;
+  if (!r.ok) return said;
+  if (!r.data?.elements?.length) return wordsOnly(browserId, said, r.data);
+  // Both asked before the page is remembered: they compare it with the one the model holds.
   const same = sameElements(browserId, r.data.elements);
+  const arrived = arrivedElsewhere(browserId, r.data);
   setElements(browserId, r.data.elements, r.data.modal);
   const change = changeNote(browserId, r.data, expected);
-  const head = `${said}${change ? `. ${change}` : ''}`;
-  // A page that did not move leaves every id where it was, so sending the index
-  // again buys the model nothing and costs it the whole list on every later turn.
-  if (same) return `${head}\n\n${UNCHANGED}`;
-  return `${head}\n\n${analysisText(r.data, { content: false })}`;
+  return `${said}${change ? `. ${change}` : ''}\n\n${leftBehind(r.data, same, arrived)}`;
 }
+
+/**
+ * A page with nothing to act on: its words when the model has just arrived at it, since they are
+ * all it has, and otherwise what the action said alone. The elements the model holds are left as
+ * they are: a read that came back empty mid-load must not cost it the ids it is working with.
+ */
+function wordsOnly(browserId: string, said: string, data) {
+  if (!arrivedElsewhere(browserId, data)) return said;
+  noteAnalysis(browserId, data);
+  return `${said}\n\n${analysisText(data, { content: true })}`;
+}
+
+/**
+ * The page as the model is told it. One that did not move leaves every id where it was, so sending
+ * the index again buys the model nothing and costs it the whole list on every later turn.
+ */
+const leftBehind = (data, same: boolean, arrived: boolean) =>
+  same && !arrived ? UNCHANGED : analysisText(data, { content: arrived });

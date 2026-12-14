@@ -6,7 +6,7 @@
  * the shared OpenAI shape, including images and Gemini 3's thought signatures.
  */
 import type { ChatRequest, LlmProvider } from './types.ts';
-import { baseOf, postJson } from './transport.ts';
+import { baseOf, postJson, WRITTEN_CALL_SIGNATURE } from './transport.ts';
 import { geminiSchema } from './gemini-schema.ts';
 
 /**
@@ -28,6 +28,7 @@ const endpointFor = ({ baseUrl, apiKey, model }: ChatRequest) =>
 export const gemini: LlmProvider = {
   name: 'gemini',
   handles: isNative,
+  writtenCallMark: () => ({ thoughtSignature: WRITTEN_CALL_SIGNATURE }),
   send: async (request) =>
     fromGemini(
       await postJson(endpointFor(request), { 'Content-Type': 'application/json' }, toGemini(request), request.signal),
@@ -156,10 +157,16 @@ export function fromGemini(body) {
 /**
  * Gemini's token counts in OpenAI's usage shape, zero when absent. A thinking model reports its thoughts
  * apart from the answer and bills them as output, so they count as completion tokens, as OpenAI's do.
+ * Cached prompt tokens, when Gemini reports any, go in OpenAI's place for them; they are part of the prompt count, not extra.
  */
 function tokenUsage(meta) {
   const output = (meta?.candidatesTokenCount || 0) + (meta?.thoughtsTokenCount || 0);
-  return { prompt_tokens: meta?.promptTokenCount || 0, completion_tokens: output };
+  const cached = meta?.cachedContentTokenCount;
+  return {
+    prompt_tokens: meta?.promptTokenCount || 0,
+    completion_tokens: output,
+    ...(cached ? { prompt_tokens_details: { cached_tokens: cached } } : {}),
+  };
 }
 
 /** The text parts of a Gemini response, concatenated. */

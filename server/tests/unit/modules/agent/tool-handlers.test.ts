@@ -10,6 +10,7 @@ ownDataDir();
 const { TOOL_HANDLERS } = await import('../../../../src/modules/agent/tool-handlers.ts');
 const { BROWSER_TOOLS } = await import('../../../../src/modules/agent/tools.ts');
 const recorder = await import('../../../../src/modules/agent/recorder.ts');
+const { forgetPage } = await import('../../../../src/modules/agent/changes.ts');
 const { MAX_ANALYSIS_CHARS, NAVIGATE_TIMEOUT_MS, CLICK_RECHECK_MS, CLICK_RECHECK_POLL_MS } =
   await import('../../../../src/modules/agent/constants.ts');
 const { scriptedBrowser } = await import('../../support/agent.ts');
@@ -144,6 +145,70 @@ describe('tool handlers', () => {
     // A page that did move brings its new ids with it.
     answer = () => ({ ok: true, data: { elements: [{ id: 1, type: 'button', text: 'Next', visible: true }] } });
     assert.match(await run('click', { element_id: 1 }), /Element Index/);
+  });
+
+  describe('the page an action lands on', () => {
+    /** An analysis of `url` with one heading the element index never carries, and one button. */
+    const page = (url, words) => ({
+      ok: true,
+      data: {
+        format: 'markdown',
+        facts: { url, title: 't', elements: '1 total' },
+        blocks: [
+          { kind: 'heading', level: 1, text: words },
+          { kind: 'button', id: 1, text: 'Go' },
+        ],
+        elements: [{ id: 1, type: 'button', text: 'Go', visible: true }],
+      },
+    });
+
+    /** Reads `from`, then clicks and lands on `to`; answers what the click said. */
+    async function land(from, to) {
+      const pages = [page(from, 'Dashboard'), page(to, '351 records found')];
+      answer = (action) =>
+        action === 'analyze' ? (pages.shift() ?? page(to, '351 records found')) : { ok: true, data: {} };
+      await run('analyze_page');
+      return run('click', { element_id: 1 });
+    }
+
+    it('answers with the words of a page it has just arrived at, so a total needs no second read', async () => {
+      const said = await land('https://a.test/', 'https://a.test/reviews');
+      assert.match(said, /Changed: the page moved to https:\/\/a\.test\/reviews/);
+      assert.match(said, /351 records found/);
+    });
+
+    it('answers with the words of the first page a run is shown, its opening navigate having none before it', async () => {
+      forgetPage(BROWSER);
+      answer = (action) =>
+        action === 'analyze' ? page('https://a.test/reviews', '351 records found') : { ok: true, data: {} };
+      assert.match(await run('navigate', { url: 'https://a.test/reviews' }), /351 records found/);
+    });
+
+    it('answers with the words of a page it arrived at even when the page has nothing to act on', async () => {
+      const bare = page('https://a.test/plain', 'Only words here');
+      bare.data.elements = [];
+      bare.data.blocks = [{ kind: 'heading', level: 1, text: 'Only words here' }];
+      forgetPage(BROWSER);
+      answer = (action) => (action === 'analyze' ? bare : { ok: true, data: {} });
+      assert.match(await run('navigate', { url: 'https://a.test/plain' }), /Only words here/);
+    });
+
+    it('answers with the elements alone when the page stayed where it was', async () => {
+      const said = await land('https://a.test/', 'https://a.test/');
+      assert.doesNotMatch(said, /351 records found/);
+    });
+
+    it('treats a new #fragment as the same page', async () => {
+      const said = await land('https://a.test/', 'https://a.test/#top');
+      assert.doesNotMatch(said, /351 records found/);
+    });
+
+    it('sends the words of a new page even when its elements match the old one', async () => {
+      recorder.setElements(BROWSER, [{ id: 1, type: 'button', text: 'Go', visible: true }]);
+      const said = await land('https://a.test/', 'https://a.test/reviews');
+      assert.doesNotMatch(said, /ids you were given still work/);
+      assert.match(said, /351 records found/);
+    });
   });
 
   describe('a click that seems to change nothing', () => {

@@ -13,6 +13,8 @@ import {
 
 /** Tools whose long results are logs and lists, not pages: they are never condensed as a page read. */
 const NOT_PAGES = new Set([
+  // Its answer is the guide to the tools it brought: condensed, the model would hold tools it was never told how to use.
+  'more_tools',
   'read_network',
   'read_console',
   'list_tabs',
