@@ -50,6 +50,13 @@ const RECORDED = new Set([
 const ELEMENT_ACTIONS = ['click', 'double_click', 'type', 'select_option', 'upload_file', 'hover'];
 /** Tools whose step needs the tab it ended up on, since a tab id dies with the session. */
 const TAB_ACTIONS = new Set(['open_tab', 'switch_tab', 'close_tab']);
+/**
+ * Acts that can load another page without saying so. The step is marked when one did, because generated
+ * Playwright runs its next line at once: a filter typed while the old page was still up was lost with it.
+ * shortcut: only the acts whose answer re-reads the page can be marked, so Enter in a field that submits is
+ * not; have press_key and double_click answer through withControls when a replay is seen to race one.
+ */
+const LEAVES = new Set(['click', 'select_option']);
 /** Tool arguments copied into a step as given. */
 const STEP_ARGS = [
   'url',
@@ -143,9 +150,9 @@ export function lastRun(browserId) {
 }
 
 /**
- * Whether a run did something a playbook can replay. Navigating alone is not
- * enough: a run that only visited and read pages replays as page loads that
- * produce nothing, since reading needs the model. Refused calls never become
+ * Whether a run did something worth offering to save as a playbook. Navigating alone is not
+ * enough to offer it: a run that only visited and read pages replays as page loads, since
+ * reading needs the model. Saving one when asked is still allowed (catalog.ts). Refused calls never become
  * steps, so this is what actually happened, not what was attempted.
  */
 export const hasReplayableSteps = (run) => !!run?.steps.some((s) => s.action !== 'navigate');
@@ -316,12 +323,12 @@ function closesUnusedTab(run, name) {
 }
 
 /** Append a replayable tool call to the browser's current run, with typed values redacted to placeholders. */
-export async function recordStep(browserId, name, args, values, acted?) {
+export async function recordStep(browserId, name, args, values, acted?, left = false) {
   const run = runs.get(browserId);
   if (!run || !RECORDED.has(name)) return;
   if (closesUnusedTab(run, name)) return void run.steps.pop();
   dropRedundantStart(run, name);
-  const step: any = { action: name };
+  const step: any = { action: name, ...(left && LEAVES.has(name) ? { leaves: true } : {}) };
   aim(step, run, name, args, values, acted);
   if (TAB_ACTIONS.has(name)) step.tabUrl = await tabHandle(browserId);
   run.steps.push(step);

@@ -86,7 +86,15 @@ describe('the order of trust', () => {
 
 describe('stableId', () => {
   it('keeps an id a person wrote and refuses one a render made up', () => {
-    for (const id of ['search-conversations', 'authWizardNextButton', 'id_card_number'])
+    for (const id of [
+      'search-conversations',
+      'authWizardNextButton',
+      'id_card_number',
+      'header1',
+      'SIDEBAR',
+      'reviewGrid_filter_detail',
+      'customerAccountNavigationLink2',
+    ])
       assert.equal(stableId(id), true, id);
     for (const id of [
       'ember80',
@@ -95,6 +103,9 @@ describe('stableId', () => {
       'ext-gen1023',
       'user_1234567890',
       'id_4Wg7Up3OLZhDz6IDldzbra0Tmi2x7pSg',
+      'reviewGrid_filter_created_at3B368ixpU2qYKczuX7brGbbivpY09rO9_from',
+      'reviewGrid_filter_created_attBwcaYCEfsgXxOKVhLDBEGntNPlFyHS4_to',
+      'IQV8XNN',
     ])
       assert.equal(stableId(id), false, id);
   });

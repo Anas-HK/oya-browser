@@ -19,16 +19,25 @@ import { MAX_LIVE_COUNT_NAME_CHARS } from './constants.ts';
  * Wikipedia's Parsoid numbers every node `mwAQ`, `mwCg`; React's useId gives
  * `:r3:` (18) and `_r_3e_` (19); Amazon counts `a-autoid-83`; Ember, ExtJS,
  * Radix, Headless UI, MUI and the select libraries have their own; Magento names
- * its grid buttons `id_` plus 32 random characters. A recording
+ * its grid buttons `id_` plus 32 random characters, and puts the same kind of token
+ * inside a date filter's id (`reviewGrid_filter_created_at3B36…rO9_from`): a run of 32 or
+ * more letters and digits with a digit in it is a token, not a word. A recording
  * that aims at one finds a different element, or none, the next time the page
  * renders. scripts/analyzer.js holds the same pattern; a test keeps them equal.
  */
 export const GENERATED_ID =
-  /^(mw[\w-]{1,4}|:r[0-9a-z]+:|_r_[0-9a-z]+_|a-(autoid|popover)-\d+|ember\d+|ext-gen\d+|id_[0-9a-z]{20,}|radix-[\w:-]+|headlessui-[\w-]+|mui-\d+|react-select-\d+|downshift-\d+|[a-f0-9]{8}-[a-f0-9]{4}-)|[0-9]{6,}/i;
+  /^(mw[\w-]{1,4}|:r[0-9a-z]+:|_r_[0-9a-z]+_|a-(autoid|popover)-\d+|ember\d+|ext-gen\d+|id_[0-9a-z]{20,}|radix-[\w:-]+|headlessui-[\w-]+|mui-\d+|react-select-\d+|downshift-\d+|[a-f0-9]{8}-[a-f0-9]{4}-)|[0-9]{6,}|(?<![0-9a-z])(?=[0-9a-z]{32,})[a-z]*\d/i;
+
+/**
+ * Magento's grid filters get a seven-character id made fresh on each load (`IQV8XNN`, `FTC42Y9`): capitals
+ * and digits only, with at least one of each. Apart from GENERATED_ID because that one ignores case, and
+ * in lower case this is every seven-letter word with a digit after it.
+ */
+const SHORT_TOKEN = /^(?=.*\d)(?=.*[A-Z])[A-Z0-9]{7}$/;
 
 /** Whether this id will still name the same element after a re-render. */
 export function stableId(domId: unknown): boolean {
-  return Boolean(domId) && !GENERATED_ID.test(String(domId));
+  return Boolean(domId) && !GENERATED_ID.test(String(domId)) && !SHORT_TOKEN.test(String(domId));
 }
 
 /**

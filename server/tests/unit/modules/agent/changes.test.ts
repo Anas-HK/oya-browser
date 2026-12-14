@@ -3,7 +3,7 @@
  */
 import { describe, it, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { changeNote, noteAnalysis, forgetPage } from '../../../../src/modules/agent/changes.ts';
+import { changeNote, leftSince, noteAnalysis, forgetPage } from '../../../../src/modules/agent/changes.ts';
 
 const B = 'b-changes';
 /** An analysis with these facts and elements. */
@@ -46,5 +46,20 @@ describe('changeNote', () => {
 
   it('says nothing before it has seen the page once', () => {
     assert.equal(changeNote(B, page({ url: 'https://a.test/x' }), true), '');
+  });
+});
+
+describe('leftSince', () => {
+  beforeEach(() => forgetPage(B));
+
+  it('is true once another document is loaded, and false for a jump within the same one', () => {
+    noteAnalysis(B, page({ url: 'https://a.test/list#top' }));
+    assert.equal(leftSince(B, 'https://a.test/list'), false);
+    assert.equal(leftSince(B, 'https://a.test/other'), true);
+  });
+
+  it('is false when the page was never read before the act', () => {
+    noteAnalysis(B, page({ url: 'https://a.test/list' }));
+    assert.equal(leftSince(B, undefined), false);
   });
 });

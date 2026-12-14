@@ -110,6 +110,8 @@ export const DEFAULT_MAX_ITERATIONS = '200';
 export const RUN_SCRIPT_OUTPUT_CHARS = 8_000;
 /** How long after an action that seemed to change nothing the page is read once more. */
 export const CLICK_RECHECK_MS = 1500;
+/** How long an action's answer waits for a page that has just been covered to load and go quiet, before it is read as it is. */
+export const COVER_WAIT_MS = 5000;
 /** How often the page is read during that wait: most redraws land well inside it, and the model need not wait them out. */
 export const CLICK_RECHECK_POLL_MS = 250;
 /** How long wait_for waits by default, in ms. */

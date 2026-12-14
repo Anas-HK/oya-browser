@@ -11,7 +11,7 @@ const { handlesOf, withoutLiveCount, rawTargetOf, volatileTarget } = workflow as
 import { pipesOf } from '../agent/chat.ts';
 import { HttpError } from '../../platform/errors.ts';
 import { Status } from '../../platform/http-status.ts';
-import { DEFAULT_SCROLL_PX, SCOPED_LOOKUP_MS, WORKFLOW_SCHEMA } from './constants.ts';
+import { DEFAULT_SCROLL_PX, LEAVE_WAIT_MS, SCOPED_LOOKUP_MS, WORKFLOW_SCHEMA } from './constants.ts';
 import { HAS_PLACEHOLDER, variablesOf } from './variables.ts';
 import { javascript } from './playwright-js.ts';
 import { python } from './playwright-python.ts';
@@ -65,6 +65,8 @@ export interface Dialect {
   css(selector: string): string;
   byLabel(parts: Part[], exact: boolean): string;
   byText(parts: Part[], exact: boolean): string;
+  /** A control by its recorded name, which is its words or, for an icon with none, its title. */
+  byName(parts: Part[]): string;
   byPlaceholder(text: string): string;
   goto(url: string): string[];
   click(locator: string): string[];
@@ -92,6 +94,8 @@ export interface Dialect {
   /** Waits a short while for an element, so an optional step that is not there is skipped soon. */
   appear(locator: string, ms: number): string[];
   optional(lines: string[]): string[];
+  /** The step's lines, then a wait for the page they load, so the next step does not act on the old one. */
+  leaving(lines: string[], ms: number): string[];
   module(module: Module): string;
 }
 
@@ -133,9 +137,17 @@ function partsOf(text: string): Part[] {
 }
 
 /**
+ * A field by the name its form submits it under. For typing, this goes before the recorded words: an input
+ * with no label of its own is recorded with the words around it (a grid's whole filter row), which Playwright's
+ * label lookup never finds. Only for typing, since radio buttons and checkboxes share one name.
+ */
+const fieldByName = (d: Dialect, el) => d.css(`${el.tag || ''}[name=${s(el.name)}]`);
+
+/**
  * How each handle reads as a Playwright locator. Which handle to reach for first
  * is not decided here, `HANDLES` decides, so this code and a recording's replay
- * always aim at the same element.
+ * aim at the same element. One difference in how: typing into a named field goes by
+ * that name here (fieldByName), where the replay matches the recorded words.
  */
 const AS_LOCATOR: Record<string, LocatorFor> = {
   testId: (d, el) => d.byTestId(el.testId),
@@ -148,11 +160,13 @@ const AS_LOCATOR: Record<string, LocatorFor> = {
   // container where this name occurs once ('[data-row="7"] button:text-is("View")').
   scoped: (d, el) => d.css(el.scoped),
   // A form field is found by its label, as a person reads it; anything else by its words.
-  text: (d, el, step) =>
-    step.action === 'type' || FIELD_TAGS.has(el.tag)
+  text: (d, el, step) => {
+    if (step.action === 'type' && el.name) return fieldByName(d, el);
+    return step.action === 'type' || FIELD_TAGS.has(el.tag)
       ? d.byLabel(partsOf(el.text), false)
-      : d.byText(partsOf(el.text), true),
-  name: (d, el) => d.css(`${el.tag || ''}[name=${s(el.name)}]`),
+      : d.byName(partsOf(el.text));
+  },
+  name: (d, el) => fieldByName(d, el),
   placeholder: (d, el) => d.byPlaceholder(el.placeholder),
   path: (d, el) => d.css(el.path),
 };
@@ -290,7 +304,8 @@ function requiredLines(d: Dialect, step) {
   // Worded apart from "Cannot replay": reports count that prefix as steps with no stable handle.
   if (!known) return d.refuse(`No Playwright code for the step ${s(step.action)}. Re-record this step.`);
   if (NEEDS_ELEMENT.has(step.action) && !aimable(d, step)) return refusal(d, step);
-  return LINES[step.action](d, step);
+  const lines = LINES[step.action](d, step);
+  return step.leaves && !step.opensTab ? d.leaving(lines, LEAVE_WAIT_MS) : lines;
 }
 
 /** The only languages there is code for, so a typo is a 400 and not a silent default. */
@@ -331,12 +346,18 @@ const setupOf = (pb, vars: string[]) => ({
   tabs: pb.steps.some((step) => TAB_STEPS.has(step.action)),
 });
 
+/**
+ * The step, noted when the next one moves to another tab: its page went nowhere, the new tab did, so
+ * waiting for this page to load another would hold the run for the whole wait.
+ */
+const beforeTab = (step, next) => (step.leaves && TAB_STEPS.has(next?.action) ? { ...step, opensTab: true } : step);
+
 /** A playbook as a Playwright module in that language, with non-secret defaults the caller can override. */
 export function renderPlaywright(pb, language = 'javascript') {
   const dialect = dialectFor(language);
   if (pb.schemaVersion === WORKFLOW_SCHEMA) return workflowCode(pb, language);
   const vars = variablesOf(pb.steps);
-  const steps = pb.steps.map((step) => linesOf(dialect, step));
+  const steps = pb.steps.map((step, i) => linesOf(dialect, beforeTab(step, pb.steps[i + 1])));
   return dialect.module({ ...headOf(pb, vars), ...setupOf(pb, vars), steps });
 }
 

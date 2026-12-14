@@ -13,6 +13,19 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 - Limited signup puzzles to 10 per minute per address on each replica by default. Clients receive a retry delay when they reach the limit.
 - Removed the release number from public health responses. Added security headers to the three hosted demo portals and disabled RB2B visitor identification in the production deployment configuration.
 
+### Changed
+
+- A run that only opened a page can be saved as a playbook: when the answer was already on that page, opening it again is the whole replay. Saving one was refused before.
+- The agent is told to finish with the browser on the page that shows its answer, narrowed to it where the site can.
+
+### Fixed
+
+- Generated Playwright waits for the page a recorded click or dropdown choice loaded before running the next step. A replay used to type into the old page and lose what it typed.
+- Recordings no longer aim at ids a site makes afresh on each load: a long random token inside an id, and Magento's seven-character filter ids.
+- Typing into a field with no label of its own is replayed by the field's form name, not by the words around it.
+- A button named only by its title (an icon) is found on replay.
+- After a click that draws a loading mask over the page, the agent is shown the page once it has loaded, not the rows under the mask.
+
 ## [1.0.364](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.364) · 2026-12-14
 
 ### Added

@@ -140,6 +140,9 @@ export const javascript: Dialect = {
   css: (selector) => `page.locator(${s(selector)})`,
   byLabel: (parts, exact) => `page.getByLabel(${text(parts)}${exact ? ', { exact: true }' : ''})`,
   byText: (parts, exact) => `page.getByText(${text(parts)}${exact ? ', { exact: true }' : ''})`,
+  // Visible only: a page's hidden search button carries the same title as the grid's "Search", and comes first.
+  byName: (parts) =>
+    `page.getByText(${text(parts)}, { exact: true }).or(page.getByTitle(${text(parts)}, { exact: true })).locator("visible=true")`,
   byPlaceholder: (words) => `page.getByPlaceholder(${s(words)})`,
   goto: (url) => [`await page.goto(${url});`],
   click: (locator) => onFirst(locator, 'click()'),
@@ -172,5 +175,11 @@ export const javascript: Dialect = {
   answer: (key, question) => `vars[${s(key)}] ?? (await oya.llm.answer(${s(question)}, vars))`,
   appear: (locator, ms) => [`await ${locator}.first().waitFor({ timeout: ${ms} });`],
   optional: (lines) => [`try {`, ...lines.map((line) => `  ${line}`), `} catch {}`],
+  // The wait may time out and the run carries on: a page that did not move this time is not a broken step.
+  leaving: (lines, ms) => [
+    `const was = page.url();`,
+    ...lines,
+    `await page.waitForURL((url) => url.href !== was, { timeout: ${ms} }).catch(() => {});`,
+  ],
   module,
 };
