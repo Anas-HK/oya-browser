@@ -4,7 +4,6 @@
  */
 import { describe, it, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { ownDataDir } from '../../support/data-dir.ts';
 
 ownDataDir();
@@ -42,10 +41,9 @@ describe('fleet routes', () => {
     assert.equal(typeof res.body.uptime, 'number');
   });
 
-  it('reports the release it belongs to, so a client can tell an old server', async () => {
+  it('omits the installed release from public health responses', async () => {
     const res = await callRoute(router, { url: '/health' });
-    const release = JSON.parse(readFileSync(new URL('../../../../../browser/package.json', import.meta.url), 'utf8'));
-    assert.equal(res.body.version, release.version);
+    assert.deepEqual(Object.keys(res.body).sort(), ['browsers', 'status', 'uptime']);
   });
 
   it('refuses provisioning to a tenant key', async () => {

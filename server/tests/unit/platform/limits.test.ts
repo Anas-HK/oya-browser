@@ -36,6 +36,13 @@ describe('consume', () => {
   });
   afterEach(() => mock.timers.reset());
 
+  it('keeps anonymous challenge refusals out of durable per-key usage', () => {
+    const address = '192.0.2.4';
+    for (let i = 0; i < LIMITS.agentChallenge.burst; i++) consume('agentChallenge', address);
+    assert.equal(consume('agentChallenge', address).allowed, false);
+    assert.deepEqual(usage.snapshot(), []);
+  });
+
   it('allows up to the burst and reports what remains', () => {
     const first = consume('command', 'k1');
     assert.equal(first.allowed, true);

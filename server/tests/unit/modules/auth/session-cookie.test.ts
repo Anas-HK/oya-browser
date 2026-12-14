@@ -58,6 +58,14 @@ describe('issueSession', () => {
 });
 
 describe('readRefreshCookie', () => {
+  it('refuses foreign browser requests even when the origin is absent or only the scheme differs', () => {
+    const cookie = 'oya_rt=private';
+    const scheme = { cookie, host: 'oya.example', origin: 'http://oya.example', 'x-forwarded-proto': 'https' };
+    assert.equal(readRefreshCookie(fakeRequest({ headers: scheme })), '');
+    for (const site of ['same-site', 'cross-site'])
+      assert.equal(readRefreshCookie(fakeRequest({ headers: { cookie, 'sec-fetch-site': site } })), '');
+  });
+
   it('reads and decodes the refresh cookie among others', () => {
     const req = fakeRequest({ headers: { cookie: 'a=1; oya_rt=r%2Ft; oya_session=1' } });
     assert.equal(readRefreshCookie(req), 'r/t');

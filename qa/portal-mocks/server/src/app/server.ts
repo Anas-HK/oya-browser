@@ -15,7 +15,7 @@ import {
   page,
 } from '../core/index.ts';
 import { trainingRequest } from './training.ts';
-import { hostedGate } from './hosted.ts';
+import { hostedGate, hostedHeaders } from './hosted.ts';
 import { serveAsset } from './assets.ts';
 import * as availity from '../portals/availity/index.ts';
 import * as carelon from '../portals/carelon/index.ts';
@@ -74,6 +74,7 @@ function reportError(res: Response, error: unknown) {
 
 /** Boundary errors become a visible fixture failure without crashing the listener. */
 function handle(req: Request, res: Response) {
+  if (HOSTED) hostedHeaders(res);
   return route(req, res).catch((error: unknown) => reportError(res, error));
 }
 const server = createServer((req, res) => void handle(req, res));

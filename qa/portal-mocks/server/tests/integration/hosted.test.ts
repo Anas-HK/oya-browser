@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { type ChildProcess, spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { request } from 'node:http';
+import { request, type IncomingHttpHeaders } from 'node:http';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
@@ -19,7 +19,7 @@ const SECRET = 'Hosted-Only-Pass';
 interface Reply {
   /** HTTP status. */ status: number;
   /** Response body. */ text: string;
-  /** The x-robots-tag header. */ robots: string;
+  /** Header policy returned by the hosted server. */ headers: IncomingHttpHeaders;
 }
 
 /** One request to the hosted copy, as `host`. */
@@ -30,9 +30,7 @@ function call(host: string, method: string, path: string, body?: object) {
     const req = request({ host: '127.0.0.1', port: PORT, method, path, headers }, (res) => {
       let text = '';
       res.on('data', (chunk: Buffer) => (text += chunk.toString()));
-      res.on('end', () =>
-        resolve({ status: res.statusCode ?? 0, text, robots: String(res.headers['x-robots-tag'] ?? '') }),
-      );
+      res.on('end', () => resolve({ status: res.statusCode ?? 0, text, headers: res.headers }));
     });
     req.on('error', reject);
     req.end(data);
@@ -86,7 +84,33 @@ test('hosted: the outbox answers only on RadMD, where its emailed code is read',
 test('hosted: nothing is indexed', async () => {
   const robots = await call(AVAILITY, 'GET', '/robots.txt');
   assert.match(robots.text, /Disallow: \//);
-  assert.equal((await call(AVAILITY, 'GET', '/availity/web/public.elegant.login')).robots, 'noindex, nofollow');
+  assert.equal(
+    (await call(AVAILITY, 'GET', '/availity/web/public.elegant.login')).headers['x-robots-tag'],
+    'noindex, nofollow',
+  );
+});
+
+test('hosted: all portal pages, scripts, assets and refusals carry the same security baseline', async () => {
+  for (const [host, path] of [
+    [AVAILITY, '/availity/web/public.elegant.login'],
+    ['radmd.mock.localhost', '/'],
+    ['providerportal.mock.localhost', '/'],
+    [AVAILITY, '/mock/ui.js'],
+    [AVAILITY, '/mock/assets/fidelity.css'],
+    [AVAILITY, '/mock/reset'],
+    [AVAILITY, '/mock/health'],
+  ] as const) {
+    const { headers } = await call(host, 'GET', path);
+    assert.equal(headers['x-robots-tag'], 'noindex, nofollow');
+    assert.equal(headers['x-frame-options'], 'DENY');
+    assert.equal(headers['x-content-type-options'], 'nosniff');
+    assert.equal(headers['referrer-policy'], 'no-referrer');
+    assert.equal(headers['strict-transport-security'], 'max-age=31536000');
+    assert.match(String(headers['permissions-policy']), /camera=\(\)/);
+    const csp = String(headers['content-security-policy']);
+    for (const directive of ["default-src 'self'", "object-src 'none'", "frame-ancestors 'none'", "form-action 'self'"])
+      assert.ok(csp.includes(directive), path);
+  }
 });
 
 test('hosted: the health check answers', async () => {

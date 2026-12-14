@@ -5,11 +5,9 @@
  * httpOnly cookie that page JavaScript cannot read. In localStorage it handed
  * any XSS in the console a way to hold the session open forever.
  *
- * SameSite=Lax means the cookie only comes back to its own origin, so a console
- * served from a different origin than the API, NEXT_PUBLIC_API_URL pointed
- * elsewhere during development, would never send it. In that case the token is
- * returned in the body as before and the caller stores it; `refresh_in_cookie`
- * tells the client which of the two happened.
+ * SameSite=Lax still permits requests from sibling origins. Only the
+ * console's own origin can use or clear the browser session. A split
+ * console supplies its own token in the body instead.
  */
 
 import { SESSION_MAX_AGE_MS } from './constants.ts';
@@ -28,12 +26,19 @@ const REFRESH_COOKIE_PATH = '/api/auth';
  */
 const SESSION_HINT = 'oya_session';
 
-/** Whether the request comes from the API's own origin, so the cookie would come back. */
-function sameOrigin(req) {
-  const origin = req.headers.origin;
-  if (!origin) return true; // same-origin fetch, or a non-browser client
+/** Browser cookie actions must stay on this origin, including requests from sibling sites. */
+export function sameOrigin(req) {
+  const { origin, 'sec-fetch-site': site } = req.headers;
+  if (site === 'same-site' || site === 'cross-site') return false;
+  return origin === undefined || matchesOrigin(req, origin);
+}
+
+/** Compare the browser's origin to the public host and scheme after TLS termination. */
+function matchesOrigin(req, origin: string) {
   try {
-    return new URL(origin).host === req.headers.host;
+    const scheme = req.headers['x-forwarded-proto']?.split(',')[0].trim() || req.protocol;
+    const url = new URL(origin);
+    return url.host === req.headers.host && (!scheme || url.protocol === `${scheme}:`);
   } catch {
     return false;
   }
@@ -48,6 +53,7 @@ const refreshCookiePair = (req) =>
 
 /** The refresh token from the `oya_rt` cookie, or '' when there is none. */
 export function readRefreshCookie(req) {
+  if (!sameOrigin(req)) return '';
   const raw = refreshCookiePair(req);
   if (!raw) return '';
   try {

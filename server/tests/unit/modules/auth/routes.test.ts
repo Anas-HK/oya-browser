@@ -96,7 +96,21 @@ describe('GET /auth/oauth/:provider', () => {
   });
 });
 
+const sibling = { host: 'api.example.com', origin: 'https://portal.example.com', cookie: 'oya_rt=stale' };
+
 describe('POST /auth/refresh', () => {
+  it('never uses a sibling request’s cookies as a refresh credential', async () => {
+    const res = await send('POST', '/auth/refresh', {}, sibling);
+    assert.equal(res.statusCode, Status.BAD_REQUEST);
+    assert.deepEqual(res.cleared, {});
+  });
+
+  it('leaves the browser session intact when a split client supplies a rejected token', async () => {
+    const res = await send('POST', '/auth/refresh', { refresh_token: 'stale' }, sibling);
+    assert.equal(res.statusCode, Status.UNAUTHORIZED);
+    assert.deepEqual(res.cleared, {});
+  });
+
   it('requires a refresh token from the body or the cookie', async () => {
     const res = await send('POST', '/auth/refresh');
     assert.deepEqual([res.statusCode, res.body], [Status.BAD_REQUEST, { error: 'refresh_token required' }]);
@@ -110,6 +124,26 @@ describe('POST /auth/refresh', () => {
 });
 
 describe('POST /auth/logout', () => {
+  it('rejects sibling-origin cookie logout before revoking or clearing the session', async () => {
+    const res = await send('POST', '/auth/logout', {}, sibling);
+    assert.equal(res.statusCode, Status.FORBIDDEN);
+    assert.deepEqual(res.cleared, {});
+  });
+
+  it('allows a separate client to revoke its bearer without clearing the local cookies', async (t) => {
+    const warn = t.mock.method(console, 'warn', () => {});
+    const res = await send('POST', '/auth/logout', {}, { ...sibling, authorization: 'Bearer test' });
+    assert.equal(warn.mock.callCount(), 1);
+    assert.deepEqual(res.body, { ok: true });
+    assert.deepEqual(res.cleared, {});
+  });
+
+  it('clears cookies for the same HTTPS origin behind the ingress', async () => {
+    const headers = { host: 'api.example.com', origin: 'https://api.example.com', 'x-forwarded-proto': 'https' };
+    const res = await send('POST', '/auth/logout', {}, headers);
+    assert.deepEqual(Object.keys(res.cleared).sort(), ['oya_rt', 'oya_session']);
+  });
+
   it('clears the session cookies', async () => {
     const res = await send('POST', '/auth/logout');
     assert.deepEqual(res.body, { ok: true });

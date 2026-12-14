@@ -34,7 +34,7 @@ For servers, containers, CI or teams (HIPAA mode + BAA on Oya Cloud and enterpri
 - TypeScript SDK: `npm install @oya-ai/browser` (Node 22.3+; supports `Oya.signup({ email })` and `oya.desktop.connect()` for optional desktop pairing)
 - Python SDK: `pip install oya-browser` (or `pip install "oya-browser[browser-use]"`)
 - CLI: `npm i -g @oya-ai/cli` (`oya login`, `oya start`, `oya goto`, `oya ask`, `oya playbooks`)
-- Raw HTTP agent self-signup (proof-of-work, no dashboard): `GET https://oyabrowser.com/api/auth/agent/challenge` then `POST https://oyabrowser.com/api/auth/agent/signup` (returns `api_key` and `claim_url`; cloud browsers require the owner to claim the key).
+- No key needed. `GET https://oyabrowser.com/api/auth/agent/challenge` (429: wait Retry-After seconds). Solve it, then `POST https://oyabrowser.com/api/auth/agent/signup` for `api_key` and `claim_url` (separate daily limit).
 - Self-host one-liner (Docker, non-interactive): `curl -fsSL https://raw.githubusercontent.com/oya-browser/oya-browser/main/install.sh | sh -s -- --yes` (update: `update.sh`).
 
 ### Pool MCP Endpoint

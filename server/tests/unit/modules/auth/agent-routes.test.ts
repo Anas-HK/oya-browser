@@ -11,6 +11,9 @@ import { ownDataDir } from '../../support/data-dir.ts';
 import { fakeRequest, routeThrough } from '../../support/auth.ts';
 
 ownDataDir('oya-agent-routes-');
+// Exercise the default allowances even in a shell configured for a different deployment.
+delete process.env.OYA_LIMIT_AGENT_CHALLENGES_PER_MIN;
+delete process.env.OYA_LIMIT_AGENT_SIGNUPS_PER_DAY;
 const { router } = await import('../../../../src/modules/auth/agent-routes.ts');
 const { solves } = await import('../../../../src/modules/auth/agents.ts');
 const keys = await import('../../../../src/modules/auth/keys.ts');
@@ -60,5 +63,39 @@ describe('agent signup', () => {
     }
     const body = { email: 'owner@example.com', ...(await solved()) };
     await rejectsWith(send('POST', '/auth/agent/signup', body, headers), Status.TOO_MANY_REQUESTS);
+  });
+});
+
+/** Request puzzles from distinct socket peers, independently of tokens or proxy settings. */
+function challenge(address: string, token = '') {
+  const req = fakeRequest({ path: '/auth/agent/challenge', headers: { authorization: token } });
+  req.socket = { remoteAddress: address };
+  return routeThrough(router, req);
+}
+
+describe('agent challenge issuance', () => {
+  it('limits a burst by address, regardless of the bearer token', async (t) => {
+    t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+    const address = '192.0.2.1';
+    for (let i = 0; i < 10; i++) assert.equal((await challenge(address)).statusCode, Status.OK);
+    const limited = await challenge(address, 'Bearer example');
+    assert.equal(limited.statusCode, Status.TOO_MANY_REQUESTS);
+    assert.equal(limited.headers['Retry-After'], '6');
+    assert.equal(limited.body.error, 'Too many challenge requests from this address. Try again in 6 seconds.');
+    assert.equal((await challenge('192.0.2.2')).statusCode, Status.OK);
+  });
+
+  it('refills one puzzle after the advertised delay and never caches a puzzle', async (t) => {
+    t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+    const address = '192.0.2.3';
+    for (let i = 0; i < 10; i++) await challenge(address);
+    t.mock.timers.tick(5000);
+    const limited = await challenge(address);
+    assert.equal(limited.headers['Retry-After'], '1');
+    assert.match(limited.body.error, /in 1 second\.$/);
+    t.mock.timers.tick(1000);
+    const res = await challenge(address);
+    assert.equal(res.headers['Cache-Control'], 'no-store');
+    assert.deepEqual(Object.keys(res.body).sort(), ['challenge', 'difficulty', 'expires_at']);
   });
 });
