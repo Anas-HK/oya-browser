@@ -117,6 +117,39 @@ describe('track', () => {
     assert.ok(!JSON.stringify(batch[1]).includes('installation'));
   });
 
+  it('keeps named server snapshots separate from license pings, person profiles and direct Slack alerts', async () => {
+    allOn();
+    const calls = stubFetch(() => json({}));
+    const sample = {
+      version: '1.0.372',
+      browsers: 0,
+      name: 'private',
+      operator: 'operator',
+      digest: 'digest',
+      credential: 'credential',
+    };
+    const sampledAt = '2026-01-01T01:02:03.000Z';
+    track.registeredServerCheckedIn('registration', sample, sampledAt);
+    track.installPinged('installation', { version: sample.version, browsers: 0, peak_cloud: 0, licensed: false });
+    await drain();
+    assert.equal(calls.length, 1);
+    const { batch } = JSON.parse(calls[0].init.body);
+    assert.deepEqual(
+      batch.map((e) => [e.event, e.distinct_id]),
+      [
+        ['registered_server_checked_in', 'registered-server-registration'],
+        ['install_pinged', 'install-installation'],
+      ],
+    );
+    assert.equal(batch[0].timestamp, sampledAt);
+    assert.deepEqual(batch[0].properties, {
+      version: sample.version,
+      browsers: 0,
+      $geoip_disable: true,
+      $process_person_profile: false,
+    });
+  });
+
   it('sends nothing anywhere when no destination is configured', async () => {
     const calls = stubFetch(() => json({}));
     track.accountSignedUp({ id: 'u-1', email: 'ana@example.com' }, 'email');
@@ -184,6 +217,9 @@ describe('track', () => {
     track.paymentFailed({ id: 'u-2', email: 'bo@example.com' }, { amount_cents: 2000, currency: 'eur', attempt: 2 });
     track.installPinged('i-2', { version: '1.0.135', browsers: 9, peak_cloud: 9, licensed: true });
     track.installPinged('i-3', { version: '1.0.135', browsers: 3, peak_cloud: 3, licensed: false });
+    track.agentSignedUp(KEY, 'ana@example.com');
+    track.agentKeyClaimed({ id: 'u-1', email: 'ana@example.com' });
+    track.cdpAttached(KEY, { provider: 'oya-cloud' });
     track.playbookSaved(KEY, { steps: 1 });
     track.browserStarted(KEY, { provider: 'cdp', persona: false, via: 'rest', first: false });
     track.serverError(null, { ref: '9f2b7c1d', method: 'GET', route: 'middleware' });
@@ -197,17 +233,20 @@ describe('track', () => {
     assert.deepEqual(
       lines.sort(),
       [
-        ['events', `💾 Playbook saved: ${label} (1 step)`],
-        ['events', `❌ Run failed: Timed out (run_1) for ${label}`],
-        ['events', '⚠️ Server error: GET middleware (ref 9f2b7c1d)'],
-        ['signups', '🎉 New signup: ana@example.com'],
-        ['signups', '🔑 API key created: ana@example.com (project 7c1e9a02)'],
-        ['events', `🖥️ Desktop connected: ${label} (MacIntel)`],
-        ['events', '⬇️ Desktop downloaded: mac 1.0.115 · from facebook ad'],
-        ['events', '⬇️ Desktop downloaded: windows 1.0.115 · from direct · 🤖 not a browser: curl'],
-        ['events', '🏢 Self-hosted server install-i-1 ran 9 cloud browsers at once (v1.0.135), unlicensed'],
-        ['signups', '💰 Payment received: $99.00 from bo@example.com (renewal)'],
-        ['signups', '⚠️ Payment failed: 20.00 EUR from bo@example.com (attempt 2)'],
+        ['signups', `Agent signed up · ana@example.com (${label})`],
+        ['signups', 'Agent key claimed · ana@example.com'],
+        ['events', `CDP client connected · ${label} · oya-cloud`],
+        ['events', `Playbook saved · ${label} · 1 step`],
+        ['events', `Run failed · Run run_1 · Timed out · ${label}`],
+        ['events', 'Server error · Ref 9f2b7c1d · GET middleware'],
+        ['signups', 'Account created · ana@example.com · Email'],
+        ['signups', 'API key created · ana@example.com · Project 7c1e9a02'],
+        ['events', `First desktop connection · ${label} · macOS · 1.0.115`],
+        ['events', 'Desktop installer downloaded · macOS · 1.0.115 · From facebook ad'],
+        ['events', 'Desktop installer downloaded · Windows · 1.0.115 · From direct · Client curl'],
+        ['events', 'Cloud limit exceeded · Peak 9 · No license reported · Installation install-i-1 · 1.0.135'],
+        ['signups', 'Payment received · $99.00 · bo@example.com · Renewal'],
+        ['signups', 'Payment failed · 20.00 EUR · bo@example.com · Attempt 2'],
       ].sort(),
     );
   });
@@ -218,19 +257,40 @@ describe('track', () => {
     for (const seam of BUSINESS) seam();
     await settle();
     const cards = calls.filter((c) => c.url.endsWith('/product')).map((c) => JSON.parse(c.init.body).text);
-    assert.deepEqual(cards.map((t) => t.split('\n')[1]).sort(), [
-      '📌 Event: account_signed_up',
-      '📌 Event: agent_key_claimed',
-      '📌 Event: agent_signed_up',
-      '📌 Event: api_key_created',
-      '📌 Event: payment_failed',
-      '📌 Event: payment_received',
-    ]);
+    assert.deepEqual(
+      cards.sort(),
+      [
+        'Account created\nana@example.com\nGoogle',
+        'Agent key claimed\nana@example.com',
+        `Agent signed up\nana@example.com (${keyLabel(KEY)})`,
+        'API key created\nana@example.com\nProject 7c1e9a02',
+        'Payment failed\nana@example.com\n20.00 EUR · Attempt 2',
+        'Payment received\nana@example.com\n$99.00 · Renewal',
+      ].sort(),
+    );
     assert.equal(calls.filter((c) => c.url.endsWith('/signups')).length, BUSINESS.length);
-    assert.ok(cards.some((t) => t.includes('👤 User: ana@example.com') && t.includes('🔐 Method: google')));
-    assert.ok(cards.some((t) => /payment_received/.test(t) && /\$99\.00/.test(t) && /renewal/.test(t)));
-    assert.ok(cards.some((t) => /payment_failed/.test(t) && /20\.00 EUR/.test(t) && /Attempt: 2/.test(t)));
     assert.ok(!JSON.stringify(calls).includes(KEY));
+  });
+
+  it('escapes hostile actor text once and keeps it on a single row', async () => {
+    allOn();
+    const calls = stubFetch(() => json({}));
+    track.accountSignedUp({ id: 'user', email: '<!channel>\nA & B' }, 'email');
+    await settle();
+    const texts = calls.filter((c) => c.url.includes('hooks.')).map((c) => JSON.parse(c.init.body).text);
+    assert.deepEqual(texts, [
+      'Account created · &lt;!channel&gt; A &amp; B · Email',
+      'Account created\n&lt;!channel&gt; A &amp; B\nEmail',
+    ]);
+  });
+
+  it('keeps run references without sending raw browser errors to Slack', async () => {
+    allOn();
+    const calls = stubFetch(() => json({}));
+    track.runFailed(KEY, { run_id: 'abc', error: 'https://private.invalid/?token=secret\n    at timed out' });
+    await settle();
+    const lines = calls.filter((c) => c.url.endsWith('/events')).map((c) => JSON.parse(c.init.body).text);
+    assert.deepEqual(lines, [`Run failed · Run abc · ${keyLabel(KEY)}`]);
   });
 
   it('keeps all nonbusiness events out of both business feeds while retaining analytics and operational lines', async () => {
@@ -242,10 +302,10 @@ describe('track', () => {
     assert.equal(calls.filter((c) => /\/(signups|product)$/.test(c.url)).length, 0);
     const lines = calls.filter((c) => c.url.endsWith('/events')).map((c) => JSON.parse(c.init.body).text);
     for (const prefix of [
-      '🖥️ Desktop connected:',
-      '⬇️ Desktop downloaded:',
-      '🏢 Self-hosted server',
-      '🔌 CDP attached:',
+      'First desktop connection',
+      'Desktop installer downloaded',
+      'Cloud limit exceeded',
+      'CDP client connected',
     ])
       assert.ok(
         lines.some((line) => line.startsWith(prefix)),

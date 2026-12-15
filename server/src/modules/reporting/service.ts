@@ -6,7 +6,11 @@ import { openText, sealText } from '../../platform/secrets.ts';
 import { attachProof } from '../pairing/service.ts';
 import { DAY_LENGTH, DAY_MS, KEY, PAGE, PROOF_LIFETIME, PROOF_SCOPE, SECRET_BYTES } from './constants.ts';
 import { fields, label, reading, requireValid, uuid } from './validation.ts';
+import type { track } from '../telemetry/index.ts';
 import type * as repository from './repository.ts';
+
+/** The account and usage service can emit only these two kinds of report. */
+type ReportingEvents = Pick<typeof track, 'localMcpConnected' | 'registeredServerCheckedIn'>;
 
 /** Only a digest is retained after the one-time display. */
 const digest = (key: string) => createHash('sha256').update(key).digest('hex');
@@ -31,14 +35,14 @@ export class Reporting {
   private readonly repo: typeof repository;
   /** Wall clock shared by admission, expiry, and audit metadata. */
   private readonly now: () => number;
-  /** Only the replica admitting a fresh event calls this seam. */
-  private readonly emit: (id: string, user: string | null) => void;
+  /** Events receive only the admitted identity and allowlisted measurements. */
+  private readonly events: ReportingEvents;
 
   /** Dependencies come from the application composition root. */
-  constructor(repo: typeof repository, now: () => number, emit: (id: string, user: string | null) => void) {
+  constructor(repo: typeof repository, now: () => number, events: ReportingEvents) {
     this.repo = repo;
     this.now = now;
-    this.emit = emit;
+    this.events = events;
   }
 
   /** A short-lived proof rides only on a live, single-use pairing code. */
@@ -58,7 +62,7 @@ export class Reporting {
     const user = account(authorization, now);
     const verified = user && (await this.repo.profile(user)) ? user : null;
     const { fresh, stopped } = await this.repo.admit(id, day(now), day(now - DAY_MS));
-    if (fresh && !stopped) this.emit(id, verified);
+    if (fresh && !stopped) this.events.localMcpConnected(id, verified);
     return { stopped };
   }
 
@@ -114,7 +118,9 @@ export class Reporting {
     const { version, browsers } = reading(body);
     const key = authorization.startsWith('Bearer ') ? authorization.slice('Bearer '.length) : '';
     if (!KEY.test(key)) throw new HttpError(Status.UNAUTHORIZED, 'Invalid reporting credential.');
-    const accepted = await this.repo.sample(digest(key), version, browsers, new Date(this.now()).toISOString());
-    return { stopped: !accepted };
+    const sampledAt = new Date(this.now()).toISOString();
+    const id = await this.repo.sample(digest(key), version, browsers, sampledAt);
+    if (id) this.events.registeredServerCheckedIn(id, { version, browsers }, sampledAt);
+    return { stopped: !id };
   }
 }

@@ -6,6 +6,14 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Unreleased
 
+### Added
+
+- Added PostHog check-ins for registered self-hosted servers, with version and connected browser count under a separate server ID. Anonymous license pings remain independent.
+
+### Changed
+
+- Simplified Slack alerts to show the action, actor and relevant details. Failed runs now show a run reference and a safe failure category when available.
+
 ## [1.0.372](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.372) · 2026-12-15
 
 ### Added

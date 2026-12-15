@@ -49,6 +49,18 @@ describe.each(PAGES)('%s', (title, Page) => {
   });
 });
 
+describe('registration privacy', () => {
+  afterEach(() => cleanup());
+
+  it('distinguishes server analytics from operator details and the license report', () => {
+    render(<PrivacyPolicy />);
+    const details = screen.getByText('Self-hosted servers.').parentElement!.textContent!;
+    expect(details).toContain('PostHog a separate server ID');
+    expect(details).toContain('exclude the server name and operator details');
+    expect(details).toContain('leaves the license report in place');
+  });
+});
+
 /** A captcha with no site key: off, as in development. */
 const captchaOff = { siteKey: '', token: '', setToken() {}, widget: { current: null }, reset() {}, missing: false };
 

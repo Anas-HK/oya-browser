@@ -59,16 +59,12 @@ export const enabled = () => settings() !== null;
  */
 const NO_GEOIP = { $geoip_disable: true };
 
-/** Queues one event about `distinctId`. A fingerprint-only id gets no person profile: it is not a person. */
-export function capture(distinctId: string, event: string, properties: Record<string, unknown> = {}) {
+/** Use the server sample time when storage can complete out of order. Never use a client clock. */
+export function capture(id: string, event: string, props: Row['properties'] = {}, sampledAt?: string) {
   if (!enabled()) return;
-  const person = properties.$process_person_profile ?? true;
-  queue({
-    event,
-    distinct_id: distinctId,
-    properties: { ...properties, ...NO_GEOIP, $process_person_profile: person },
-    timestamp: now(),
-  });
+  const person = props.$process_person_profile ?? true;
+  const properties = { ...props, ...NO_GEOIP, $process_person_profile: person };
+  queue({ event, distinct_id: id, properties, timestamp: sampledAt ?? now() });
 }
 
 /** Attaches properties such as an email to a person, once known. */
