@@ -84,6 +84,24 @@ describe('playbook request limits', () => {
     assert.equal((await callRoute(app, { ...respond, key })).status, 409);
   });
 
+  for (const budget of ['globalAddress', 'global'] as const) {
+    it('reserves probe exemptions for actual GET and HEAD reads under an exhausted ' + budget + ' limit', async (t) => {
+      t.mock.property(LIMITS[budget === 'global' ? 'globalAddress' : 'global'], 'perMinute', 0);
+      t.mock.property(LIMITS[budget], 'burst', 1);
+      const routes = Router();
+      routes.use(['/api', '/mcp'], addressCap, capRequests, (_req, res) => res.json({ ok: true }));
+      const request = async (method: string, mount: string, path: string) =>
+        (await callRoute(routes, { method, url: mount + path, extra: { path } })).status;
+      assert.equal(await request('POST', '/mcp', '/pool'), 200);
+      for (const path of ['/health', '/metrics']) {
+        for (const method of ['GET', 'HEAD', 'POST']) {
+          assert.equal(await request(method, '/mcp', path), 429);
+          assert.equal(await request(method, '/api', path), method === 'POST' ? 429 : 200);
+        }
+      }
+    });
+  }
+
   it('skips both ingress budgets only for a verified hop', async (t) => {
     const saved = process.env.OYA_CLUSTER_SECRET;
     t.after(() => restoreEnv('OYA_CLUSTER_SECRET', saved));

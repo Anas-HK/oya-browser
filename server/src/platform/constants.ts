@@ -146,6 +146,8 @@ export const DEFAULT_AGENT_SIGNUPS_PER_DAY = 3;
 export const DEFAULT_INSTALL_PINGS_PER_HOUR = 4;
 /** Desktops and registered deployments may share an office or hosting egress address. */
 export const REPORTS_PER_ADDRESS_PER_HOUR = 60;
+/** Several desktops on one network may each deliver a batch every few seconds. */
+export const ACTIVITY_BATCHES_PER_MINUTE = 120;
 /** Password sign-in attempts one email may make in an hour, so a password cannot be guessed online. */
 export const DEFAULT_LOGINS_PER_HOUR = 10;
 /**

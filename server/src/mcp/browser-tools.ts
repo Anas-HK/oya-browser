@@ -4,7 +4,6 @@
  */
 
 import { z } from 'zod';
-import { track } from '../modules/telemetry/index.ts';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { toolsOn } from '../modules/agent/chat.ts';
 import { actionsOf } from '../modules/browsers/socket.ts';
@@ -343,7 +342,6 @@ async function runTool(name: string, tool: Tool, args, routing: Routing) {
 /** Sends the command to the browser found for it; the reply leads with any note about that browser's start. */
 async function sendTo({ id, note }: Found, name: string, tool: Tool, args, routing: Routing) {
   const [action, params, timeout] = tool.command(args);
-  track.mcpToolCalled(registry.get(id)?.apiKey ?? '', { tool: name });
   const result = await sendCommand(id, action, params, timeout);
   if (!result.ok) return fail(noted(note, await failure(routing, id, result.error)));
   const said = reply(tool.text(result.data, args), () => routing.tag(id), note);

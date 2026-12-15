@@ -6,6 +6,7 @@
  * that have one, a line to the ops Slack channel. Nothing here is awaited by a
  * request and nothing here is evidence.
  */
+import type { ActivityBatch } from '../reporting/index.ts';
 import * as analytics from '../../platform/analytics.ts';
 import * as slack from '../../platform/ops-slack.ts';
 import { CHANNEL, SLACK_LINES, type EventName, type EventProps, type SignupMethod, type Who } from './catalog.ts';
@@ -57,6 +58,22 @@ type Person = {
   email?: string | null;
 };
 
+/** A fixed mapping prevents event names from coming from an untrusted request. */
+const LOCAL_EVENTS = {
+  initialize: 'local_mcp_initialized',
+  tool: 'local_mcp_tool_called',
+  close: 'local_mcp_session_closed',
+} as const;
+
+/** Only timing and approved metadata cross the analytics boundary. */
+function localActivity(id: string, user: string | null, { platform, version, events }: ActivityBatch) {
+  for (const { kind, tool, duration_ms, outcome } of events) {
+    if (!Object.hasOwn(LOCAL_EVENTS, kind)) continue;
+    const fields = { platform, version, duration_ms, outcome, signed_in: !!user, $process_person_profile: !!user };
+    analytics.capture(user || 'local-mcp-' + id, LOCAL_EVENTS[kind], kind === 'tool' ? { ...fields, tool } : fields);
+  }
+}
+
 /** The seams. Each takes what the caller already has in hand and returns at once. */
 export const track = {
   /** A person made an account, with a password or through Google or GitHub. */
@@ -80,6 +97,10 @@ export const track = {
   playbookSaved: (key: string, props: EventProps['playbook_saved']) => emit('playbook_saved', key, props),
   /** A playbook was replayed. */
   playbookReplayed: (key: string, props: EventProps['playbook_replayed']) => emit('playbook_replayed', key, props),
+  /** Desktop batches are independent of the daily installation count. */
+  localActivity,
+  /** A new stateless client initialized. */
+  mcpInitialized: (key: string, props: EventProps['mcp_initialized']) => emit('mcp_initialized', key, props),
   /** An MCP tool ran. */
   mcpToolCalled: (key: string, props: EventProps['mcp_tool_called']) => emit('mcp_tool_called', key, props),
   /** Playwright or another CDP client attached through the gateway. */

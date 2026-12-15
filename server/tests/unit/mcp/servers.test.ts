@@ -10,12 +10,14 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { handleMcpRequest, handlePoolMcpRequest } from '../../../src/mcp/server.ts';
 import { CONNECTOR_TOOL_NAMES, POOL_TOOL_NAMES } from '../../../src/mcp/pool-server.ts';
 import { resetSeats } from '../../../src/mcp/connector-seat.ts';
-import { CARD_URI, SCREENSHOT_URI } from '../../../src/mcp/constants.ts';
+import { CARD_URI, SCREENSHOT_URI, MAX_REFUSED_MEASUREMENTS } from '../../../src/mcp/constants.ts';
 import { APP_ONLY_TOOLS } from '../../../src/mcp/browser-card.ts';
-import { answerFailure } from '../../../src/mcp/transport.ts';
+import { answerFailure, serve } from '../../../src/mcp/transport.ts';
 import { registry } from '../../../src/modules/browsers/registry.ts';
 import { connectBrowser, disconnectBrowser } from '../support/fakes.ts';
 import { FakeResponse, driveBrowser, fakeRequest, stubControl } from '../support/browsers.ts';
+
+import { track } from '../../../src/modules/telemetry/index.ts';
 
 const B = 'b-mcp';
 
@@ -296,5 +298,111 @@ describe('answerFailure', () => {
     started.headersSent = true;
     answerFailure(started, new Error('late'));
     assert.equal(started.body, undefined);
+  });
+});
+
+describe('MCP measurements through the SDK transport', () => {
+  afterEach(() => {
+    mock.restoreAll();
+    disconnectBrowser(B);
+  });
+  it('records streamed results, unknown tools, lifecycle calls and early refusals once without arguments', async () => {
+    const rows: any[] = [];
+    mock.method(track, 'mcpToolCalled', (key, props) => rows.push([key, props]));
+    operatorOn('k-mcp');
+    await call(handlePoolMcpRequest, { method: 'tools/call', params: { name: 'pool_status', arguments: {} } });
+    await call(handlePoolMcpRequest, {
+      method: 'tools/call',
+      params: { name: 'not-a-real-name', arguments: { value: 'private' } },
+    });
+    await call(handlePoolMcpRequest, {
+      method: 'tools/call',
+      params: { name: 'navigate', arguments: { url: 'https://private.invalid' } },
+    });
+    await call(handlePoolMcpRequest, {
+      method: 'tools/call',
+      key: '',
+      params: { name: 'type', arguments: { text: 'private' } },
+    });
+    assert.deepEqual(
+      rows.map(([key, p]) => [key, p.tool, p.outcome]),
+      [
+        ['k-mcp', 'pool_status', 'ok'],
+        ['k-mcp', 'unknown', 'refused'],
+        ['k-mcp', 'navigate', 'error'],
+        ['', 'type', 'refused'],
+      ],
+    );
+    for (const [, p] of rows) assert.ok(p.platform && p.version && p.duration_ms >= 0);
+    assert.ok(!JSON.stringify(rows).includes('private'));
+  });
+  it('counts keyless initialization but does not turn a discovery listing into a session', async () => {
+    const init = mock.method(track, 'mcpInitialized', () => {});
+    const params = { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'private', version: '1' } };
+    await call(handlePoolMcpRequest, { key: '', method: 'initialize', params });
+    await call(handlePoolMcpRequest, { key: '' });
+    assert.equal(init.mock.callCount(), 1);
+    const [key, p] = init.mock.calls[0].arguments;
+    assert.equal(key, '');
+    assert.equal(p.outcome, 'ok');
+    assert.ok(!JSON.stringify(p).includes('private'));
+  });
+  it('times authorization and bounds anonymous reports for a rejected batch', async () => {
+    let time = 10;
+    mock.method(performance, 'now', () => time);
+    stubControl({
+      authenticate: async () => {
+        time += 7;
+        return { role: 'viewer' };
+      },
+    });
+    const measured = mock.method(track, 'mcpToolCalled', () => {});
+    const rpc = (id: number) => ({ jsonrpc: '2.0', id, method: 'tools/call', params: { name: 'click' } });
+    const body = [rpc(1), null, { method: 'tools/call' }, rpc(2)];
+    await handlePoolMcpRequest(fakeRequest({ body, key: 'oya_op' }), new FakeResponse());
+    assert.deepEqual(
+      measured.mock.calls.map(({ arguments: [key, p] }) => [key, p.outcome, p.duration_ms]),
+      [
+        ['', 'refused', 7],
+        ['', 'refused', 7],
+      ],
+    );
+    const many = Array.from({ length: MAX_REFUSED_MEASUREMENTS + 1 }, (_, id) => rpc(id));
+    await handlePoolMcpRequest(fakeRequest({ body: many, key: 'oya_op' }), new FakeResponse());
+    assert.equal(measured.mock.callCount(), 2 + MAX_REFUSED_MEASUREMENTS);
+  });
+
+  it('counts a disconnected stream once as an error even when the tool later succeeds', async () => {
+    const measured = mock.method(track, 'mcpToolCalled', () => {});
+    const res = new FakeResponse();
+    const server = new McpServer({ name: 'test', version: '1' });
+    const work = Promise.withResolvers<void>();
+    const started = Promise.withResolvers<void>();
+    server.tool('click', async () => {
+      started.resolve();
+      await work.promise;
+      return { content: [] };
+    });
+    const req = fakeRequest({
+      headers: MCP_HEADERS,
+      body: { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'click', arguments: {} } },
+      extra: {
+        readableEnded: true,
+        complete: true,
+        url: '/mcp',
+        rawHeaders: Object.entries(MCP_HEADERS).flat(),
+        socket: { localPort: 1 },
+      },
+    });
+    const pending = serve(server, req, res, 'key');
+    await started.promise;
+    res.emit('close');
+    work.resolve();
+    await pending;
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.deepEqual(
+      measured.mock.calls.map(({ arguments: [, p] }) => p.outcome),
+      ['error'],
+    );
   });
 });

@@ -2,15 +2,16 @@
  * Serving one MCP request over Streamable HTTP. Servers are built per request
  * (stateless), so nothing outlives the request.
  */
-import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
+import { MeasuredTransport } from './activity.ts';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { Status } from '../platform/http-status.ts';
 import { inLane, laneFrom } from '../modules/browsers/connection/lane.ts';
 
 /** Connects `server` to a stateless transport and lets it answer the request. */
-export async function serve(server: McpServer, req, res) {
-  const transport = new StreamableHTTPServerTransport({
-    sessionIdGenerator: undefined, // stateless
+export async function serve(server: McpServer, req, res, key: string) {
+  const transport = new MeasuredTransport(key);
+  res.once('close', () => {
+    if (!res.writableFinished) transport.clearPending();
   });
   await server.connect(transport);
   // An MCP client that names itself (X-Oya-Agent, ?agent=) drives a tab of its own on an Oya desktop.

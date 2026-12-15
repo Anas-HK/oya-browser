@@ -1,4 +1,4 @@
-/** Default-on local connection counts. No page, tool, profile or agent data enters this path. */
+/** Default-on local MCP measurements. No tool arguments, results or page data enter this path. */
 import { randomUUID } from 'node:crypto';
 import type { AppServices } from '../app/services.ts';
 import { JsonFile } from '../app/json-file.ts';
@@ -6,7 +6,8 @@ import { DEFAULT_SERVER_URL } from '../app/constants.ts';
 import { desktopRuntime } from '../app/runtime.ts';
 import { accountOf } from '../app/saved-accounts.ts';
 import { SealedJson } from '../chatgpt/credential-store.ts';
-import { usageReporter } from './usage.ts';
+import { LocalActivity } from './activity.ts';
+import { usageReporter, type McpActivity } from './usage.ts';
 import * as C from './constants.ts';
 
 /** Only the main process can display the disclosure or read the sealed proof. */
@@ -37,6 +38,8 @@ function initial(file: JsonFile<State>): State {
 
 /** One reporter for the process, including all normal desktop windows. */
 export class LocalReporting {
+  /** Session clocks and batches belong to one workspace at a time. */
+  private readonly buffer = new LocalActivity((events) => this.sendActivity(events));
   /** Desktop dependencies stay local to the main process. */ private readonly deps: Deps;
   /** Persisted acknowledgement prevents retries across restarts. */ private readonly file: JsonFile<State>;
   /** Credentials never enter config or renderer IPC. */ private readonly ticket: SealedJson<Ticket>;
@@ -58,9 +61,16 @@ export class LocalReporting {
     this.state = initial(file);
   }
 
+  /** No further timing work is accepted after support suppression or shutdown. */
+  get activity() {
+    if (this.state.id && !this.state.stopped && this.eligible()) return this.buffer;
+    return undefined;
+  }
+
   /** Changing a workspace clears attribution even if a previous proof was still valid. */
   bind(proof?: unknown): void {
     this.epoch++;
+    this.buffer.clear();
     try {
       this.ticket.clear();
       const workspace = this.workspace();
@@ -85,6 +95,7 @@ export class LocalReporting {
   /** Stop in-flight I/O and ignore a late response to the first notice. */
   stop() {
     this.close.abort();
+    this.buffer.clear();
   }
 
   /** Called only after an authenticated initialization response was flushed. */
@@ -103,16 +114,39 @@ export class LocalReporting {
     return !this.deps.governance.configuration && desktopRuntime(this.deps.config) && !this.close.signal.aborted;
   }
 
-  /** A changed account while the notice is open must not identify the earlier connection. */
-  private async report() {
-    const day = new Date().toISOString().slice(0, C.REPORT_DAY_LENGTH);
-    if (!this.state.id || !this.eligible() || this.state.stopped || this.state.day === day || Date.now() < this.retryAt)
-      return;
+  /** Even a previous daily acknowledgement cannot skip a new disclosure. */
+  private async ready() {
+    if (!this.state.id || !this.eligible() || this.state.stopped) return false;
     const epoch = this.epoch;
     if (this.state.notice !== C.REPORT_NOTICE) await this.show();
-    if (!this.eligible() || this.state.notice !== C.REPORT_NOTICE || epoch !== this.epoch) return;
+    return this.eligible() && !this.state.stopped && this.state.notice === C.REPORT_NOTICE && epoch === this.epoch;
+  }
+
+  /** Keep the original active-installation event independent of the new stream. */
+  private async report() {
+    const day = new Date().toISOString().slice(0, C.REPORT_DAY_LENGTH);
+    const epoch = this.epoch;
+    if (!(await this.ready()) || epoch !== this.epoch || this.state.day === day || Date.now() < this.retryAt) return;
     this.retryAt = Date.now() + C.REPORT_RETRY_MS;
     await this.deliver(day);
+  }
+
+  /** A fresh proof is resolved only after the notice, and never stored in the queue. */
+  private async sendActivity(events: McpActivity[]) {
+    const epoch = this.epoch;
+    if (!(await this.ready()) || epoch !== this.epoch) return;
+    const version = this.deps.electron.app.getVersion();
+    const batch = { id: this.state.id, platform: process.platform, version, events };
+    const signal = AbortSignal.any([this.close.signal, AbortSignal.timeout(C.REPORT_TIMEOUT_MS)]);
+    const result = await this.client.activity(batch, signal, this.proof());
+    if (result.stopped === true) this.suppress();
+  }
+
+  /** A concurrent acknowledgement cannot undo a staff decision. */
+  private suppress() {
+    this.state.stopped = true;
+    this.file.write(this.state);
+    this.bind();
   }
 
   /** A failed send creates no backlog. Only a staff stop disables future sends. */
@@ -120,9 +154,9 @@ export class LocalReporting {
     const signal = AbortSignal.any([this.close.signal, AbortSignal.timeout(C.REPORT_TIMEOUT_MS)]);
     const { stopped } = await this.client.desktop(this.state.id, signal, this.proof());
     if (typeof stopped !== 'boolean') return;
-    Object.assign(this.state, { day, stopped });
+    if (stopped) return this.suppress();
+    this.state.day = day;
     this.file.write(this.state);
-    if (stopped) this.bind();
   }
 
   /** Help and first use share the disclosure and support reference. */
@@ -163,7 +197,7 @@ function reportingUnavailable() {
 function notice({ stopped, id }: State) {
   if (!id) return reportingUnavailable();
   const message = stopped ? 'Usage reporting is off by request' : 'Usage reporting is on';
-  const text = stopped ? 'Oya has stopped local agent connection reports.' : disclosure();
+  const text = stopped ? 'Oya has stopped local agent usage reports.' : disclosure();
   const detail = text + '\n\nInstallation ID\n' + id;
   return { message, detail, buttons: ['Done', 'Copy ID', 'Contact support'], defaultId: 0, cancelId: 0 };
 }
@@ -171,8 +205,9 @@ function notice({ stopped, id }: State) {
 /** The installation identifier is shown before any transmission. */
 function disclosure() {
   const when =
-    'When a local agent connects, this browser reports its installation ID to Oya once a day. PostHog counts the connection under your verified account ID when available, otherwise under the installation ID.';
-  const excluded = 'Reports exclude tool calls, URLs, page content and credentials.';
+    'Oya reports each local agent connection and tool call to PostHog, including the tool name, outcome, timing, platform and app version. We measure session length when we see a connection close. We also count daily active installations.';
+  const excluded =
+    'Reports use your verified account ID when available, otherwise your installation ID. They exclude tool inputs and outputs, raw errors, credentials, URLs and page content.';
   const support = 'To turn reporting off, email ' + C.SUPPORT + ' with your installation ID.';
   return [when, excluded, support].join('\n\n');
 }

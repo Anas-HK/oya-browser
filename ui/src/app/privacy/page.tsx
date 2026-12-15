@@ -42,11 +42,19 @@ const SECTIONS: readonly LegalSection[] = [
         </li>
         <li>
           <strong>Local agent connections.</strong> Desktop usage reporting is on by default, even without a sign-in.
-          After the first notice, a successful local MCP connection sends a random installation ID to Oya up to once per
-          UTC day for counting in PostHog. A verified desktop sign-in can associate future counts with your account ID.
-          We exclude tool calls, URLs, page content and credentials. To turn this off, email {mail} with the
-          installation ID from Help → Usage reporting. We retain that ID and a record of the request to enforce the
-          stop.
+          After a notice, Oya reports each local MCP initialization and tool call to PostHog. Reports include the tool
+          name, outcome, elapsed time, platform and app version. We measure session length when the client closes the
+          session. We also count active installations once per UTC day. Oya uses a random installation ID for reporting
+          controls. PostHog receives a verified account ID when available, otherwise the installation ID. Reports
+          exclude tool inputs and outputs, raw errors, credentials, URLs and page content. To turn this off, email{' '}
+          {mail} with the installation ID from Help → Usage reporting. We retain that ID and a record of the request to
+          enforce the stop.
+        </li>
+        <li>
+          <strong>Server agent connections.</strong> We measure MCP initialization and tool calls, including failures
+          and refusals, with the tool name, outcome, elapsed time, server platform and release. Server MCP is stateless,
+          so these measurements do not include session length. We exclude tool inputs, outputs and raw errors from these
+          events.
         </li>
         <li>
           <strong>Self-hosted servers.</strong> The required daily license report includes a random install ID, version,
