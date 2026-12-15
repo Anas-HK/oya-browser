@@ -6,6 +6,10 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Unreleased
 
+### Added
+
+- Added optional daily server updates for single-host Docker Compose installations. Run `./update.sh auto enable` from the checkout after backing up. The updater checks for a successful stable release, keeps browser workers and pins in place, and verifies server readiness.
+
 ## [1.0.371](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.371) · 2026-12-15
 
 ### Changed

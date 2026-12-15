@@ -51,13 +51,15 @@ image_tag() {
 # Builds the deployment image (deployments/image) as TAG. The Oya server under
 # it is built from this checkout, unless BASE_IMAGE names a published one.
 build_image() {
-  local tag=$1 platform=$2 base=${3:-}
+  local tag=$1 platform=$2 base=${3:-} origin=custom
   if [ -z "$base" ]; then
     base="oya-server-base:${tag##*:}"
     build_server "$base" "$platform"
+    origin=source
   fi
   log "Building the deployment image $tag"
-  docker build --platform "$platform" --build-arg BASE_IMAGE="$base" \
+  # Bind update eligibility to the actual built image, never to a saved installer plan.
+  docker build --platform "$platform" --label "ai.oya.server-build=$origin" --build-arg BASE_IMAGE="$base" \
     -f "$REPO_ROOT/deployments/image/Dockerfile" -t "$tag" "$REPO_ROOT"
 }
 

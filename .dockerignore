@@ -7,6 +7,7 @@
 **/node_modules
 **/.env
 **/.env.*
+**/oya.env
 **/dist
 .git
 *.log

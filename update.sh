@@ -10,7 +10,17 @@
 # local edits, so an update can never quietly leave the old code running.
 #
 #   ... | sh -s -- --force    rebuild and restart even when already up to date
+# From a checkout, ./update.sh auto enable|status|run|disable manages scheduled
+# server updates for either supported single-host Docker Compose layout.
 set -eu
+
+# Automated runs use the explicit checkout, independently of the manual update path.
+if [ "${1:-}" = auto ]; then
+  shift
+  command -v node >/dev/null 2>&1 || { echo 'Automatic updates require Node 20 or newer.' >&2; exit 1; }
+  cd "$(dirname "$0")"
+  exec node scripts/auto-update/index.mjs "$@"
+fi
 
 OYA_DIR="${OYA_DIR:-$HOME/oya-browser}"
 GOVERNED_IMAGE="oya-browser:local"
@@ -43,6 +53,8 @@ command -v curl >/dev/null 2>&1 || die "curl is required."
 docker info >/dev/null 2>&1 || die "Docker is not running. Start it, then run this again."
 [ -d "$OYA_DIR/.git" ] || die "No install found at $OYA_DIR. Install first (install.sh), or set OYA_DIR."
 cd "$OYA_DIR"
+mkdir .git/oya-update.lock 2>/dev/null || die "Update already running or checkout not writable."
+trap 'rmdir .git/oya-update.lock' EXIT
 [ -f .env ] || die "$OYA_DIR has no .env, so it was never set up. Run install.sh instead."
 
 # The wizard can also set up Kubernetes or a server on this machine without
