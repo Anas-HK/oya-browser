@@ -6,6 +6,8 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Unreleased
 
+## [1.0.373](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.373) · 2026-12-15
+
 ### Added
 
 - Added PostHog check-ins for registered self-hosted servers, with version and connected browser count under a separate server ID. Anonymous license pings remain independent.
