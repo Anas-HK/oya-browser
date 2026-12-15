@@ -20,7 +20,7 @@ import * as C from './constants.ts';
 import { releaseViewport, releaseAllViewports } from '../actions/viewport.ts';
 
 /** What the port uses: the command runner, control, agent tabs, and Electron for the token's keychain. */
-type Deps = Pick<AppServices, 'commands' | 'control' | 'electron' | 'agentTab'>;
+type Deps = Pick<AppServices, 'commands' | 'control' | 'electron' | 'agentTab' | 'localReporting'>;
 
 /** A finished HTTP answer. */
 interface Reply {
@@ -30,6 +30,8 @@ interface Reply {
   body?: object;
   /** Extra headers. */
   headers?: Record<string, string>;
+  /** Only a successful initialize response counts. */
+  initialized?: boolean;
 }
 
 /** The MCP port. */
@@ -86,6 +88,10 @@ export class LocalMcp {
   private async serve(req: IncomingMessage, res: ServerResponse): Promise<void> {
     const reply = await this.reply(req).catch(() => ({ status: C.Status.BAD_REQUEST }) as Reply);
     res.writeHead(reply.status, { 'Content-Type': 'application/json', ...reply.headers });
+    if (reply.initialized)
+      res.once('finish', () => {
+        void this.deps.localReporting?.connected();
+      });
     res.end(reply.body ? JSON.stringify(reply.body) : undefined);
   }
 
@@ -143,7 +149,8 @@ export class LocalMcp {
     const session = sessionOf(req, message);
     const result = await answer(message, (action, params) => this.run(session, action, params));
     const headers = { 'Mcp-Session-Id': session };
-    return result ? { status: C.Status.OK, body: result, headers } : { status: C.Status.ACCEPTED, headers };
+    if (!result) return { status: C.Status.ACCEPTED, headers };
+    return { status: C.Status.OK, body: result, headers, initialized: initialized(message, result) };
   }
 
   /** Runs one browser command as session `session`'s agent, after control lets automation in. */
@@ -156,6 +163,21 @@ export class LocalMcp {
     void work.finally(finish);
     return withTimeout(work);
   }
+}
+
+/** Only request metadata matters for reporting. */
+interface InitRequest {
+  /** RPC method. */ method?: string;
+  /** A notification has no request id. */ id?: unknown;
+}
+/** Failed and notification requests never count as an initialized connection. */
+function initialized(message: unknown, result: object) {
+  const request = message as InitRequest;
+  return (
+    request?.method === 'initialize' &&
+    (typeof request.id === 'string' || typeof request.id === 'number') &&
+    Object.hasOwn(result, 'result')
+  );
 }
 
 /** Whether a Host header names this machine's loopback address. */

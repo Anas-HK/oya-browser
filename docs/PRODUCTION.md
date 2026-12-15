@@ -65,6 +65,8 @@ Checked by the `reliability` and `security` reviewers; argue with the rule here,
 
 ## Deploying
 
+For usage reporting, apply `031_reporting.sql` before deploying the hosted receiver, then roll out the console, server and desktop clients. Confirm that staff can process a stop request before releasing desktop builds. Previously queued events can still arrive. The existing pairing code store is process-local. Keep issuance, account attachment and redemption on the same replica.
+
 Use the [domain security checklist](DOMAIN-SECURITY.md) for ingress, TLS, mail authentication and DNS changes.
 
 Data and auth in Supabase: make sure the repository can recreate the schema (migrations here, not in the dashboard), and run dev against a local database, never production data.

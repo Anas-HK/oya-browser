@@ -9,7 +9,7 @@ import { openOutside } from '../chatgpt/index.ts';
 import * as C from './constants.ts';
 
 /** Authentication owns only these services and cannot import browser data. */
-type Deps = Pick<AppServices, 'config' | 'electron' | 'deepLinks' | 'socket' | 'modelSettings'>;
+type Deps = Pick<AppServices, 'config' | 'electron' | 'deepLinks' | 'socket' | 'modelSettings' | 'localReporting'>;
 /** An attempt retains the original workspace and an explicit cancellation owner. */
 interface Attempt {
   /** Identity of the exact initiating shell contents. */ owner: WebContents;
@@ -97,6 +97,7 @@ export class DesktopSignIn {
     if (typeof answer.apiKey !== 'string' || !answer.apiKey) throw Error('Sign-in didn’t finish. Try again.');
     this.deps.modelSettings?.adoptLogin(attempt.owner.id, String(answer.apiKey));
     this.deps.deepLinks.retarget(pairedTarget(attempt.serverUrl, answer));
+    this.deps.localReporting?.bind(answer.reportingProof);
     this.deps.socket.connect();
   }
   /** A closed window, replaced attempt or changed workspace may never consume a late return. */

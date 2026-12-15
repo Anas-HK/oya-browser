@@ -2,6 +2,7 @@
  * The persona's Electron session: the user agent and client hints of its
  * identity (identity.ts), the persona's proxy, and governance.
  */
+import type { ClipboardPermissions } from '../app/clipboard-permissions.ts';
 import type { MediaPermissions } from '../app/media-permissions.ts';
 import type { NotificationPermissions } from '../app/notification-permissions.ts';
 import type { ScreenShare } from '../app/screen-share.ts';
@@ -32,6 +33,8 @@ export interface SessionExtras {
   screenShare?: ScreenShare;
   /** Site consent for notifications. */
   notifications?: NotificationPermissions;
+  /** Only the personal desktop session can offer a clipboard read prompt. */
+  clipboard?: ClipboardPermissions;
   /** Explicit human-confirmed native app handoff, while permission itself stays denied. */
   externalApp?: ExternalAppRequest;
   /** Collects what pages say and fetch, for the agent to read back. */
@@ -59,9 +62,9 @@ async function routeTraffic(
   app: LoginApp,
   ses: Session,
   activeProfile: SessionProfile | null,
-  { governance = null, externalApp, media, screenShare, notifications }: SessionExtras,
+  { governance = null, externalApp, media, screenShare, notifications, clipboard }: SessionExtras,
 ): Promise<void> {
-  installPermissions(ses, externalApp, media, screenShare, notifications);
+  installPermissions(ses, externalApp, media, screenShare, notifications, clipboard);
   await configureProxy(ses, governance?.configuration?.proxy || activeProfile?.proxy, app);
   governance?.install(ses);
 }

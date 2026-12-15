@@ -49,6 +49,15 @@ export function notificationsPrompt(origin: string): MessageBoxOptions {
   };
 }
 
+/** Electron uses the same request for reads and automatic writes. Explain both before asking. */
+export function clipboardPrompt(origin: string): MessageBoxOptions {
+  return {
+    message: 'Allow clipboard access?',
+    detail: `${origin} wants to read and replace your clipboard contents while this tab is active. This includes passwords you copy. Your choice lasts until you reload, leave this page or close the tab. To reset it sooner, choose Forget site permissions under History and bookmarks → Manage…`,
+    ...BLOCK_OR_ALLOW,
+  };
+}
+
 /** Site consent permits requesting a share; the person still chooses a source for every stream. */
 export function shareScreenPrompt(origin: string): MessageBoxOptions {
   return {

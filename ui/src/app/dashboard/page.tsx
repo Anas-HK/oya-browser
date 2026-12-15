@@ -6,6 +6,7 @@
 'use client';
 
 import { useLayoutEffect, useRef } from 'react';
+import { useAuth } from '@/components/auth-provider';
 import Header from '@/components/dashboard/header';
 import Onboarding from '@/components/dashboard/onboarding';
 import Navigation from './_console/navigation';
@@ -30,7 +31,7 @@ function useSetupFocus(settings: boolean, setup: boolean) {
 export default function DashboardPage() {
   const c = useConsole();
   const { view, patch, apiKey, config } = c;
-  useConnectDesktop(apiKey);
+  useConnectDesktop(apiKey, useAuth().token);
   const onboarding = view.showOnboarding && config && apiKey;
   const inSetup = onboarding && view.tab !== 'settings';
   useSetupFocus(view.tab === 'settings', Boolean(inSetup));

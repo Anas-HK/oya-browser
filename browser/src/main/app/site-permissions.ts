@@ -6,6 +6,7 @@
  * ask on every load. Forgetting the site clears both. Grants are keyed by partition,
  * so one profile never answers for another.
  */
+import type { ClipboardPermissions } from './clipboard-permissions.ts';
 import type { JsonFile } from './json-file.ts';
 
 /**
@@ -19,11 +20,14 @@ type Grants = Record<string, Record<string, SiteKind[]>>;
 
 /** The remembered grants. Read on every call: the file is tiny and nothing can then go stale. */
 export class SitePermissionStore {
+  /** Clipboard decisions participate in Forget but are never serialized. */
+  private readonly clipboard?: Pick<ClipboardPermissions, 'origins' | 'forget'>;
   /** The file the grants live in. */
   private readonly file: JsonFile<Grants>;
 
   /** `file` is where the grants are kept. */
-  constructor(file: JsonFile<Grants>) {
+  constructor(file: JsonFile<Grants>, clipboard?: Pick<ClipboardPermissions, 'origins' | 'forget'>) {
+    this.clipboard = clipboard;
     this.file = file;
   }
 
@@ -49,13 +53,16 @@ export class SitePermissionStore {
 
   /** Forgets every grant in `partition`; the sites ask again. */
   forget(partition: string): void {
+    this.clipboard?.forget(partition);
     const all = this.all();
     delete all[partition];
     this.file.write(all);
   }
 
-  /** The sites with a grant in `partition`. */
+  /** Count each site once across saved and temporary decisions, including refusals. */
   origins(partition: string): string[] {
-    return Object.keys(this.all()[partition] ?? {});
+    const saved = Object.keys(this.all()[partition] ?? {});
+    const temporary = this.clipboard?.origins(partition) ?? [];
+    return [...new Set([...saved, ...temporary])];
   }
 }

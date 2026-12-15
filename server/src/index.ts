@@ -83,6 +83,7 @@ import { HEADERS_TIMEOUT_MS, REQUEST_TIMEOUT_MS } from './app/constants.ts';
 import { billingWebhook, startReporting } from './modules/billing/index.ts';
 import * as license from './platform/license/index.ts';
 import { drainDownloads } from './modules/admin/index.ts';
+import { startCheckins } from './modules/reporting/index.ts';
 import { RELEASE_VERSION } from './platform/version.ts';
 import { FULFILLMENT_PATH, marketplaceCallback, marketplaceConfig } from './modules/marketplace/index.ts';
 import { consoleUrl } from './modules/slack/service.ts';
@@ -115,6 +116,7 @@ if (!process.env.OYA_TEST_SCRATCH)
   await license.start({ version: RELEASE_VERSION, browsers: () => registry.browsers.size });
 // After start: the license is only verified there, so before it every server reads as self-hosted.
 warnIfNoAdmins();
+let stopCheckins: () => void = () => {};
 
 await control().store.get('meta', 'draining'); // fail fast when control storage is unreachable
 await migrateLegacy();
@@ -331,6 +333,7 @@ const closeStorage = async () => {
 
 /** Keep browser sockets and control storage available while assistant turns finish. */
 async function drainWorkers() {
+  stopCheckins();
   await stopAssistants();
   await Promise.all([stopWorkers(), drainChats(), stopCloudRoutines(), stopOwnerChanges()]);
 }
@@ -357,6 +360,13 @@ startAnchoring();
 
 server.listen(PORT, () => {
   booted = true;
+  if (!process.env.OYA_TEST_SCRATCH && !license.hostedDeployment() && !registry.draining)
+    stopCheckins = startCheckins(RELEASE_VERSION, () => registry.browsers.size);
+  logEndpoints();
+});
+
+/** Announce the endpoints only after the server has bound its port. */
+function logEndpoints() {
   console.log(`[oya] Oya Browser server listening on port ${PORT}`);
   console.log(`[oya] UI:           http://localhost:${PORT}/`);
   console.log(`[oya] API:          http://localhost:${PORT}/api/`);
@@ -364,4 +374,4 @@ server.listen(PORT, () => {
   console.log(`[oya] MCP endpoint: http://localhost:${PORT}/mcp/:browserId`);
   console.log(`[oya] MCP pool:     http://localhost:${PORT}/mcp/pool`);
   console.log(`[oya] CDP gateway:  ws://localhost:${PORT}/connect  (discovery: /json/version)`);
-});
+}

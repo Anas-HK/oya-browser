@@ -11,27 +11,24 @@ import { APP_OPEN_WAIT_MS } from './constants';
 import type { DesktopReturn } from '../desktop-return';
 
 /** `open(profile?)` hands the desktop a pairing link; `busy` while the link is made; `notOpened` when no app took it. */
-export function useDesktopSignIn(apiKey: string) {
+export function useDesktopSignIn(apiKey: string, token?: string | null) {
   const { busy, run } = useBusyAction();
   const [notOpened, setNotOpened] = useState(false);
-  const open = (profile?: string, returnTo?: DesktopReturn) => run(() => pair(apiKey, profile, setNotOpened, returnTo));
+  const open = (profile?: string, returnTo?: DesktopReturn) =>
+    run(() => pair(signInAddress(apiKey, profile, returnTo, token), setNotOpened, returnTo));
   return { busy, open, notOpened };
 }
 
 /** Follows a fresh pairing link, then watches whether an app took it. */
-async function pair(
-  apiKey: string,
-  profile: string | undefined,
-  setNotOpened: (on: boolean) => void,
-  returnTo?: DesktopReturn,
-) {
+async function pair(address: Promise<string>, setNotOpened: (on: boolean) => void, returnTo?: DesktopReturn) {
   setNotOpened(false);
-  window.location.href = await signInAddress(apiKey, profile, returnTo);
+  window.location.href = await address;
   if (!returnTo) watchAppOpened(() => setNotOpened(true));
 }
 
 /** Legacy callers retain their existing argument contract during a coordinated rollout. */
-function signInAddress(apiKey: string, profile: string | undefined, returnTo?: DesktopReturn) {
+function signInAddress(apiKey: string, profile: string | undefined, returnTo?: DesktopReturn, token?: string | null) {
+  if (returnTo && token) return desktopSignInUrl(apiKey, profile, returnTo, undefined, token);
   return returnTo ? desktopSignInUrl(apiKey, profile, returnTo) : desktopSignInUrl(apiKey, profile);
 }
 

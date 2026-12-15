@@ -39,3 +39,5 @@ export async function startLocalMcp(deps: ConstructorParameters<typeof LocalMcp>
   if (offersLocalMcp(deps)) await mcp.start();
   return mcp;
 }
+export { LocalReporting } from './reporting.ts';
+export { REPORT_FILE } from './constants.ts';

@@ -94,6 +94,29 @@ describe('track', () => {
     allOff();
   });
 
+  it('counts local connections without attaching earlier anonymous events to a signed-in person', async () => {
+    allOn();
+    const calls = stubFetch(() => json({}));
+    track.localMcpConnected('installation', null);
+    track.localMcpConnected('installation', 'user');
+    await drain();
+    assert.equal(calls.length, 1);
+    const { batch } = JSON.parse(calls[0].init.body);
+    assert.deepEqual(
+      batch.map((row) => [
+        row.event,
+        row.distinct_id,
+        row.properties.signed_in,
+        row.properties.$process_person_profile,
+      ]),
+      [
+        ['local_mcp_connected', 'local-mcp-installation', false, false],
+        ['local_mcp_connected', 'user', true, true],
+      ],
+    );
+    assert.ok(!JSON.stringify(batch[1]).includes('installation'));
+  });
+
   it('sends nothing anywhere when no destination is configured', async () => {
     const calls = stubFetch(() => json({}));
     track.accountSignedUp({ id: 'u-1', email: 'ana@example.com' }, 'email');

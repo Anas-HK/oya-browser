@@ -62,12 +62,26 @@ export function top(people: Row[], field: string, emails: Map<string, string>) {
   return sorted.slice(0, TOP_USERS).map((p) => ({ ...p, email: emails.get(p.userId) || null }));
 }
 
-/** Installs: how many, how many pinged lately, and how many run past the free cap without a license. */
+/** Sum connected counts but keep the largest individual peak since peaks need not coincide. */
+function reportedBrowsers(active: Row[]) {
+  let connectedBrowsers = 0;
+  let peakCloud = 0;
+  for (const row of active) {
+    connectedBrowsers += Number(row.browsers);
+    peakCloud = Math.max(peakCloud, Number(row.peak_cloud));
+  }
+  return { connectedBrowsers, peakCloud };
+}
+
+/** All installations contribute their latest row before the display limit is applied. */
 export function installSummary(installs: Row[], now: number, freeCap: number) {
-  const since = new Date(now - ACTIVE_DAYS * MS_PER_DAY).toISOString();
-  const active = installs.filter((i) => String(i.last_seen) >= since && Date.parse(i.last_seen) <= now);
+  const since = now - ACTIVE_DAYS * MS_PER_DAY;
+  const active = installs.filter((i) => {
+    const seen = Date.parse(i.last_seen);
+    return seen >= since && seen <= now;
+  });
   const overCap = active.filter((i) => !i.license_id && Number(i.peak_cloud) > freeCap).length;
-  return { total: installs.length, active: active.length, overCap };
+  return { total: installs.length, active: active.length, overCap, snapshot: reportedBrowsers(active) };
 }
 
 /** Browsers connected now: in all, in the cloud, and by provider. */

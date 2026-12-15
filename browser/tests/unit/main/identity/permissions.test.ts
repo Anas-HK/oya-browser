@@ -146,3 +146,29 @@ it('routes native empty-device preflights to screen consent and keeps camera req
   screen.request = async () => false;
   assert.equal(await ask(display), false, 'a refused screen decision is preserved');
 });
+
+it('routes only clipboard reads through desktop consent, including the native frame details', async () => {
+  const ses = fakeSession(),
+    contents = {},
+    calls = [];
+  const details = { isMainFrame: true, requestingUrl: 'https://remote.test/room' };
+  const origin = 'https://remote.test/';
+  const clipboard = {
+    request: async (...args) => (calls.push(args), true),
+    check: (...args) => (calls.push(args), true),
+  };
+  installPermissions(ses, undefined, undefined, undefined, undefined, clipboard as any);
+  const request = (name = 'clipboard-read') => new Promise((resolve) => ses.request(contents, name, resolve, details));
+  assert.equal(await request(), true);
+  assert.equal(ses.check(contents, 'clipboard-read', origin, details), true);
+  assert.equal(await request('deprecated-sync-clipboard-read'), false);
+  assert.equal(await request('clipboard-sanitized-write'), true);
+  assert.deepEqual(calls, [
+    [contents, details],
+    [contents, origin, details],
+  ]);
+  clipboard.request = async () => {
+    throw Error('prompt failed');
+  };
+  assert.equal(await request(), false);
+});

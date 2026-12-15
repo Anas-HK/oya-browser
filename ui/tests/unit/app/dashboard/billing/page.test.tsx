@@ -11,6 +11,7 @@ import { billingCheckout, billingInvoices, billingPortal, billingUpcoming, getBi
 const auth = { token: 'jwt' as string | null, user: { email: 'ana@example.com' } as object | null, loading: false };
 vi.mock('@/components/auth-provider', () => ({ useAuth: () => auth }));
 vi.mock('@/lib/api', () => ({
+  reportingFor: () => ({ servers: async () => [], registrations: async () => [] }),
   getBilling: vi.fn(),
   billingInvoices: vi.fn(),
   billingUpcoming: vi.fn(),

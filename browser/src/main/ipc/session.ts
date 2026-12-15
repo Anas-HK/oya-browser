@@ -27,6 +27,7 @@ type Deps = Pick<
   | 'deepLinks'
   | 'onboarding'
   | 'desktopSignIn'
+  | 'localReporting'
   | 'modelSettings'
   | 'chatAbort'
   | 'chatRuns'
@@ -196,6 +197,7 @@ export class SessionHandlers {
    * on the next launch; signing in again clears it.
    */
   private signOut(): void {
+    this.deps.localReporting?.bind();
     this.clearSetup();
     rememberAccount(this.deps);
     this.deps.socket.disconnect();
@@ -275,6 +277,7 @@ export class SessionHandlers {
    */
   private saveConfig(changes: Partial<ConfigValues>): boolean {
     const moved = movesProject(this.deps.config.values, changes);
+    if (moved) this.deps.localReporting?.bind();
     if (moved) this.deps.socket.browserId = null;
     this.deps.config.merge(savedSettings(changes, moved));
     this.deps.config.save();

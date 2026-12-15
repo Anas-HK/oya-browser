@@ -5,7 +5,8 @@
  */
 
 import { impersonation, storedRefreshToken } from './auth/storage';
-import { ADMIN_OVERVIEW_VERSION } from './constants';
+import { reportingApi } from './reporting';
+import { ADMIN_OVERVIEW_VERSION, REPORTING_PAIR_MS } from './constants';
 
 /** The API base: NEXT_PUBLIC_API_URL when the API is on another origin, else same-origin `/api`. */
 const API_URL = process.env.NEXT_PUBLIC_API_URL || '/api';
@@ -381,3 +382,22 @@ export const adminGrant = (token: string, id: string, request: Record<string, un
     headers: authHeaders(token),
     body: JSON.stringify(request),
   });
+
+/** Account credentials stay in the console. A slow reporting service cannot strand desktop pairing. */
+export function reportingFor(token: string) {
+  return reportingApi(<T>(path: string, body?: object) =>
+    account<T>(path, 'Could not update usage reporting.', reportOptions(token, path, body)),
+  );
+}
+
+/** Avoid redirects, cached credentials and an unbounded optional pairing request. */
+function reportOptions(token: string, path: string, body?: object): RequestInit {
+  return {
+    method: body ? 'POST' : 'GET',
+    headers: authHeaders(token),
+    body: body && JSON.stringify(body),
+    redirect: 'error',
+    cache: 'no-store',
+    signal: path === '/reporting/pairing' ? AbortSignal.timeout(REPORTING_PAIR_MS) : undefined,
+  };
+}

@@ -114,3 +114,22 @@ export const KEEL_CHECK_MS = 2_000;
 export const KEEL_CHECK_BYTES = 16_384;
 /** Echoing a fresh socket nonce prevents prewritten calls from inheriting signed identity. */
 export const KEEL_CHALLENGE = 'oya-keel-challenge';
+
+/** A new disclosure version is shown once before any changed data is sent. */
+export const REPORT_NOTICE = 'local-mcp-v1';
+/** UTC day length in an ISO timestamp. */
+export const REPORT_DAY_LENGTH = 10;
+/** A stalled connection cannot retain reporting work indefinitely. */
+export const REPORT_TIMEOUT_MS = 5_000;
+/** Cooldown after an offline attempt. */
+export const REPORT_RETRY_MS = 60_000;
+/** This file contains no credential or browsing data. */
+export const REPORT_FILE = 'local-reporting.json';
+/** Separate keychain-backed account assertion. */
+export const REPORT_PROOF_FILE = 'local-reporting.enc';
+/** Contact for staff-managed suppression. */
+export const SUPPORT = 'sales@getoya.ai';
+/** Secondary notice actions. */
+export const COPY_ID = 1;
+/** Opens a draft with the support reference. */
+export const CONTACT = 2;

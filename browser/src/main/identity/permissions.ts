@@ -5,13 +5,15 @@
  * "granted" to everything, which no browser does and detectors read in one call.
  *
  * Microphone and camera requests use explicit site and OS consent, and notifications
- * the person's remembered Allow or Block (notification-permissions.ts). Other
+ * the person's remembered Allow or Block (notification-permissions.ts). Clipboard
+ * reads require consent for the focused desktop document. Other
  * sensitive permissions remain refused; ordinary unasked permissions are allowed. The page injection
  * reports a refused permission as Chrome's "prompt" (anonymity/stealth.js).
  * External app requests remain denied here, but may be delegated to a separate
  * human-confirmed desktop handoff to an installed protocol handler.
  */
 import type { Session, WebContents, MediaAccessPermissionRequest, PermissionRequest } from 'electron';
+import type { ClipboardPermissions } from '../app/clipboard-permissions.ts';
 import type { MediaPermissions } from '../app/media-permissions.ts';
 import type { NotificationPermissions } from '../app/notification-permissions.ts';
 import type { ScreenShare } from '../app/screen-share.ts';
@@ -27,26 +29,32 @@ export type ExternalAppRequest = (url: string, contents: WebContents) => void;
 type PermissionSession = Pick<Session, 'setPermissionRequestHandler' | 'setPermissionCheckHandler'> &
   Partial<Pick<Session, 'setDisplayMediaRequestHandler'>>;
 
-/** The consent services a session has, in order: microphone and camera, screen share, notifications. */
-type ConsentArgs = [media?: MediaPermissions, screenShare?: ScreenShare, notifications?: NotificationPermissions];
+/** Consent services are optional so restricted sessions deny by default. */
+type ConsentArgs = [
+  media?: MediaPermissions,
+  screenShare?: ScreenShare,
+  notifications?: NotificationPermissions,
+  clipboard?: ClipboardPermissions,
+];
 
-/** Media, screen share and notifications have explicit consent paths; other sensitive permissions remain denied. Governance overrides all. */
+/** Install explicit consent paths before governance applies any stricter rules. */
 export function installPermissions(
   ses: PermissionSession,
   externalApp?: ExternalAppRequest,
-  ...consent: ConsentArgs
+  ...[media, screenShare, notifications, clipboard]: ConsentArgs
 ): void {
-  const [media, screenShare, notifications] = consent;
   const screen = installScreenShare(ses, screenShare) ? screenShare : undefined;
-  ses.setPermissionRequestHandler(permissionRequest({ externalApp, media, screen, notifications }));
-  ses.setPermissionCheckHandler(permissionCheck(media, notifications));
+  const services = { externalApp, media, screen, notifications, clipboard };
+  ses.setPermissionRequestHandler(permissionRequest(services));
+  ses.setPermissionCheckHandler(permissionCheck(services));
 }
 
 /** The exact native check callback type. */
 type CheckHandler = NonNullable<Parameters<Session['setPermissionCheckHandler']>[0]>;
-/** Media and notifications read as granted only when this profile remembered it for this site; everything else as Chrome has it. */
-function permissionCheck(media?: MediaPermissions, notifications?: NotificationPermissions): CheckHandler {
+/** A query may consult existing consent but never raises a prompt. */
+function permissionCheck({ media, notifications, clipboard }: PermissionServices): CheckHandler {
   return (contents, permission, origin, details) => {
+    if (permission === 'clipboard-read') return !!clipboard?.check(contents, origin, details);
     if (permission === 'media') return !!media?.check(contents, origin, details);
     if (permission === 'notifications') return !!notifications?.check(contents, origin);
     return unasked(permission);
@@ -84,6 +92,8 @@ interface PermissionServices {
   screen?: ScreenShare;
   /** Remembered notification consent; absent in private and dialog sessions, which then refuse. */
   notifications?: NotificationPermissions;
+  /** Only the personal desktop session can offer a clipboard read prompt. */
+  clipboard?: ClipboardPermissions;
 }
 
 /** Settle every native callback, including unavailable services and failed consent prompts. */
@@ -113,6 +123,7 @@ const CONSENT: Record<string, Consent> = {
   media: (contents, details, { media, screen }) =>
     media && requestMedia(contents, details as MediaAccessPermissionRequest, media, screen),
   'display-capture': (contents, details, { screen }) => screen?.request(contents, details),
+  'clipboard-read': (contents, details, { clipboard }) => clipboard?.request(contents, details),
   notifications: (contents, details, { notifications }) => notifications?.request(contents, details?.requestingUrl),
 };
 

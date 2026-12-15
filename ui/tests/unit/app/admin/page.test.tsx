@@ -21,6 +21,7 @@ import {
 const auth = { token: 'jwt' as string | null, user: { email: 'mk@getoya.ai' } as object | null, loading: false };
 vi.mock('@/components/auth-provider', () => ({ useAuth: () => auth }));
 vi.mock('@/lib/api', () => ({
+  reportingFor: () => ({ servers: async () => [], registrations: async () => [] }),
   adminOverview: vi.fn(),
   adminRevenue: vi.fn(),
   adminKeel: vi.fn(),
@@ -96,6 +97,7 @@ const OVERVIEW = {
     total: 1,
     active: 1,
     overCap: 1,
+    snapshot: { connectedBrowsers: 42, peakCloud: 17 },
     list: [
       {
         install_id: '6ed27761-8487',
@@ -211,6 +213,34 @@ describe('AdminPage', () => {
     render(<AdminPage />);
     expect(screen.getByText('Sign in')).toBeTruthy();
     expect(adminOverview).not.toHaveBeenCalled();
+  });
+
+  it('shows the full reporting snapshot independently of the displayed rows', async () => {
+    loaded();
+    await openTab('Self-hosted');
+    expect(screen.getByText('Connected browsers · snapshot').nextElementSibling?.textContent).toBe('42');
+    expect(screen.getByText('Peak cloud browsers · snapshot').nextElementSibling?.textContent).toBe('17');
+    expect(screen.getByText(/highest on any one installation/)).toBeTruthy();
+  });
+
+  it('keeps measured zero values visible', async () => {
+    const snapshot = { connectedBrowsers: 0, peakCloud: 0 };
+    vi.mocked(adminOverview).mockResolvedValueOnce({ ...OVERVIEW, installs: { ...OVERVIEW.installs, snapshot } });
+    loaded();
+    await openTab('Self-hosted');
+    expect(screen.getByText('Connected browsers · snapshot').nextElementSibling?.textContent).toBe('0');
+    expect(screen.getByText('Peak cloud browsers · snapshot').nextElementSibling?.textContent).toBe('0');
+  });
+
+  it('omits missing snapshots from older servers without hiding installation rows', async () => {
+    vi.mocked(adminOverview).mockResolvedValueOnce({
+      ...OVERVIEW,
+      installs: { ...OVERVIEW.installs, snapshot: undefined },
+    });
+    loaded();
+    await openTab('Self-hosted');
+    expect(screen.getByText('6ed27761-8487')).toBeTruthy();
+    expect(screen.queryByText('Latest reports · last 7 days')).toBeNull();
   });
 
   it('loads Keel independently when unrelated overview data fails', async () => {

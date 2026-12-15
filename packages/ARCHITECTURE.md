@@ -1,5 +1,7 @@
 # Packages architecture
 
+The SDK owns `reporting.ts` and `usage.ts`. The UI, desktop and server Docker images use isolated build contexts. To keep these builds independent, the UI carries an exact copy of the account client and the desktop and server carry the usage client. `sdk/tests/unit/reporting.test.ts` checks byte parity. Update the copies with the SDK.
+
 Three published packages live here, all MIT. The two npm packages are built with tsup:
 
 | Package | Path | What it is |

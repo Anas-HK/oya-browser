@@ -122,6 +122,24 @@ export const TABLES: Record<string, Table> = {
       ...{ actor: 'text', reason: 'text', created_at: 'time' },
     },
   },
+  desktop_reporting: {
+    key: ['id'],
+    columns: { id: 'text', last_day: 'text', stopped_at: 'time', stopped_by: 'text', reason: 'text' },
+  },
+  registered_servers: {
+    key: ['id'],
+    columns: {
+      id: 'text',
+      user_id: 'text',
+      name: 'text',
+      digest: 'text',
+      created_at: 'time',
+      last_seen: 'time',
+      browsers: 'int',
+      version: 'text',
+      revoked_at: 'time',
+    },
+  },
   // Self-hosted installs as their daily ping last described them (see modules/admin).
   installs: {
     key: ['install_id'],

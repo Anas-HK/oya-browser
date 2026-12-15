@@ -12,6 +12,7 @@ import { metrics } from '../platform/metrics.ts';
 import { setUnexpectedReporter, type Asked } from '../platform/errors.ts';
 import { captureUnexpected } from '../platform/sentry.ts';
 import { BEARER_PREFIX_LENGTH } from '../platform/constants.ts';
+import { Reporting, reportingRows } from '../modules/reporting/index.ts';
 import { track } from '../modules/telemetry/index.ts';
 import { fingerprint as ownerOf } from '../platform/audit.ts';
 import { dataPath } from '../platform/paths.ts';
@@ -193,7 +194,8 @@ const startPromptRun: DemoDeps['startRun'] = async (key, browserId, prompt, data
 
 /** Account services share composition without sharing provider-owned subscription state. */
 function accountServices(personas: PersonaService) {
-  return { billing: billing(), erasure: erasure(personas), marketplace: marketplace() };
+  const reporting = new Reporting(reportingRows, Date.now, track.localMcpConnected);
+  return { billing: billing(), erasure: erasure(personas), marketplace: marketplace(), reporting };
 }
 
 /** The services the composition root provides. */

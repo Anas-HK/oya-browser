@@ -19,10 +19,15 @@ export class JsonFile<T> {
 
   /** The value on disk, or null when the file is missing or unreadable: a bad file is treated as empty, never a crash. */
   read(): T | null {
+    return this.readExisting() ?? null;
+  }
+
+  /** Missing state may be initialized. Unreadable state can hold a previous suppression decision. */
+  readExisting(): T | null | undefined {
     try {
       return JSON.parse(fs.readFileSync(this.file(), 'utf8')) as T;
-    } catch {
-      return null;
+    } catch (error) {
+      return (error as NodeJS.ErrnoException).code === 'ENOENT' ? undefined : null;
     }
   }
 

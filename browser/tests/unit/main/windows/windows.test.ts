@@ -533,3 +533,25 @@ it('closing incognito retires the session even when no incognito window is open 
   root.windows.closeIncognito();
   assert.equal(state.retired, 1);
 });
+
+it('returning a tab to its original window cannot revive a clipboard decision', async (t) => {
+  const { root, primary } = setup(t);
+  primary.tabs.createTab('https://first.test/');
+  const requestingUrl = 'https://move.test/';
+  const id = primary.tabs.createTab(requestingUrl);
+  const tab = primary.tabs.find(id);
+  await tab.ready;
+  primary.shell.window.isFocused = () => true;
+  const page = tab.view.webContents;
+  page.isFocused = () => true;
+  page.getURL = () => requestingUrl;
+  root.electron.dialog.showMessageBox = async () => ({ response: 1 });
+  const details = { requestingUrl, isMainFrame: true };
+  const consent = root.clipboardPermissions;
+  assert.equal(await consent.request(page, details), true);
+  await root.windows.detach(id);
+  const other = root.windows.owner(id);
+  root.windows.transfer(other, primary, tab);
+  assert.equal(root.windows.owner(id), primary);
+  assert.equal(consent.check(page, requestingUrl, details), false);
+});
