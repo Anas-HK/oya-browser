@@ -217,12 +217,16 @@ try {
   assert.equal(await first.evaluateMain('document.title'), 'Signed out');
   assert.equal((await oya.browser.stop([browser.id])).stopped, 1);
   assert.equal(captureCount, 2);
-  assert.deepEqual(logins.getStorage(profile.id)[base], {});
-  assert.ok(logins.getAll(profile.id).some((c) => c.name === 'newSession' && c.value === 'renewed'));
+  // The stopped browser was the persona's only holder, so its state left memory: read it back from storage.
+  await logins.use(profile.id, () => {
+    assert.deepEqual(logins.getStorage(profile.id)[base], {});
+    assert.ok(logins.getAll(profile.id).some((c) => c.name === 'newSession' && c.value === 'renewed'));
+  });
   const { getConnection } = await import('../../src/platform/storage/index.ts');
   const stored = (await getConnection().select('persona_logins')).map((row) => row.value).join('\n');
   assert.ok(!stored.includes('renewed') && !stored.includes('alice'), 'durable profile values remain encrypted');
-  assert.deepEqual(logins.getStorage(container.personas.defaultFor('other-key').id), {});
+  const otherId = container.personas.defaultFor('other-key').id;
+  assert.deepEqual(await logins.use(otherId, () => logins.getStorage(otherId)), {});
   console.log(
     'PASS: stop refuses failed capture, then captures logout and refreshed cookies before encrypted persistence',
   );
