@@ -104,7 +104,11 @@ export function openRelay(browser, browserId, timeoutMs = RELAY_OPEN_TIMEOUT_MS)
 
 /** What each relay message does to its relay. */
 const ON_MESSAGE: Record<string, (relay: Relay, msg) => void> = {
-  cdp: (relay, msg) => relay.emit('message', Buffer.from(String(msg.data)), false),
+  cdp: (relay, msg) => {
+    // Supply the same text a UTF-8 round trip would yield, even for unpaired surrogates.
+    const text = String(msg.data).toWellFormed();
+    relay.emit('message', Buffer.from(text), false, text);
+  },
   cdp_opened: (relay) => relay.opened(),
   cdp_closed: (relay, msg) => relay.end(msg.error),
 };

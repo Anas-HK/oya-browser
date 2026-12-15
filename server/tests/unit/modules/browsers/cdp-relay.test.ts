@@ -49,6 +49,19 @@ describe('CDP relay', () => {
     assert.deepEqual(got, [['{"result":{}}', false]]);
   });
 
+  it('passes the exact UTF-8 frame text to the gateway, including replacement characters', async () => {
+    const { relay, sid } = await opened();
+    const data = '{"id":7,"result":"多😀' + 'x'.repeat(64 * 1024) + '\ud800"}';
+    const got = mock.fn();
+    relay.on('message', got);
+    onBrowserMessage(B, { type: 'cdp', sid, data });
+    const [bytes, binary, text] = got.mock.calls[0].arguments;
+    assert.deepEqual(bytes, Buffer.from(data));
+    assert.equal(binary, false);
+    assert.equal(text, bytes.toString());
+    relay.close();
+  });
+
   it('ignores a message naming another browser or an unknown relay', async () => {
     const { relay, sid } = await opened();
     const got = mock.fn();

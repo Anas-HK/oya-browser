@@ -50,6 +50,36 @@ describe('Session', () => {
     assert.equal(s.bytesDown, 14);
   });
 
+  it('settles a matching relay reply without decoding or replacing the queued bytes', () => {
+    const { s, upstream } = open();
+    const finish = mock.fn(async () => {});
+    s.commands.releases.set('tab:7', finish);
+    const text = JSON.stringify({ id: 7, sessionId: 'tab', result: '😀'.repeat(16384) });
+    const bytes = Buffer.from(text);
+    const decode = mock.method(bytes, 'toString');
+    upstream.emit('message', bytes, false, text);
+    assert.equal(decode.mock.callCount(), 0);
+    assert.equal(finish.mock.callCount(), 1);
+    assert.equal(s.bytesDown, Buffer.byteLength(text));
+    assert.equal(s.pendingToClient[0], bytes);
+  });
+
+  it('forwards malformed relay frames and events in order without settling the pending command', () => {
+    const { s, upstream } = open();
+    s.commands.releases.set(
+      ':7',
+      mock.fn(async () => {}),
+    );
+    const messages = ['{', '{"method":"Page.loadEventFired"}', '{"id":7,"sessionId":"other"}'];
+    for (const text of messages) upstream.emit('message', Buffer.from(text), false, text);
+    const client = new FakeWs();
+    s.attach(client);
+    assert.deepEqual(client.sent.map(String), messages);
+    assert.ok(s.commands.releases.has(':7'));
+    upstream.emit('message', Buffer.from('{"id":7}'), false);
+    assert.equal(s.commands.releases.size, 0);
+  });
+
   it('holds browser messages while no client is connected and delivers them on attach', () => {
     const { s, upstream } = open();
     upstream.emit('message', Buffer.from('{"n":1}'), false);

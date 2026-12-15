@@ -106,15 +106,16 @@ export class Session {
 
   /** Forward browser traffic to the client (or hold it), and end the session if the browser goes. */
   bindUpstream() {
-    this.upstream.on('message', (data, isBinary) => this.fromBrowser(data, isBinary));
+    this.upstream.on('message', (data, isBinary, text?: string) => this.fromBrowser(data, isBinary, text));
     this.upstream.on('close', () => this.destroy('provider closed'));
     this.upstream.on('error', () => this.destroy('provider error'));
   }
 
   /** One browser message: release its command slot if it is a reply, then deliver or hold it. */
-  private fromBrowser(data, isBinary) {
+  private fromBrowser(data, isBinary, text?: string) {
     // Only replies release command slots; skip parsing event traffic when nothing is outstanding.
-    if (this.commands.releases.size) this.commands.settleReply(data);
+    // Oya relays already have the reply text. Plain WebSockets supply only the frame.
+    if (this.commands.releases.size) this.commands.settleReply(text ?? data);
     this.bytesDown += data.length;
     if (this.client?.readyState === WebSocket.OPEN) {
       this.client.send(data, { binary: isBinary });

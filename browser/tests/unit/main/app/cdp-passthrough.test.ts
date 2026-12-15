@@ -68,6 +68,60 @@ test("the tab's main frame id is the front door's target id, both ways", async (
   assert.deepEqual(f.calls.at(-1), ['Page.navigate', { url: 'https://x.test', frameId: 'CDP' }, undefined]);
   assert.deepEqual(reply, { echo: { url: 'https://x.test', frameId: 't' } });
 });
+test('unchanged commands and large replies cross the translation step without a copy', async () => {
+  const f = fixture();
+  const payload = Object.freeze({ body: 'A'.repeat(64 * 1024), parts: [null, false, 42, 'prefix-t'] });
+  const result = await f.through.send('t', 'Fetch.fulfillRequest', payload);
+  assert.equal(f.calls.at(-1)![1], payload);
+  assert.equal((result as Record<string, unknown>).echo, payload);
+});
+test('nested keys and values translate without changing quoted text or frozen input', async () => {
+  const f = fixture();
+  const text = 'literal "t" and suffix "t';
+  const params = Object.freeze({ items: Object.freeze([Object.freeze({ t: ['t', text, null] })]) });
+  const reply = await f.through.send('t', 'Runtime.callFunctionOn', params, 'child');
+  assert.deepEqual(f.calls.at(-1), ['Runtime.callFunctionOn', { items: [{ CDP: ['CDP', text, null] }] }, 'child']);
+  assert.deepEqual(reply, { echo: params });
+  assert.equal(params.items[0].t[0], 't');
+});
+test('a protocol field named __proto__ remains data on a translated object', async () => {
+  const f = fixture();
+  const params = { ['__proto__']: { id: 't' }, frameId: 't' };
+  const reply = await f.through.send('t', 'Page.enable', params);
+  const sent = f.calls.at(-1)![1] as object;
+  assert.equal(Object.getPrototypeOf(sent), Object.prototype);
+  assert.deepEqual(sent, { ['__proto__']: { id: 'CDP' }, frameId: 'CDP' });
+  assert.deepEqual(reply, { echo: params });
+});
+test('two connections translate the same event into independent target names', async () => {
+  const f = fixture();
+  const other = f.another();
+  const seen: unknown[] = [];
+  await f.through.send('first', 'Page.enable', {});
+  await other.send('second', 'Page.enable', {});
+  f.through.watch('first', (_, params) => seen.push(params));
+  other.watch('second', (_, params) => seen.push(params));
+  const event = { frames: [{ id: 'CDP' }] };
+  f.dbg.emit('message', {}, 'Page.frameNavigated', event);
+  assert.deepEqual(seen, [{ frames: [{ id: 'first' }] }, { frames: [{ id: 'second' }] }]);
+  assert.equal(event.frames[0].id, 'CDP');
+  f.through.dispose();
+  other.dispose();
+});
+test('deep protocol arrays translate without using the call stack', async () => {
+  const f = fixture();
+  const depth = 12000;
+  let nested: unknown = 't';
+  for (let i = 0; i < depth; i++) nested = [nested];
+  const result = await f.through.send('t', 'Runtime.callFunctionOn', { nested });
+  const leaf = (value: unknown) => {
+    let nested = (value as Record<string, unknown>).nested;
+    while (Array.isArray(nested)) nested = nested[0];
+    return nested;
+  };
+  assert.equal(leaf(f.calls.at(-1)![1]), 'CDP');
+  assert.equal(leaf((result as Record<string, unknown>).echo), 't');
+});
 test('events carry the translated id until the watch stops', async () => {
   const f = fixture();
   await f.through.send('t', 'Page.enable', {});
