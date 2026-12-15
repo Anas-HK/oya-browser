@@ -6,6 +6,8 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Unreleased
 
+## [1.0.374](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.374) · 2026-12-15
+
 ### Added
 
 - Added MCP initialization and tool measurements with outcome, duration, platform and version. The desktop explains the change before sending reports and measures session length on explicit close. Tool arguments, outputs and raw errors stay out of these events.
