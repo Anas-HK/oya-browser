@@ -42,7 +42,7 @@ router.post('/pairing/claim', (req, res) => {
   }
   const paired = pairing.claimDetails(req.body?.code);
   if (!paired) return res.status(Status.NOT_FOUND).json({ error: 'That pairing code is invalid, used or expired' });
-  const { apiKey, persona } = paired;
+  const { apiKey } = paired;
   audit({ action: 'pairing.claim', actorKey: apiKey, targetType: 'key', targetId: fingerprint(apiKey), req });
-  res.json({ apiKey, persona });
+  res.set('Cache-Control', 'no-store').json(paired);
 });

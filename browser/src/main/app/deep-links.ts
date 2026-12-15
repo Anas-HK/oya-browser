@@ -13,7 +13,10 @@ import { LINK_SCHEME } from './constants.ts';
 import { AgentConnectLink, isAgentConnectLink, type Endpoint } from '../local-mcp/index.ts';
 
 /** The services deep links use. */
-type Deps = Pick<AppServices, 'electron' | 'shell' | 'config' | 'socket' | 'mirror' | 'tabs' | 'agentTab' | 'localMcp'>;
+type Deps = Pick<
+  AppServices,
+  'electron' | 'shell' | 'config' | 'socket' | 'mirror' | 'tabs' | 'agentTab' | 'localMcp' | 'localReporting'
+>;
 
 /** Logs a link that could not be applied. */
 const reportLinkFailure = (e: Error): void => console.error('[deeplink]', e.message);
@@ -102,6 +105,7 @@ export class DeepLinks {
 
   /** Points the saved config at the paired server and drops the old connection. */
   retarget({ apiKey, persona, serverUrl }: Pick<Paired, 'apiKey' | 'persona' | 'serverUrl'>): void {
+    this.deps.localReporting?.bind();
     const config = this.deps.config.values;
     // A deep link can retarget this browser at a different project (each project
     // has its own key). The durable session id is scoped to a project, so reusing

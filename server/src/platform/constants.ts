@@ -144,6 +144,8 @@ export const DEFAULT_AGENT_CHALLENGES_PER_MIN = 10;
 export const DEFAULT_AGENT_SIGNUPS_PER_DAY = 3;
 /** Install pings one address may send in an hour: a server sends one a day. */
 export const DEFAULT_INSTALL_PINGS_PER_HOUR = 4;
+/** Desktops and registered deployments may share an office or hosting egress address. */
+export const REPORTS_PER_ADDRESS_PER_HOUR = 60;
 /** Password sign-in attempts one email may make in an hour, so a password cannot be guessed online. */
 export const DEFAULT_LOGINS_PER_HOUR = 10;
 /**

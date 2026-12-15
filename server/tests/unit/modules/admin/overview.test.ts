@@ -57,12 +57,31 @@ describe('admin overview', () => {
 
   it('counts installs, those seen this week, and unlicensed ones past the free cap', () => {
     const installs = [
-      { last_seen: '2026-03-14T00:00:00Z', peak_cloud: 9, license_id: null },
-      { last_seen: '2026-03-14T00:00:00Z', peak_cloud: 9, license_id: 'L' },
-      { last_seen: '2026-03-14T00:00:00Z', peak_cloud: 2, license_id: null },
-      { last_seen: '2026-01-01T00:00:00Z', peak_cloud: 50, license_id: null },
+      { last_seen: '2026-03-14T00:00:00Z', browsers: 2, peak_cloud: 9, license_id: null },
+      { last_seen: '2026-03-14T00:00:00Z', browsers: 3, peak_cloud: 9, license_id: 'L' },
+      { last_seen: '2026-03-14T00:00:00Z', browsers: 1, peak_cloud: 2, license_id: null },
+      { last_seen: '2026-01-01T00:00:00Z', browsers: 99, peak_cloud: 50, license_id: null },
     ];
-    assert.deepEqual(view.installSummary(installs, NOW, 5), { total: 4, active: 3, overCap: 1 });
+    assert.deepEqual(view.installSummary(installs, NOW, 5), {
+      total: 4,
+      active: 3,
+      overCap: 1,
+      snapshot: { connectedBrowsers: 6, peakCloud: 9 },
+    });
+  });
+
+  it('includes both ends of the rolling week and ignores timestamps outside it', () => {
+    const rows = [
+      { last_seen: '2026-03-08T12:00:00Z', browsers: 2, peak_cloud: 4 },
+      { last_seen: '2026-03-15T12:00:00Z', browsers: 3, peak_cloud: 1 },
+      { last_seen: '2026-03-08T11:59:59.999Z', browsers: 10, peak_cloud: 9 },
+      { last_seen: '2026-03-15T12:00:00.001Z', browsers: 11, peak_cloud: 8 },
+    ];
+    assert.deepEqual(view.installSummary(rows, NOW, 5).snapshot, { connectedBrowsers: 5, peakCloud: 4 });
+  });
+
+  it('reports zeros when there are no recent installations', () => {
+    assert.deepEqual(view.installSummary([], NOW, 5).snapshot, { connectedBrowsers: 0, peakCloud: 0 });
   });
 
   it('counts the fleet in all, in the cloud, and by provider', () => {

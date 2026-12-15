@@ -5,7 +5,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('@/lib/api-client', () => ({ api: vi.fn() }));
-vi.mock('@/lib/api', () => ({ apiOrigin: () => 'https://oya.example' }));
+const attach = vi.fn();
+const origin = vi.fn(() => 'https://oya.example');
+vi.mock('@/lib/api', () => ({ apiOrigin: () => origin(), reportingFor: () => ({ attach }) }));
 
 import { api } from '@/lib/api-client';
 import { desktopSignInUrl, isOyaProvider, loadConfig, saveConfig } from '@/components/dashboard/config';
@@ -35,6 +37,21 @@ describe('config', () => {
     expect(apiMock).toHaveBeenCalledWith('/pairing', { key: 'secret-key', method: 'POST', body: { profile: 'p1' } });
     expect(url).toBe('oya://connect?code=a%20b&server=wss%3A%2F%2Foya.example%2Fws');
     expect(url).not.toContain('secret-key');
+  });
+
+  it('keeps identity proof out of loopback and tolerates an unavailable receiver', async () => {
+    origin.mockReturnValueOnce('https://oyabrowser.com');
+    attach.mockRejectedValueOnce(Error());
+    apiMock.mockResolvedValueOnce({ code: 'one-use' });
+    const request = {
+      callback: 'http://127.0.0.1:8888/oya-desktop/callback',
+      state: 'a'.repeat(64),
+      expiresAt: Date.now() + 10000,
+    };
+    const url = await desktopSignInUrl('key', 'default', request, undefined, 'session');
+    expect(attach).toHaveBeenCalledWith('one-use');
+    expect(url).toContain('one-use');
+    expect(url).not.toContain('session');
   });
 
   it('pairs the default profile when none is named', async () => {

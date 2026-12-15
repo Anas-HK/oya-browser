@@ -44,6 +44,14 @@ export function issue(apiKey, persona = 'default') {
 const plausible = (code) =>
   typeof code === 'string' && code.length >= MIN_CODE_LENGTH && code.length <= MAX_CODE_LENGTH;
 
+/** A dashboard session may attach an opaque analytics proof once, without changing project access. */
+export function attachProof(code: string, proof: string) {
+  const entry = plausible(code) && codes.get(digest(code));
+  if (!entry || entry.expiresAt <= Date.now() || entry.proof) return false;
+  entry.proof = proof;
+  return true;
+}
+
 /** Removes the entry for a hash and returns it if it had not expired. */
 function take(hash) {
   const entry = codes.get(hash);
@@ -64,9 +72,8 @@ export function claimDetails(code) {
   if (!entry) return null;
   // The lookup above is a hash-table hit rather than a comparison, so there is
   // no secret-dependent branch to time. This keeps that true if it ever changes.
-  const a = Buffer.from(hash),
-    b = Buffer.from(digest(code));
-  return a.length === b.length && timingSafeEqual(a, b) ? { apiKey: entry.apiKey, persona: entry.persona } : null;
+  if (!timingSafeEqual(Buffer.from(hash), Buffer.from(digest(code)))) return null;
+  return { apiKey: entry.apiKey, persona: entry.persona, ...(entry.proof && { reportingProof: entry.proof }) };
 }
 
 /** Redeem a code for just its API key, or null. */

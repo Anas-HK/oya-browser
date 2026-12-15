@@ -25,12 +25,13 @@ import { AppNativeBackend, startAppNativeCdp } from './app/native-cdp.ts';
 import { nativeDoorConfig } from './native-front-door/index.ts';
 import { nativeSigninTestEnabled, startNativeSigninTest } from './app/native-signin-test.ts';
 import { Passkeys, configurePasskeys } from './app/passkeys.ts';
-import { startLocalMcp } from './local-mcp/index.ts';
+import { startLocalMcp, offersLocalMcp, LocalReporting, REPORT_FILE } from './local-mcp/index.ts';
 /** Signing-bound WebAuthn group embedded by the build, empty for unsigned development. */
 declare const __OYA_WEBAUTHN_GROUP__: string;
 /** The Sentry DSN this build reports to (SENTRY_DSN at build time); empty in a build without one. */
 declare const __OYA_SENTRY_DSN__: string;
 import { MediaPermissions } from './app/media-permissions.ts';
+import { ClipboardPermissions } from './app/clipboard-permissions.ts';
 import { NotificationPermissions } from './app/notification-permissions.ts';
 import { CallGuard } from './app/call-guard.ts';
 import { ScreenShare } from './app/screen-share.ts';
@@ -198,8 +199,9 @@ ctx.windows = new BrowserWindows(ctx);
 ctx.passkeys = new Passkeys(ctx);
 // Small per-state files beside config.json, named lazily: userData is reset before the app is ready.
 const userFile = (name: string) => () => path.join(app.getPath('userData'), name);
-ctx.sitePermissions = new SitePermissionStore(new JsonFile(userFile(SITE_PERMISSIONS_FILE)));
 ctx.mediaPermissions = new MediaPermissions(ctx);
+ctx.clipboardPermissions = new ClipboardPermissions(ctx);
+ctx.sitePermissions = new SitePermissionStore(new JsonFile(userFile(SITE_PERMISSIONS_FILE)), ctx.clipboardPermissions);
 ctx.notificationPermissions = new NotificationPermissions(ctx);
 ctx.callGuard = new CallGuard(ctx);
 ctx.screenPicker = new ScreenPicker(ctx);
@@ -376,7 +378,12 @@ if (NATIVE_SIGNIN_TEST) {
   app.on('window-all-closed', () => app.quit());
 } else {
   if (!app.requestSingleInstanceLock()) app.quit();
-  else app.on('second-instance', (_event, argv) => ctx.deepLinks.onSecondInstance(argv));
+  else {
+    // A second launch must never race the primary for the installation ID or its suppression state.
+    if (offersLocalMcp(ctx)) ctx.localReporting = new LocalReporting(ctx, new JsonFile(userFile(REPORT_FILE)));
+    app.once('will-quit', () => ctx.localReporting?.stop());
+    app.on('second-instance', (_event, argv) => ctx.deepLinks.onSecondInstance(argv));
+  }
   app.on('open-url', (event, url) => ctx.deepLinks.onOpenUrl(event, url));
 
   const lifecycle = new Lifecycle(ctx);

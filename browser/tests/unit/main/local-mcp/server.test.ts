@@ -58,6 +58,27 @@ describe('LocalMcp', () => {
     assert.ok(fs.existsSync(path.join(dir, 'local-mcp-token.enc')));
   });
 
+  it('reports only an accepted initialization, without waiting for its report', async () => {
+    let calls = 0;
+    deps.localReporting = {
+      connected: () => {
+        calls++;
+        return new Promise(() => {});
+      },
+    };
+    try {
+      await post(init, { Authorization: 'Bearer wrong' });
+      await post({ ...init, jsonrpc: 'bad' });
+      await post({ ...init, id: undefined });
+      await post({ ...init, method: 'tools/list' });
+      assert.equal(calls, 0);
+      assert.equal((await post(init)).status, 200);
+      assert.equal(calls, 1);
+    } finally {
+      delete deps.localReporting;
+    }
+  });
+
   it('refuses a request without the token', async () => {
     assert.equal((await post(init, { Authorization: 'Bearer nope' })).status, 401);
   });

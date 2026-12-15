@@ -42,6 +42,7 @@ async function deleteFiledUnder(db: Connection, table: string, personaIds: strin
 
 /** Deletes a person's keys and profile. Their subscription row stays: it is the billing record. */
 export async function deleteUserRows(userId: string, db: Connection = getConnection()) {
+  await db.delete('registered_servers', { user_id: userId });
   await db.delete('api_keys', { user_id: userId });
   await db.delete('profiles', { id: userId });
 }

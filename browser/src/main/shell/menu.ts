@@ -26,6 +26,7 @@ type Deps = Pick<
   | 'incognito'
   | 'agentTab'
   | 'config'
+  | 'localReporting'
   | 'sitePermissions'
   | 'findBar'
 >;
@@ -207,8 +208,9 @@ export function installApplicationMenu(deps: Deps): void {
 
 /** A persistent route after the welcome screen is dismissed. */
 function defaultMenu(deps: Deps): MenuItemConstructorOptions {
+  const item = { label: 'Usage reporting…', click: () => void deps.localReporting?.show() };
   return {
     label: 'Help',
-    submenu: [makeDefaultItem(deps)],
+    submenu: [makeDefaultItem(deps), ...(deps.localReporting ? [item] : [])],
   };
 }

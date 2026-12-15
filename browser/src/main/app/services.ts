@@ -54,6 +54,8 @@ export interface AppServices {
   passkeys: import('./passkeys.ts').Passkeys;
   /** Explicit microphone and camera permission prompts. */
   mediaPermissions: import('./media-permissions.ts').MediaPermissions;
+  /** Clipboard consent lasts only for the current desktop document. */
+  clipboardPermissions: import('./clipboard-permissions.ts').ClipboardPermissions;
   /** Remembered per-site consent for website notifications. */
   notificationPermissions: import('./notification-permissions.ts').NotificationPermissions;
   /** Asks before a window close or a quit ends a call; owns whether a quit is going through. */
@@ -138,6 +140,8 @@ export interface AppServices {
   desktopSignIn: import('../connection/desktop-sign-in.ts').DesktopSignIn;
   /** Window-owned model writes and tests reuse Ask's validation. */
   modelSettings: import('../connection/model-settings.ts').ModelSettings;
+  /** Successful local connections only, on personal desktops. */
+  localReporting?: import('../local-mcp/index.ts').LocalReporting;
   /** Oya's MCP port for coding agents on this computer (src/main/local-mcp), once started. */
   localMcp?: import('../local-mcp/index.ts').LocalMcp;
   /** Fixed native launch adapters never receive renderer command text. */

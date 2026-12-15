@@ -100,6 +100,12 @@ export const track = {
   /** A person's payment failed. */
   paymentFailed: (user: Person, props: EventProps['payment_failed']) =>
     send('payment_failed', person(user.id, user.email), props),
+  /** Signed-in events omit the installation id to avoid joining earlier anonymous activity. */
+  localMcpConnected: (id: string, user: string | null) =>
+    analytics.capture(user || 'local-mcp-' + id, 'local_mcp_connected', {
+      signed_in: !!user,
+      $process_person_profile: !!user,
+    }),
   /** A self-hosted server pinged, by its random install id. */
   installPinged: (installId: string, props: EventProps['install_pinged']) =>
     send('install_pinged', visitorWho(`install-${installId}`), props),

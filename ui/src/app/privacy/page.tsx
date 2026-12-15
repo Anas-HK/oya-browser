@@ -26,9 +26,9 @@ const SECTIONS: readonly LegalSection[] = [
     body: (
       <p>
         {COMPANY} (&quot;Oya&quot;, &quot;we&quot;) operates Oya Browser, the desktop app, and Oya Cloud, the hosted
-        service at oyabrowser.com. This policy covers both. If you run Oya on your own servers, your data stays in your
-        infrastructure and you are its controller; this policy then covers only the website and the desktop app&apos;s
-        update checks.
+        service at oyabrowser.com. This policy covers both. If you run Oya on your own servers, you control the browser
+        data on your infrastructure. This policy covers the website, desktop update checks and the reports described
+        below.
       </p>
     ),
   },
@@ -39,6 +39,20 @@ const SECTIONS: readonly LegalSection[] = [
         <li>
           <strong>Account details.</strong> Your email address, name, and sign-in method, and your multi-factor settings
           if you turn them on.
+        </li>
+        <li>
+          <strong>Local agent connections.</strong> Desktop usage reporting is on by default, even without a sign-in.
+          After the first notice, a successful local MCP connection sends a random installation ID to Oya up to once per
+          UTC day for counting in PostHog. A verified desktop sign-in can associate future counts with your account ID.
+          We exclude tool calls, URLs, page content and credentials. To turn this off, email {mail} with the
+          installation ID from Help → Usage reporting. We retain that ID and a record of the request to enforce the
+          stop.
+        </li>
+        <li>
+          <strong>Self-hosted servers.</strong> The required daily license report includes a random install ID, version,
+          connected browser count, peak cloud browser count and any license ID. Registering a named server separately
+          links your account to its name, version, connected count and last check-in. Revoking that credential leaves
+          the license report in place.
         </li>
         <li>
           <strong>Projects and keys.</strong> Your projects, their settings and members. API keys are stored only as

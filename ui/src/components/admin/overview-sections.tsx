@@ -1,4 +1,5 @@
 /** Reported installations, customer rankings and local server connections use distinct, explicit scopes. */
+import { Reporting } from '@/components/reporting';
 import { Kpi, Section, Table } from './parts';
 import { FeedNotice } from './feed-state';
 import Licenses from './licenses';
@@ -40,6 +41,34 @@ export function TopUsers({
           rows={o.top.steps.map(row)}
         />
       </div>
+    </Section>
+  );
+}
+
+/** Reports arrive independently, so neither measure describes live fleet usage. */
+function LatestReports({
+  snapshot,
+}: {
+  /** The server aggregates all recent rows. */ snapshot: Overview['installs']['snapshot'];
+}) {
+  if (!snapshot) return null;
+  return (
+    <Section title="Latest reports · last 7 days">
+      <dl className="grid gap-3 sm:grid-cols-2">
+        <div>
+          <dt className="text-sm text-text-muted">Connected browsers · snapshot</dt>
+          <dd className="text-2xl font-semibold tabular-nums">{snapshot.connectedBrowsers}</dd>
+        </div>
+        <div>
+          <dt className="text-sm text-text-muted">Peak cloud browsers · snapshot</dt>
+          <dd className="text-2xl font-semibold tabular-nums">{snapshot.peakCloud}</dd>
+        </div>
+      </dl>
+      <p className="max-w-prose text-sm text-text-muted">
+        Each installation counts once, using its latest report in the last 7 days. Connected browsers are summed across
+        installations. The cloud peak is the highest on any one installation. Reports arrive at different times and
+        don’t show live activity or individual users.
+      </p>
     </Section>
   );
 }
@@ -100,9 +129,11 @@ export function SelfHostedTab({
             <Kpi label="Reporting · last 7 days" value={o.installs.active} sub="Reports received; not online now" />
             <Kpi label="Above cap · no reported ID" value={o.installs.overCap} sub="Recently reporting installs only" />
           </div>
+          <LatestReports snapshot={o.installs.snapshot} />
           <Installs o={o} />
         </>
       )}
+      <Reporting staff />
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-sm font-semibold text-text">Issued Oya licenses</h2>

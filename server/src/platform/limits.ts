@@ -33,6 +33,7 @@ import {
   DEFAULT_CHAT_TOKENS_PER_HOUR,
   DEFAULT_COMMANDS_BURST,
   DEFAULT_COMMANDS_PER_MIN,
+  REPORTS_PER_ADDRESS_PER_HOUR,
   DEFAULT_CONNECT_BURST,
   DEFAULT_CONNECT_PER_MIN,
   DEFAULT_MAX_BROWSERS,
@@ -90,6 +91,11 @@ export const LIMITS = {
   connect: {
     perMinute: num('OYA_LIMIT_CONNECT_PER_MIN', DEFAULT_CONNECT_PER_MIN),
     burst: num('OYA_LIMIT_CONNECT_BURST', DEFAULT_CONNECT_BURST),
+  },
+  // Allow multiple desktop installations behind a single public address.
+  usageReport: {
+    perMinute: REPORTS_PER_ADDRESS_PER_HOUR / MINUTES_PER_HOUR,
+    burst: REPORTS_PER_ADDRESS_PER_HOUR,
   },
   // Keyed by caller address: a self-hosted server pings once a day, so a few an hour is plenty.
   installPing: {

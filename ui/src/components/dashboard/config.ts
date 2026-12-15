@@ -2,7 +2,7 @@
  * The key's settings: loading and saving them, the LLM presets the settings
  * dialog offers, and the one-click desktop sign-in link.
  */
-import { apiOrigin } from '@/lib/api';
+import { apiOrigin, reportingFor } from '@/lib/api';
 import { api } from '@/lib/api-client';
 import { desktopReturnUrl, validDesktopReturn, type DesktopReturn } from './desktop-return';
 
@@ -152,8 +152,32 @@ export async function desktopSignInUrl(
   profile = 'default',
   returnTo?: DesktopReturn,
   signal?: AbortSignal,
+  token?: string | null,
 ): Promise<string> {
+  return pair({ apiKey, profile, returnTo, signal, token });
+}
+
+/** A single-use code is issued only for a validated desktop return path. */
+interface PairRequest {
+  /** Project being paired. */ apiKey: string;
+  /** Destination profile. */ profile: string;
+  /** Native app callback. */ returnTo?: DesktopReturn;
+  /** Caller deadline. */ signal?: AbortSignal;
+  /** Session stays in the dashboard. */ token?: string | null;
+}
+
+/** Preserve the original pairing path if account reporting is unavailable. */
+async function pair({ apiKey, profile, returnTo, signal, token }: PairRequest) {
   if (returnTo && !validDesktopReturn(returnTo)) throw Error('Desktop sign-in expired. Start again in Oya.');
   const { code } = await api<Pairing>('/pairing', { key: apiKey, method: 'POST', body: { profile }, signal });
-  return returnTo ? desktopReturnUrl(returnTo, code) : desktopUrl(code);
+  return returnTo ? pairedUrl(returnTo, code, token) : desktopUrl(code);
+}
+
+/** Only authenticated hosted loopback pairing can attest future local usage. */
+async function pairedUrl(returnTo: DesktopReturn, code: string, token?: string | null) {
+  if (token && apiOrigin() === 'https://oyabrowser.com')
+    await reportingFor(token)
+      .attach(code)
+      .catch(() => {});
+  return desktopReturnUrl(returnTo, code);
 }

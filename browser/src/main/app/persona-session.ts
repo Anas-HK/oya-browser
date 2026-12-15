@@ -15,6 +15,7 @@ type Deps = Pick<
   | 'observer'
   | 'governance'
   | 'mediaPermissions'
+  | 'clipboardPermissions'
   | 'notificationPermissions'
   | 'screenShare'
   | 'externalApps'
@@ -73,8 +74,9 @@ export class PersonaSessionSetup {
   /** Keep protocol prompting injected through the persona session boundary. */
   private sessionExtras(): SessionExtras {
     const { nativeBrowsing, observer, governance, mediaPermissions: media, screenShare } = this.deps;
-    const notifications = this.deps.notificationPermissions;
-    return { nativeBrowsing, observer, governance, media, screenShare, notifications, externalApp: this.externalApp };
+    const { notificationPermissions: notifications, clipboardPermissions: clipboard } = this.deps;
+    const externalApp = this.externalApp;
+    return { nativeBrowsing, observer, governance, media, screenShare, notifications, clipboard, externalApp };
   }
 
   /** Configure the persistent browser session, user-agent, cookies, privacy. */

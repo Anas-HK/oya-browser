@@ -109,6 +109,11 @@ export interface Overview {
     /** In all. */ total: number;
     /** Pinged this week. */ active: number;
     /** Unlicensed past the cap. */ overCap: number;
+    /** Older servers omit these measurements, which differ from reported zeros. */
+    snapshot?: {
+      /** Sum of each recent installation's latest connected count. */ connectedBrowsers: number;
+      /** Highest single installation peak in those same reports. */ peakCloud: number;
+    };
     /** Most recent first. */ list: Install[];
   };
   /** Download counts per day. */

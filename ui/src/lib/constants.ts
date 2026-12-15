@@ -43,3 +43,6 @@ export const TOTP_CODE_LENGTH = 6;
 export const BASE64_PAD_MOD = 4;
 /** Corrected staff overview semantics require an explicit client contract. */
 export const ADMIN_OVERVIEW_VERSION = 2;
+
+/** Optional pairing attribution cannot delay a desktop sign-in beyond this request. */
+export const REPORTING_PAIR_MS = 2000;

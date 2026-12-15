@@ -24,6 +24,7 @@ type Deps = Pick<
   | 'downloadBubble'
   | 'passkeys'
   | 'mediaPermissions'
+  | 'clipboardPermissions'
   | 'notificationPermissions'
   | 'externalApps'
   | 'config'

@@ -171,7 +171,7 @@ describe('download counter', () => {
 });
 
 it('summarizes every installation before limiting its most-recent table', async () => {
-  const before = (await repo.allInstalls()).length;
+  const before = (await admin.overview(NOW)).installs;
   const observed = new Date(NOW - 86400000).toISOString();
   await getConnection().upsert(
     'installs',
@@ -180,14 +180,27 @@ it('summarizes every installation before limiting its most-recent table', async 
       first_seen: observed,
       last_seen: observed,
       version: '1',
-      browsers: 0,
+      browsers: 1,
       peak_cloud: 0,
       license_id: null,
       pings: 1,
     })),
   );
   const result = await admin.overview(NOW);
-  assert.equal(result.installs.total, before + 205);
+  assert.equal(result.installs.total, before.total + 205);
+  assert.equal(result.installs.snapshot.connectedBrowsers, before.snapshot.connectedBrowsers + 205);
   assert.equal(result.installs.list.length, 50);
   assert.ok(result.growth.week.new_installs.now >= 205);
+});
+
+it('uses only the latest report per installation even when outside the visible table', async () => {
+  const now = Date.UTC(2026, 5, 1);
+  const ping = { id: 'updated', version: '1', license: null };
+  await repo.recordPing({ ...ping, browsers: 40, peak_cloud: 70 }, new Date(now - 2000).toISOString());
+  await repo.recordPing({ ...ping, browsers: 2, peak_cloud: 7 }, new Date(now - 1000).toISOString());
+  for (let i = 0; i < 50; i++)
+    await repo.recordPing({ ...ping, id: `newer-${i}`, browsers: 0, peak_cloud: 1 }, new Date(now).toISOString());
+  const { installs } = await admin.overview(now);
+  assert.ok(!installs.list.some((row) => row.install_id === ping.id));
+  assert.deepEqual(installs.snapshot, { connectedBrowsers: 2, peakCloud: 7 });
 });

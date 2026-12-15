@@ -5,6 +5,7 @@
  */
 'use client';
 
+import { Reporting } from '@/components/reporting';
 import PageHeading from '@/components/dashboard/page-heading';
 import Link from 'next/link';
 import { ArrowLeft, Loader2 } from 'lucide-react';
@@ -42,6 +43,7 @@ function Body({ s }: { /** The page's state. */ s: ReturnType<typeof useBillingP
     <>
       <PlanCard b={b} s={s} />
       <SelfHostedLicense />
+      <Reporting />
       <Usage b={b} />
       {s.data?.upcoming && <NextInvoice u={s.data.upcoming} />}
       <History invoices={s.data?.invoices || []} />

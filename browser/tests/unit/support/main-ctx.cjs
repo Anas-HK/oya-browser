@@ -12,6 +12,7 @@ const { Governance } = require('../../../src/main/identity/governance.ts');
 const { AgentTab } = require('../../../src/main/control/agent-tab.ts');
 const { IncognitoSession } = require('../../../src/main/incognito/index.ts');
 const { SitePermissionStore } = require('../../../src/main/app/site-permissions.ts');
+const { ClipboardPermissions } = require('../../../src/main/app/clipboard-permissions.ts');
 const { MediaPermissions } = require('../../../src/main/app/media-permissions.ts');
 const { CallGuard } = require('../../../src/main/app/call-guard.ts');
 const { Downloads } = require('../../../src/main/downloads/index.ts');
@@ -598,6 +599,7 @@ function mainCtx(real = {}) {
   ctx.agentTab = new AgentTab(ctx);
   // The real device gate and call guard, on macOS where the guard asks; they read ctx when asked, so swaps still apply.
   ctx.mediaPermissions = new MediaPermissions(ctx, 'darwin');
+  ctx.clipboardPermissions = new ClipboardPermissions(ctx);
   ctx.callGuard = new CallGuard(ctx, 'darwin');
   ctx.downloads = new Downloads(ctx, memoryFile());
   ctx.incognito = new IncognitoSession(ctx);

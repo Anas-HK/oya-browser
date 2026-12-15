@@ -6,6 +6,16 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Unreleased
 
+### Changed
+
+- Enabled daily desktop usage reporting for local MCP connections, including signed-out use. Open Help → Usage reporting for the installation ID and contact support to turn it off.
+- Added named self-hosted servers in Billing and a staff view of registered operators and their latest check-ins.
+- Added a seven-day snapshot to Admin → Self-hosted showing the total connected browsers and the highest single-server cloud peak from each installation’s latest report.
+
+### Fixed
+
+- Fixed a clipboard permission issue that prevented remote desktop sites from requesting access to copied text. Oya now explains when a focused HTTPS page can read and replace clipboard contents. Allow and Block last for that page. Reload the page or choose Forget site permissions to decide again.
+
 ## [1.0.370](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.370) · 2026-12-15
 
 ### Changed

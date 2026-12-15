@@ -84,10 +84,15 @@ export class MediaGate {
     return this.allowed(contents) && this.generations.get(contents) === generation;
   }
 
+  /** Which top document has committed, even when watching began during a navigation. */
+  documentOf(contents: WebContents): number {
+    this.watch(contents);
+    return this.documents.get(contents)!;
+  }
+
   /** Oya gave this document a device. Electron never says when the page stops the track, so it holds until the document goes. Answers true, the grant. */
   markLive(contents: WebContents): true {
-    this.watch(contents);
-    this.live.set(contents, this.documents.get(contents)!);
+    this.live.set(contents, this.documentOf(contents));
     return true;
   }
 

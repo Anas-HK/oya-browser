@@ -43,8 +43,8 @@ function pendingReturn(raw: string): DesktopReturn | undefined | null {
 }
 
 /** Once `apiKey` is known, answers a remembered request with the pairing link, once. */
-export function useConnectDesktop(apiKey: string): void {
-  const { open } = useDesktopSignIn(apiKey);
+export function useConnectDesktop(apiKey: string, token?: string | null): void {
+  const { open } = useDesktopSignIn(apiKey, token);
   useEffect(() => {
     const raw = window.localStorage.getItem(PENDING);
     if (!apiKey || !raw) return;

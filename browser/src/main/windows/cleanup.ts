@@ -9,8 +9,10 @@ export function discardWindow(scope: AppServices): void {
   closeWindowTabs(scope);
   if (scope.shell.window && !scope.shell.window.isDestroyed()) scope.shell.window.destroy();
 }
-/** Takes a tab out of its window, closing that window's find bar first so it stops listening to a page it no longer shows. */
+/** Release window-bound consent and the find bar before transferring the live view. */
 export function releaseTab(source: AppServices, id: number): void {
+  const tab = source.tabs.find(id);
+  if (tab) source.clipboardPermissions.moved(tab.view.webContents);
   source.findBar.follow(null);
   source.tabs.releaseTab(id);
 }

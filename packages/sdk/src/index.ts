@@ -140,3 +140,5 @@ export class Oya {
 }
 
 export default Oya;
+export { reportingApi, type RegisteredServer } from './reporting.js';
+export { usageReporter } from './usage.js';

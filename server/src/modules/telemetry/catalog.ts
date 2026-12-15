@@ -140,6 +140,10 @@ export type EventProps = {
     /** How many times Stripe has tried. */
     attempt: number;
   };
+  /** Successful local initialization, deduplicated on the server before analytics. */
+  local_mcp_connected: {
+    /** Only an authenticated dashboard pairing can supply attribution. */ signed_in: boolean;
+  };
   /** A self-hosted server sent its daily ping: anonymous, by a random install id. */
   install_pinged: {
     /** The release it runs. */
