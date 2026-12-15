@@ -5,6 +5,7 @@
  */
 import { getConnection, type Connection } from '../../platform/storage/index.ts';
 import { dbAuth } from '../../platform/db.ts';
+import { erase as eraseLogins } from '../personas/cookies.ts';
 
 /** Tables keyed by the owner fingerprint or the project id, and the filter that picks a project's rows. */
 const projectTables = (owner: string, project: string): [string, Record<string, string>][] => [
@@ -26,7 +27,8 @@ const filedUnder = (id: string, personaIds: string[]) => personaIds.some((p) => 
 /** Deletes a project's personas with their logins, credentials and factors, then its other rows. */
 export async function deleteProjectRows(owner: string, project: string, db: Connection = getConnection()) {
   const personaIds = (await db.select('personas', { owner })).map((r) => String(r.id));
-  for (const id of personaIds) await db.delete('persona_logins', { id });
+  // Through the store, not the table: a row deleted under it would be written back from memory.
+  await eraseLogins(personaIds);
   for (const table of PERSONA_RECORDS) await deleteFiledUnder(db, table, personaIds);
   for (const [table, where] of projectTables(owner, project)) await db.delete(table, where);
 }

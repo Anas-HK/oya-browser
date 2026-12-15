@@ -137,6 +137,8 @@ function erasure(personas: PersonaService) {
 export function createContainer() {
   const groupTable = new GroupTable();
   const personas = personaService(groupTable);
+  // Login state stays in memory only while a browser holds one of the persona's slots.
+  logins.usedBy((id) => personas.activeCount(id));
   personas.startAutosave();
   setUnexpectedReporter(reportUnexpected);
   usage.setOwnerResolver(ownerOfDigest, OWNER_CACHE_TTL_MS);

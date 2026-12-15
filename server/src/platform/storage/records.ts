@@ -19,6 +19,23 @@ export class RecordTable {
     return new Map<string, string>(rows.map((r) => [r.id, r.value]));
   }
 
+  /** One record's sealed value, or undefined: for a table too large to hold in memory whole. */
+  async get(id: string): Promise<string | undefined> {
+    const [row] = await getConnection().select(this.table, { id });
+    return row?.value;
+  }
+
+  /**
+   * Up to `limit` records after id `after` ('' for the start), in id order, so a whole table can be walked
+   * a page at a time without ever being in memory at once.
+   */
+  async page(after: string, limit: number): Promise<[string, string][]> {
+    const where = after ? { id: { gte: after } } : {};
+    const rows = await getConnection().select(this.table, where, { order: ['id', 'asc'], limit: limit + 1 });
+    const next = rows.filter((r) => r.id !== after).slice(0, limit);
+    return next.map((r) => [r.id, r.value]);
+  }
+
   /** Stores records, replacing any with the same id. */
   async put(entries: [string, string][]) {
     const updated_at = new Date().toISOString();

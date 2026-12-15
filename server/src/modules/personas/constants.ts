@@ -45,6 +45,10 @@ export const JSON_INDENT = 2;
 
 /** Changes are batched into one save this long after the first. */
 export const LOGIN_SAVE_DELAY_MS = 500;
+/** Stored login states summarised per read while the summaries are first built, so the table is never in memory whole. */
+export const LOGIN_BACKFILL_PAGE = 20;
+/** How long a summary build that failed (storage briefly down) waits before carrying on from where it stopped. */
+export const LOGIN_BACKFILL_RETRY_MS = 30_000;
 /** Format of the sealed login-state file. */
 export const LOGIN_FILE_VERSION = 2;
 /** Cookie expiry is in seconds; Date.now() is in milliseconds. */

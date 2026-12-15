@@ -7,7 +7,7 @@ import { describe, it, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { HANDLERS, type Connection } from '../../../../../../src/modules/browsers/connection/handlers/index.ts';
 import { container } from '../../../../../../src/app/container.ts';
-import { getAll } from '../../../../../../src/modules/personas/cookies.ts';
+import { getAll, use } from '../../../../../../src/modules/personas/cookies.ts';
 import { FakeSocket } from '../../../../support/fakes.ts';
 
 beforeEach(() => mock.method(console, 'log', () => {}));
@@ -48,45 +48,43 @@ function fakeConnection(): { conn: Connection; ws: FakeSocket } {
 }
 
 describe('mirror_persona handler', () => {
-  it('creates a persona that runs as the real device and holds the profile cookies', () => {
+  it('creates a persona that runs as the real device and holds the profile cookies', async () => {
     const { conn, ws } = fakeConnection();
-    HANDLERS.mirror_persona(conn, { type: 'mirror_persona', profiles: [profile({ lastUsed: true })] });
+    await HANDLERS.mirror_persona(conn, { type: 'mirror_persona', profiles: [profile({ lastUsed: true })] });
     const [ok] = ws.ofType('mirror_ok');
     const persona = container.personas.get(conn.apiKey, ok.defaultPersonaId);
     assert.equal(persona!.device.chromeVersion, '128.0.0.0');
-    assert.deepEqual(
-      getAll(ok.defaultPersonaId).map((c) => c.name),
-      ['sid'],
-    );
+    const names = await use(ok.defaultPersonaId, () => getAll(ok.defaultPersonaId).map((c) => c.name));
+    assert.deepEqual(names, ['sid']);
   });
 
-  it('returns the last-used profile as the default and one id per profile', () => {
+  it('returns the last-used profile as the default and one id per profile', async () => {
     const { conn, ws } = fakeConnection();
     const profiles = [profile({ profile: 'Default' }), profile({ profile: 'Profile 1', lastUsed: true })];
-    HANDLERS.mirror_persona(conn, { type: 'mirror_persona', profiles });
+    await HANDLERS.mirror_persona(conn, { type: 'mirror_persona', profiles });
     const [ok] = ws.ofType('mirror_ok');
     assert.equal(ok.personaIds.length, 2);
     assert.equal(ok.defaultPersonaId, ok.personaIds[1]);
   });
 
-  it('is idempotent: re-importing the same profile reuses the persona', () => {
+  it('is idempotent: re-importing the same profile reuses the persona', async () => {
     const { conn, ws } = fakeConnection();
-    HANDLERS.mirror_persona(conn, { type: 'mirror_persona', profiles: [profile()] });
-    HANDLERS.mirror_persona(conn, { type: 'mirror_persona', profiles: [profile()] });
+    await HANDLERS.mirror_persona(conn, { type: 'mirror_persona', profiles: [profile()] });
+    await HANDLERS.mirror_persona(conn, { type: 'mirror_persona', profiles: [profile()] });
     const [first, second] = ws.ofType('mirror_ok');
     assert.equal(first.defaultPersonaId, second.defaultPersonaId);
   });
 
-  it('refuses an empty payload with mirror_failed and no persona', () => {
+  it('refuses an empty payload with mirror_failed and no persona', async () => {
     const { conn, ws } = fakeConnection();
-    HANDLERS.mirror_persona(conn, { type: 'mirror_persona', profiles: [] });
+    await HANDLERS.mirror_persona(conn, { type: 'mirror_persona', profiles: [] });
     assert.equal(ws.ofType('mirror_ok').length, 0);
     assert.equal(ws.ofType('mirror_failed').length, 1);
   });
 
-  it('refuses a profile with no device', () => {
+  it('refuses a profile with no device', async () => {
     const { conn, ws } = fakeConnection();
-    HANDLERS.mirror_persona(conn, { type: 'mirror_persona', profiles: [profile({ device: undefined })] });
+    await HANDLERS.mirror_persona(conn, { type: 'mirror_persona', profiles: [profile({ device: undefined })] });
     assert.equal(ws.ofType('mirror_failed').length, 1);
   });
 });

@@ -62,6 +62,19 @@ describe('erasure rows', () => {
     assert.equal((await getConnection().select('api_keys'))[0].project, 'prj_them');
   });
 
+  it('erases login state held in memory too, so a later save cannot write it back', async () => {
+    const logins = await import('../../../../src/modules/personas/cookies.ts');
+    await getConnection().delete('persona_logins', { id: 'per_mine' });
+    logins.usedBy(() => 1);
+    await logins.open('per_mine');
+    logins.mergeDump('per_mine', [{ name: 'sid', value: 'v', domain: 'a.com' }]);
+    await rows.deleteProjectRows('mine0000mine0000', 'prj_mine');
+    await logins.drain();
+    logins.usedBy(() => 0);
+    assert.deepEqual(await getConnection().select('persona_logins', { id: 'per_mine' }), []);
+    assert.deepEqual(logins.getAll('per_mine'), []);
+  });
+
   it('runs again harmlessly when the project is already gone', async () => {
     await rows.deleteProjectRows('mine0000mine0000', 'prj_mine');
     await rows.deleteProjectRows('mine0000mine0000', 'prj_mine');

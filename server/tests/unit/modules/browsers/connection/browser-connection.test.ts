@@ -17,6 +17,8 @@ import {
 import { registry } from '../../../../../src/modules/browsers/registry.ts';
 import { control } from '../../../../../src/modules/control/service.ts';
 import { container } from '../../../../../src/app/container.ts';
+import * as logins from '../../../../../src/modules/personas/cookies.ts';
+import { getConnection } from '../../../../../src/platform/storage/index.ts';
 import { FakeSocket, disconnectBrowser } from '../../../support/fakes.ts';
 import { stubControl } from '../../../support/browsers.ts';
 import { stubFetch, json } from '../../../support/http.ts';
@@ -324,6 +326,42 @@ describe('BrowserConnection', () => {
     const second = await connect(auth());
     assert.deepEqual(first.closed, { code: CloseCode.REPLACED, reason: 'Replaced by new connection' });
     assert.equal(registry.get(B).ws, second);
+  });
+
+  it('loads its persona’s saved logins when it connects, and lets go of them once it is gone and they are saved', async () => {
+    const ws = await connect(auth());
+    const id = ws.ofType('auth_ok')[0].persona.id;
+    assert.equal(logins.isLoaded(id), true);
+    ws.close(1000, 'bye');
+    await logins.drain();
+    assert.equal(logins.isLoaded(id), false);
+  });
+
+  it('does not keep the logins of a browser that hung up while they were being read', async () => {
+    const id = container.personas.defaultFor('k-conn').id;
+    const db = getConnection();
+    const real = db.select.bind(db);
+    let answer!: () => void;
+    const held = new Promise<void>((go) => (answer = go));
+    mock.method(db, 'select', async (...args: Parameters<typeof real>) => {
+      if (args[0] === 'persona_logins' && args[1]?.id === id) await held;
+      return real(...args);
+    });
+    const ws = await connect(auth());
+    ws.close(1000, 'gone');
+    answer();
+    await settle();
+    assert.deepEqual([ws.ofType('auth_ok').length, logins.isLoaded(id)], [0, false]);
+  });
+
+  it('refuses the connection and frees the persona when its saved logins cannot be read', async () => {
+    const id = container.personas.defaultFor('k-unreadable').id;
+    await getConnection().upsert('persona_logins', [{ id, value: 'not-sealed', updated_at: new Date().toISOString() }]);
+    principal({ key: 'k-unreadable', role: 'operator' });
+    const ws = await connect(auth());
+    await getConnection().delete('persona_logins', { id });
+    assert.equal(ws.ofType('auth_ok').length, 0);
+    assert.deepEqual([registry.isConnected(B), container.personas.activeCount(id)], [false, 0]);
   });
 
   it('unregisters the browser and frees its persona when its socket closes', async () => {

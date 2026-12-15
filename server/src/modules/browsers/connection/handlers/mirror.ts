@@ -7,7 +7,7 @@
  * the payload is validated and capped before any of it becomes a persona.
  */
 import { container } from '../../../../app/container.ts';
-import { mergeImport, mergeStorage } from '../../../personas/cookies.ts';
+import { mergeImport, mergeStorage, use as useLogins } from '../../../personas/cookies.ts';
 import { MAX_MIRROR_PROFILES, MAX_MIRROR_COOKIES } from '../constants.ts';
 import type { Handler } from './types.ts';
 
@@ -47,17 +47,23 @@ function rejection(msg: any): string | null {
   return null;
 }
 
-/** Turns one validated profile into a persona and seeds its jar. Returns the persona id. */
-function mirrorOne(apiKey: string, p: MirrorMsg): string {
+/** Seeds a persona's jar and localStorage from its profile. */
+function seed(id: string, p: MirrorMsg) {
+  if (Array.isArray(p.cookies)) mergeImport(id, p.cookies.slice(0, MAX_MIRROR_COOKIES));
+  if (p.origins && typeof p.origins === 'object') mergeStorage(id, p.origins);
+}
+
+/** Turns one validated profile into a persona and seeds its jar, loaded for the merge. Returns the persona id. */
+async function mirrorOne(apiKey: string, p: MirrorMsg): Promise<string> {
   const persona = container.personas.mirror(apiKey, p);
-  if (Array.isArray(p.cookies)) mergeImport(persona.id, p.cookies.slice(0, MAX_MIRROR_COOKIES));
-  if (p.origins && typeof p.origins === 'object') mergeStorage(persona.id, p.origins);
+  await useLogins(persona.id, () => seed(persona.id, p));
   return persona.id;
 }
 
-/** Mirrors every profile and picks the default: the last-used one, or the first if none says so. */
-function mirrorAll(apiKey: string, profiles: MirrorMsg[]) {
-  const personaIds = profiles.map((p) => mirrorOne(apiKey, p));
+/** Mirrors every profile, one after another, and picks the default: the last-used one, or the first if none says so. */
+async function mirrorAll(apiKey: string, profiles: MirrorMsg[]) {
+  const personaIds: string[] = [];
+  for (const p of profiles) personaIds.push(await mirrorOne(apiKey, p));
   const lastUsed = profiles.findIndex((p) => p.lastUsed);
   return { personaIds, defaultPersonaId: personaIds[lastUsed >= 0 ? lastUsed : 0] };
 }
@@ -66,10 +72,10 @@ function mirrorAll(apiKey: string, profiles: MirrorMsg[]) {
  * Create the personas, seed each jar, and answer with the default: the
  * last-used profile's persona, so the desktop connects as it next time.
  */
-export const mirrorPersona: Handler = (conn, msg) => {
+export const mirrorPersona: Handler = async (conn, msg) => {
   const reason = rejection(msg);
   if (reason) return void (conn.isOpen() && conn.send({ type: 'mirror_failed', error: reason }));
-  const result = mirrorAll(conn.apiKey, msg.profiles as MirrorMsg[]);
+  const result = await mirrorAll(conn.apiKey, msg.profiles as MirrorMsg[]);
   console.log(
     `[ws] Mirror from ${conn.browserId}: ${result.personaIds.length} profiles, default ${result.defaultPersonaId}`,
   );

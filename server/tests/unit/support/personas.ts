@@ -62,7 +62,7 @@ export function personaDeps(overrides: Partial<PersonaDeps> = {}) {
       clearAll: mock.fn(async () => 0),
     },
     credentials: { list: mock.fn(() => []), clearAll: mock.fn(async () => 0) },
-    logins: { summary: mock.fn(() => null), clear: mock.fn() },
+    logins: { summary: mock.fn(() => null), clear: mock.fn(), settle: mock.fn() },
     metrics: { personaCapped: { inc: mock.fn() }, personasActive: { set: mock.fn() } },
     ...overrides,
   };

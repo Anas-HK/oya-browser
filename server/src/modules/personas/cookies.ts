@@ -1,9 +1,14 @@
-/** Durable, persona-scoped login state. Cookies and localStorage share one store. */
+/**
+ * Durable, persona-scoped login state. Cookies and localStorage share one store.
+ *
+ * A persona's state is in memory only while something uses it (login-memory.ts):
+ * await `open` or wrap the work in `use` before reading or changing it. The
+ * functions here stay synchronous, and refuse a persona that is not loaded.
+ */
 import { createHash } from 'node:crypto';
 import { defaultPersonaSeed } from './fingerprint.ts';
-import { sealText, openText } from '../../platform/secrets.ts';
 import { dataPath } from '../../platform/paths.ts';
-import { RecordTable, importLegacyFile } from '../../platform/storage/index.ts';
+import { importLegacyFile } from '../../platform/storage/index.ts';
 import {
   cookieKey,
   validCookie,
@@ -14,104 +19,41 @@ import {
   validOrigin,
   storageEntries,
 } from './cookie-rules.ts';
-import { IMPORT_MARK_CHARS, LOGIN_FILE_VERSION, LOGIN_SAVE_DELAY_MS, MAX_STORAGE_ORIGINS } from './constants.ts';
+import { IMPORT_MARK_CHARS, LOGIN_FILE_VERSION, MAX_STORAGE_ORIGINS } from './constants.ts';
+import { drain } from './login-saves.ts';
+import { restoreSummaries, savedSummary } from './login-summaries.ts';
+import {
+  changed,
+  ensure,
+  isLoaded,
+  jarOf,
+  liveCookies,
+  liveSummary,
+  loadSealed,
+  queueSave,
+  setStorage,
+  storageOf,
+  wipe,
+  wipeForGood,
+} from './login-memory.ts';
 
-/** Where login state is kept, sealed per persona. */
-const table = new RecordTable('persona_logins');
+export { drain } from './login-saves.ts';
+export { open, use, settle, usedBy, isLoaded } from './login-memory.ts';
+export { summariesBuilt } from './login-summaries.ts';
+
 /** The file it lived in before storage drivers, imported once. */
 const LEGACY_FILE = dataPath('cookies.json');
-/** persona id -> (cookie key -> cookie). */
-const jars = new Map();
-/** persona id -> localStorage by origin. */
-const origins = new Map();
-/** persona id -> ISO time its state last changed. */
-const updated = new Map();
-/** Personas whose state changed since it was last written. */
-const dirty = new Set<string>();
-/** Bumped on every change; the save catches up to it. */
-let revision = 0;
-/** The revision last written. */
-let savedRevision = 0;
-/** The pending save, if one is scheduled. */
-let timer = null;
-/** The write in flight, if any. */
-let writing = null;
 
-/** Mark a persona's state as changed and schedule a save half a second out. */
-function changed(id) {
-  updated.set(id, new Date().toISOString());
-  markDirty(id);
-}
-
-/** Queue a persona's state for the next save, without touching when it changed. */
-function markDirty(id) {
-  dirty.add(id);
-  revision++;
-  if (!timer) scheduleSave();
-}
-
-/** Saves after the batching delay; a failed save keeps its personas queued and tries again. */
-function scheduleSave() {
-  timer = setTimeout(() => {
-    timer = null;
-    flush().catch((e) => console.error('[profiles] Save failed:', e.message));
-  }, LOGIN_SAVE_DELAY_MS);
-  timer.unref?.();
-}
-
-/** Serialize writers; one write at a time, each covering what changed before it began. */
-async function flush() {
-  if (writing) return flushAfterWrite();
-  if (savedRevision === revision) return;
-  writing = writeRecords(revision);
-  try {
-    await writing;
-  } finally {
-    writing = null;
-  }
-}
-
-/** Waits out the write in flight, then flushes whatever it missed. */
-async function flushAfterWrite() {
-  await writing;
-  return flush();
-}
-
-/** Writes the changed personas' sealed state and removes cleared ones; on failure they stay queued. */
-async function writeRecords(snapshotRevision) {
-  const ids = [...dirty];
-  dirty.clear();
-  await saveIds(ids).catch((e) => {
-    for (const id of ids) markDirty(id);
-    throw e;
-  });
-  savedRevision = snapshotRevision;
-}
-
-/** Each id's state sealed under its own scope, or removed when the persona holds none any more. */
-async function saveIds(ids: string[]) {
-  const kept = ids.filter((id) => jars.has(id) || origins.has(id));
-  await table.put(kept.map((id) => [id, sealText(`login:${id}`, stateOf(id))]));
-  await table.remove(ids.filter((id) => !kept.includes(id)));
-}
-
-/** One persona's saved state: unexpired cookies, localStorage and when it changed. */
-const stateOf = (id) => ({ cookies: getAll(id), origins: getStorage(id), updatedAt: updated.get(id) || null });
-
-/** Write out every pending change now, e.g. before shutdown. */
-export async function drain() {
-  clearTimeout(timer);
-  timer = null;
-  while (savedRevision !== revision) await flush();
-}
-
-/** Load before accepting browsers: the legacy file first if it is still there, then every stored persona. */
+/**
+ * Before accepting browsers: the legacy file if it is still there, then the summaries. No persona's login
+ * state is loaded; each is read when a browser first needs it.
+ */
 export async function restore() {
   await importLegacyFile(LEGACY_FILE, async (data) => {
     load(data);
     await drain();
   });
-  for (const [id, sealed] of await table.load()) loadSealed(id, sealed);
+  await restoreSummaries();
 }
 
 /**
@@ -123,17 +65,9 @@ function load(data) {
   if (Array.isArray(data)) return;
   if (data.version !== LOGIN_FILE_VERSION) return loadUnscoped(data);
   for (const [id, sealed] of Object.entries(data.records || {})) {
-    loadSealed(id, sealed);
-    markDirty(id);
+    loadSealed(id, sealed as string);
+    queueSave(id);
   }
-}
-
-/** Opens one persona's sealed state into memory. */
-function loadSealed(id, sealed) {
-  const state = openText(`login:${id}`, sealed);
-  jars.set(id, new Map((state.cookies || []).filter(validCookie).map((c) => [cookieKey(c), c])));
-  origins.set(id, state.origins || {});
-  updated.set(id, state.updatedAt || null);
 }
 
 /** Migrates the old key-per-jar file: persona ids stay, API keys map to their default persona. */
@@ -141,14 +75,9 @@ function loadUnscoped(data) {
   for (const [key, cookies] of Object.entries(data)) {
     if (!Array.isArray(cookies)) continue;
     const id = /^(apikey-[0-9a-f]{12}|p-[0-9a-f]{16})$/.test(key) ? key : defaultPersonaSeed(key).id;
+    ensure(id);
     mergeDump(id, cookies);
   }
-}
-
-/** The persona's jar, created empty on first use. */
-function jarOf(id) {
-  if (!jars.has(id)) jars.set(id, new Map());
-  return jars.get(id);
 }
 
 /** A cookie as the browser sent it: without the stamp and the import mark this store adds. */
@@ -210,9 +139,7 @@ export function applyChange(id, change) {
 }
 
 /** The persona's unexpired cookies. */
-export function getAll(id) {
-  return [...(jars.get(id)?.values() || [])].filter((c) => !expired(c));
-}
+export const getAll = (id) => liveCookies(id);
 
 /** The persona's cookies that a request to any of these hosts would carry (at most 20 hosts). */
 export function getForDomains(id, domains) {
@@ -222,9 +149,7 @@ export function getForDomains(id, domains) {
 }
 
 /** The persona's localStorage, by origin. */
-export function getStorage(id) {
-  return origins.get(id) || {};
-}
+export const getStorage = (id) => storageOf(id);
 
 /** Replace only visited origins, including empty storage after logout. */
 export function mergeStorage(id, values) {
@@ -234,24 +159,26 @@ export function mergeStorage(id, values) {
     const entries = validOrigin(origin) && storageEntries(items);
     if (entries) current[origin] = Object.fromEntries(entries);
   }
-  origins.set(id, current);
+  setStorage(id, current);
   changed(id);
 }
 
-/** Metadata only; credential values never belong in a list. */
-export function summary(id) {
-  const cookies = getAll(id);
-  const sites = new Set(cookies.map((c) => c.domain.replace(/^\./, '')));
-  for (const [origin, items] of Object.entries(getStorage(id)))
-    if (Object.keys(items).length) sites.add(new URL(origin).hostname);
-  return { cookies: cookies.length, sites: [...sites].sort(), updatedAt: updated.get(id) || null };
-}
+/**
+ * Metadata only; credential values never belong in a list. Live for a persona in memory, else as last
+ * saved: a list of personas reads this for each one, and must not load anyone's login state to do it.
+ */
+export const summary = (id) => (isLoaded(id) ? liveSummary(id) : savedSummary(id));
 
-/** Forget the persona's cookies and storage. */
+/** Forget the persona's cookies and storage, whether or not it is loaded. */
 export function clear(id) {
-  if (!id) return;
-  jars.delete(id);
-  origins.delete(id);
-  updated.delete(id);
-  changed(id);
+  if (id) wipe(id);
+}
+
+/**
+ * Forget these personas' login state for good and wait until their stored rows are gone, for erasure.
+ * A browser still connected as one of them can no longer have anything stored for it.
+ */
+export async function erase(ids: string[]) {
+  wipeForGood(ids.filter(Boolean));
+  await drain();
 }

@@ -106,9 +106,9 @@ describe('clearJar', () => {
 describe('importJar', () => {
   const cookie = (name: string, extra: object = {}) => ({ name, value: 'v', domain: '.site.test', ...extra });
 
-  it('merges the cookies into the persona’s jar, says how many were kept, and audits it', () => {
+  it('merges the cookies into the persona’s jar, says how many were kept, and audits it', async () => {
     const res = new FakeResponse();
-    importJar(
+    await importJar(
       fakeRequest({
         key: 'k-import',
         body: { cookies: [cookie('sid'), { name: 'broken' }, cookie('old', { expires: 1 })] },
@@ -120,50 +120,50 @@ describe('importJar', () => {
     assert.equal(recent({ action: 'cookies.import' })[0].target_id, persona.id);
   });
 
-  it('answers 400 for a body without a cookie list, or with too many', () => {
+  it('answers 400 for a body without a cookie list, or with too many', async () => {
     const none = new FakeResponse();
-    importJar(fakeRequest({ key: 'k-import', body: {} }), none);
+    await importJar(fakeRequest({ key: 'k-import', body: {} }), none);
     assert.equal(none.statusCode, 400);
     const many = new FakeResponse();
-    importJar(fakeRequest({ key: 'k-import', body: { cookies: Array(20_001).fill(cookie('x')) } }), many);
+    await importJar(fakeRequest({ key: 'k-import', body: { cookies: Array(20_001).fill(cookie('x')) } }), many);
     assert.equal(many.statusCode, 400);
   });
 
-  it('answers 404 for a persona the key does not own', () => {
+  it('answers 404 for a persona the key does not own', async () => {
     const res = new FakeResponse();
-    importJar(fakeRequest({ key: 'k-import', query: { persona: 'p-not-mine' }, body: { cookies: [] } }), res);
+    await importJar(fakeRequest({ key: 'k-import', query: { persona: 'p-not-mine' }, body: { cookies: [] } }), res);
     assert.equal(res.statusCode, 404);
   });
 });
 
 describe('exportJar', () => {
-  it('answers the jar as json by default, in Playwright’s shape when asked, and as a cookies.txt download', () => {
-    importJar(
+  it('answers the jar as json by default, in Playwright’s shape when asked, and as a cookies.txt download', async () => {
+    await importJar(
       fakeRequest({ key: 'k-export', body: { cookies: [{ name: 'sid', value: 'v', domain: '.site.test' }] } }),
       new FakeResponse(),
     );
     const json = new FakeResponse();
-    exportJar(fakeRequest({ key: 'k-export' }), json);
+    await exportJar(fakeRequest({ key: 'k-export' }), json);
     assert.deepEqual(json.body.cookies, [{ name: 'sid', value: 'v', domain: '.site.test' }]);
     const playwright = new FakeResponse();
-    exportJar(fakeRequest({ key: 'k-export', query: { format: 'playwright' } }), playwright);
+    await exportJar(fakeRequest({ key: 'k-export', query: { format: 'playwright' } }), playwright);
     assert.equal(playwright.body.cookies[0].expires, -1);
     const text = new FakeResponse();
-    exportJar(fakeRequest({ key: 'k-export', query: { format: 'netscape' } }), text);
+    await exportJar(fakeRequest({ key: 'k-export', query: { format: 'netscape' } }), text);
     assert.match(String(text.ended), /^# Netscape HTTP Cookie File\n\.site\.test\tTRUE/);
     assert.match(text.headers['Content-Disposition'], /attachment; filename="cookies-.*\.txt"/);
   });
 
-  it('answers 400 for a format it does not know', () => {
+  it('answers 400 for a format it does not know', async () => {
     const res = new FakeResponse();
-    exportJar(fakeRequest({ key: 'k-export', query: { format: 'yaml' } }), res);
+    await exportJar(fakeRequest({ key: 'k-export', query: { format: 'yaml' } }), res);
     assert.equal(res.statusCode, 400);
   });
 
-  it('audits every export with the persona and format, and not a refused one', () => {
+  it('audits every export with the persona and format, and not a refused one', async () => {
     const before = recent({ action: 'cookies.export' }).length;
-    exportJar(fakeRequest({ key: 'k-export-audit', query: { format: 'netscape' } }), new FakeResponse());
-    exportJar(fakeRequest({ key: 'k-export-audit', query: { format: 'yaml' } }), new FakeResponse());
+    await exportJar(fakeRequest({ key: 'k-export-audit', query: { format: 'netscape' } }), new FakeResponse());
+    await exportJar(fakeRequest({ key: 'k-export-audit', query: { format: 'yaml' } }), new FakeResponse());
     const events = recent({ action: 'cookies.export' });
     assert.equal(events.length, before + 1);
     assert.deepEqual([events[0].target_type, events[0].meta], ['cookies', { format: 'netscape' }]);

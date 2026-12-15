@@ -489,8 +489,17 @@ describe('PersonaService concurrency slots', () => {
   });
 
   it('ignores a release without a persona', () => {
-    const { service } = personaService();
+    const { service, deps } = personaService();
     assert.doesNotThrow(() => service.release(null, 'b-1'));
+    assert.equal(deps.logins.settle.mock.callCount(), 0);
+  });
+
+  it('tells the login store when a browser lets go, so an unused persona can leave memory', () => {
+    const { service, deps } = personaService();
+    const p = service.create('k', {});
+    service.acquire(p, 'b-1');
+    service.release(p, 'b-1');
+    assert.deepEqual(deps.logins.settle.mock.calls[0].arguments, [p.id]);
   });
 
   it('reports the running total to metrics', () => {
