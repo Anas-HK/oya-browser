@@ -20,7 +20,10 @@ if (!process.env.DATABASE_URL) {
 
 const { pgRemote, closePgPool } = await import('../../src/modules/control/pg-client.ts');
 const { ControlStore } = await import('../../src/modules/control/store.ts');
-const { ControlService } = await import('../../src/modules/control/service.ts');
+const { ControlService, instanceId } = await import('../../src/modules/control/service.ts');
+
+const { checkCommandGates } = await import('./control-pg-gates.js');
+await checkCommandGates(process.env.DATABASE_URL);
 
 const remote = pgRemote();
 assert.ok(remote, 'pgRemote() must be available when DATABASE_URL is set');
@@ -45,9 +48,11 @@ await a.update(key, session.id, { state: 'ready' });
 const end = await a.beginCommand(session.id);
 await assert.rejects(b.takeover(key, session.id, 'acquire', 'operator'), { code: 'commands_pending' });
 await b.takeover(key, session.id, 'request', 'operator');
-await assert.rejects(a.beginCommand(session.id), { code: 'control_paused' });
+// Other replicas can still share an existing burst until its recheck. The database must refuse immediately.
+await assert.rejects(a.store.beginCommand(session.id, null, instanceId), { code: 'control_paused' });
 await assert.rejects(a.takeover(key, session.id, 'acquire', 'another-operator'), { code: 'control_busy' });
 await end();
+await assert.rejects(a.beginCommand(session.id), { code: 'control_paused' });
 await b.takeover(key, session.id, 'acquire', 'operator');
 await assert.rejects(a.beginCommand(session.id), { code: 'control_paused' });
 

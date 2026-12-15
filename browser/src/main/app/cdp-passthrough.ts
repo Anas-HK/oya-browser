@@ -7,6 +7,7 @@
  * ownership and human-control admission, refuses persona and browser-wide
  * methods, and opens only web addresses the egress rules allow.
  */
+import { swapId } from './frame-id.ts';
 import { isDeepStrictEqual } from 'node:util';
 import { nativePolicyZone, type NativePolicy } from '../native-policy/index.ts';
 import type { Debugger, WebContents } from 'electron';
@@ -102,12 +103,6 @@ function refusal(method: string, params: Record<string, unknown>, allowedURL: (u
   if (!opens) return '';
   if (!isWebAddress(params.url)) return NOT_A_WEB_ADDRESS;
   return allowedURL(String(params.url)) ? '' : 'Blocked by this browser’s egress rules';
-}
-
-/** Replaces every quoted occurrence of `from` with `to` in a JSON-shaped value. */
-function swapId<T>(value: T, from: string, to: string): T {
-  if (!from || from === to || value === undefined) return value;
-  return JSON.parse(JSON.stringify(value).split(`"${from}"`).join(`"${to}"`)) as T;
 }
 
 /**

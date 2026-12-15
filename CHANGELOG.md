@@ -6,6 +6,12 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Unreleased
 
+### Changed
+
+- Browser commands, replies and events skip a JSON round trip when no frame ID changes. Translation preserves quoted text inside page content.
+- The gateway reuses Oya browser reply text when matching commands, avoiding an extra UTF-8 decode for large responses.
+- PostgreSQL now checks and counts eligible agent commands in one update. Human control and session ownership checks still apply.
+
 ## [1.0.374](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.374) · 2026-12-15
 
 ### Added
