@@ -48,8 +48,20 @@ export function summarise(cookies: any[], origins: Record<string, any>, updatedA
 export const savedSummary = (id: string): LoginSummary =>
   summaries.get(id) ?? { cookies: 0, sites: [], updatedAt: null };
 
+/**
+ * Personas wiped while the first build runs. The build reads a page of stored states and writes their
+ * summaries a moment later; without this, a persona erased in between would get a summary written back
+ * from the row read before it was erased.
+ */
+const wiped = new Set<string>();
+/** Whether the first build is still going, so a second boot call never starts another beside it. */
+let running = false;
+
 /** Drops a persona's summary from memory; its row goes with its state's. */
-export const forgetSummary = (id: string) => void summaries.delete(id);
+export function forgetSummary(id: string) {
+  summaries.delete(id);
+  if (running) wiped.add(id);
+}
 
 /**
  * Stores these summaries, then keeps them, and removes those of `gone` personas. Stored first: memory is how
@@ -57,9 +69,22 @@ export const forgetSummary = (id: string) => void summaries.delete(id);
  * would never be written at all.
  */
 export async function rememberSummary(entries: [string, LoginSummary][], gone: string[] = []) {
+  // A summary saved with its state is current: the persona was filled again after any wipe.
+  for (const [id] of entries) wiped.delete(id);
+  await store(entries);
+  await table.remove(gone);
+}
+
+/** Stores summaries, then keeps them in memory. */
+async function store(entries: [string, LoginSummary][]) {
   await table.put(entries.map(([id, summary]) => [id, sealText(scope(id), summary)]));
   for (const [id, summary] of entries) summaries.set(id, summary);
-  await table.remove(gone);
+}
+
+/** Takes back the summaries of personas wiped while their page was being written. */
+async function unbuild(ids: string[]) {
+  for (const id of ids) summaries.delete(id);
+  await table.remove(ids);
 }
 
 /** A stored login state's summary, or null for one that cannot be opened: it must not stop the rest. */
@@ -74,11 +99,12 @@ function summaryOfSealed(id: string, sealed: string): LoginSummary | null {
   }
 }
 
-/** Summarises one page of stored states that have no summary yet. */
+/** Summarises one page of stored states that have no summary yet, never one wiped since the page was read. */
 async function buildPage(page: [string, string][]) {
-  const missing = page.filter(([id]) => !summaries.has(id));
+  const missing = page.filter(([id]) => !summaries.has(id) && !wiped.has(id));
   const built = missing.map(([id, sealed]) => [id, summaryOfSealed(id, sealed)] as const);
-  await rememberSummary(built.filter((entry): entry is [string, LoginSummary] => entry[1] !== null));
+  await store(built.filter((entry): entry is [string, LoginSummary] => entry[1] !== null));
+  await unbuild(page.map(([id]) => id).filter((id) => wiped.has(id)));
 }
 
 /** Where the first build has got to: the last persona summarised, and whether it finished. */
@@ -114,9 +140,6 @@ async function build(after: string) {
 
 /** The first build, running or finished. */
 let building: Promise<void> = Promise.resolve();
-/** Whether the first build is still going, so a second boot call never starts another beside it. */
-let running = false;
-
 /** Resolves once every stored login state has a summary. Until then a persona not yet reached reads as empty. */
 export const summariesBuilt = () => building;
 
@@ -147,6 +170,7 @@ async function buildUntilDone(after: string) {
     after = await reached();
   }
   running = false;
+  wiped.clear();
 }
 
 /** Starts the first build without waiting for it, unless it is already going. */

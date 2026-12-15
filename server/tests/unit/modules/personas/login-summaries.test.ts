@@ -231,6 +231,27 @@ describe('the first build', () => {
     assert.equal(cookies.summary(ids[0]).cookies, 1);
   });
 
+  it('writes no summary for a persona erased while its page was being built', async () => {
+    const ids = await twoPages('p-erased-mid');
+    const [early, late] = [ids[0], ids.at(-1)!];
+    const db = getConnection();
+    const real = db.upsert.bind(db);
+    let erased = false;
+    // While the first page's summaries are being written, one persona on it and one not yet reached are erased.
+    mock.method(db, 'upsert', async (...args: Parameters<typeof real>) => {
+      const firstWrite = args[0] === SUMMARIES && !erased && args[1].some((row) => row.id === early);
+      if (firstWrite) void ((erased = true), cookies.erase([early, late]));
+      return real(...args);
+    });
+    await bootAndBuild();
+    await cookies.drain();
+    mock.restoreAll();
+    const stored = (await db.select(SUMMARIES)).map((row) => row.id);
+    assert.deepEqual([stored.includes(early), stored.includes(late)], [false, false]);
+    assert.deepEqual([cookies.summary(early).cookies, cookies.summary(late).cookies], [0, 0]);
+    assert.equal(cookies.summary(ids[1]).cookies, 1, 'the rest of the page is still summarised');
+  });
+
   it('carries on after a restart from where a stopped build got to, rather than starting over', async () => {
     const ids = await twoPages('p-resume');
     await bootAndBuild();
