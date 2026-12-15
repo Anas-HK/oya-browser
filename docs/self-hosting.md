@@ -90,6 +90,54 @@ HTTP is unencrypted and intended for trials. For production use
 
 ## Updating
 
+### Automatic server updates
+
+Daily updates install stable releases and may interrupt active sessions. Back up your database,
+data volumes, `.env` and `OYA_PROFILE_SECRET` first. Database changes aren’t automatically reversed.
+
+This is an opt-in schedule for the SQLite quickstart and the single-host Docker deployment
+with Postgres and Caddy. It updates only the Oya server. Existing browser workers, browser
+image pins, volumes and secrets stay in place. Use the manual deployment path to change browsers,
+custom server images, governed fleets, Kubernetes, ECS or GKE.
+
+Use a dedicated, trusted checkout of the official HTTPS repository on `main` with no local
+changes. The host needs Node 20+, Git, curl, Bash, Docker Compose v2 and a running cron daemon
+for the schedule. Run as the owner of the deployment, with access to the local Docker daemon.
+On older Postgres installs, redeploy once with the current
+`deployments/docker/deploy.sh deploy` from source, retaining your existing domain and browser
+image settings. The updater checks a label on the deployed image to distinguish source builds
+from custom images. A saved install plan alone cannot establish which image is running.
+
+From the checkout root, choose the command you need.
+
+| Command | Effect |
+| --- | --- |
+| `./update.sh auto enable` | Install one daily job at 03:15 host time in your user crontab. Repeating this refreshes the private updater copy. |
+| `./update.sh auto status` | Show layout, schedule, last attempt, pending update and last verified version. |
+| `./update.sh auto run` | Check and apply a release now, even without a schedule. |
+| `./update.sh auto disable` | Remove this checkout’s job. Running services are unchanged. |
+
+The updater checks GitHub’s latest published stable release and waits for a successful production
+push workflow at the same commit. It fetches the official tag and main history, including missing
+history in shallow clones. It only fast-forwards, rebuilds the server and checks `/readyz` inside
+the container. A failed or unfinished release is skipped until a later check. Back up before
+enabling the schedule and keep backups current. The job runs with the installing user’s Docker
+permissions. It does not run while the host or cron is stopped.
+
+If an update fails, check `./update.sh auto status` and inspect `docker compose logs server` for
+SQLite or `deployments/docker/deploy.sh logs control-plane` for Postgres. Fix the cause and retry
+with `./update.sh auto run`. The private state in `.git/oya-auto` retains the pending target across
+failed builds or restarts. Cron leaves stopped or removed services alone. An explicit
+`./update.sh auto run` can recover a pending update after a failed restart. If the host lost power, check that no update or deployment is still
+running before removing a stale empty lock with `rmdir .git/oya-update.lock`. Disable the schedule
+before manual recovery, changing the checkout location or deleting the installation. If a pending
+release has been withdrawn, stop scheduling and manually deploy a newer verified release. A newer
+running version supersedes the pending attempt. The Postgres updater rotates two local tags each
+for the base and server image. Include Docker build cache and untagged layers in disk maintenance. Restore the
+previous server version and matching backup together if a database migration needs reversal.
+
+### Manual updates
+
 ```bash
 curl -fsSL https://raw.githubusercontent.com/oya-browser/oya-browser/main/update.sh | sh
 ```

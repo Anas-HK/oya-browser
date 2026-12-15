@@ -128,6 +128,12 @@ cmd_destroy() {
   log "Removed"
 }
 
+# Serialize changes with the checkout's scheduled updater without blocking status or log access.
+if [[ ${1:-} == deploy || ${1:-} == destroy ]] && [ -d "$REPO_ROOT/.git" ]; then
+  mkdir "$REPO_ROOT/.git/oya-update.lock" 2>/dev/null || die "Update already running or checkout not writable."
+  trap 'rmdir "$REPO_ROOT/.git/oya-update.lock"' EXIT
+fi
+
 case ${1:-} in
   deploy | smoke | status | keys | destroy) command=$1 && shift && "cmd_$command" "$@" ;;
   logs) shift && compose logs -f "$@" ;;

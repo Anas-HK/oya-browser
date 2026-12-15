@@ -36,6 +36,12 @@ Then check that it works end to end:
 # ==> Smoke test passed in 11s: started, connected, loaded a page, stopped
 ```
 
+## Automatic server updates
+
+After backing up, you can [enable daily server updates](../../docs/self-hosting.md#automatic-server-updates)
+from the checkout root. This keeps the browser digest and the existing Postgres and Caddy services.
+A custom `--server-image` requires manual deployment.
+
 ## 🧰 Commands
 
 | Command | What it does |
