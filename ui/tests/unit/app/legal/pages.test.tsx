@@ -52,6 +52,16 @@ describe.each(PAGES)('%s', (title, Page) => {
 describe('registration privacy', () => {
   afterEach(() => cleanup());
 
+  it('explains tool metadata and why only local sessions have a duration', () => {
+    render(<PrivacyPolicy />);
+    const local = screen.getByText('Local agent connections.').parentElement!.textContent!;
+    expect(local).toContain('tool name, outcome');
+    expect(local).toContain('exclude tool inputs and outputs');
+    expect(screen.getByText('Server agent connections.').parentElement!.textContent).toContain(
+      'Server MCP is stateless',
+    );
+  });
+
   it('distinguishes server analytics from operator details and the license report', () => {
     render(<PrivacyPolicy />);
     const details = screen.getByText('Self-hosted servers.').parentElement!.textContent!;

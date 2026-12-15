@@ -8,6 +8,7 @@ import { ownsCloudBrowser } from '../modules/browsers/pool.ts';
 import { registry } from '../modules/browsers/registry.ts';
 import { Status } from '../platform/http-status.ts';
 import { authorize } from './auth.ts';
+import { refused } from './activity.ts';
 import { answerFailure, serve } from './transport.ts';
 import { MCP_VERSION } from './constants.ts';
 
@@ -36,17 +37,18 @@ function currentPage(browserId) {
 /** Express handler for one browser's MCP endpoint. */
 export async function handleMcpRequest(req, res) {
   const { browserId } = req.params;
+  const started = performance.now();
   const caller = await authorize(req, res);
-  if (!caller) return;
-  if (!reachable(browserId, caller.key))
-    return res.status(Status.NOT_FOUND).json({ error: `Browser ${browserId} not connected` });
-  await serveBrowser(browserId, !!caller.share, req, res);
+  if (!caller) return refused(req, started);
+  if (reachable(browserId, caller.key)) return serveBrowser(browserId, caller, req, res);
+  refused(req, started);
+  return res.status(Status.NOT_FOUND).json({ error: `Browser ${browserId} not connected` });
 }
 
 /** Serves the request from a fresh server for the browser; a failure is logged and answered 500. */
-async function serveBrowser(browserId, share, req, res) {
+async function serveBrowser(browserId, caller, req, res) {
   try {
-    await serve(createMcpServer(browserId, share), req, res);
+    await serve(createMcpServer(browserId, !!caller.share), req, res, caller.key);
   } catch (err) {
     console.error('[mcp]', `Request error for browser ${browserId}:`, err.message);
     answerFailure(res, err);

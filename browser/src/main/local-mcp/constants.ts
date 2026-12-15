@@ -116,7 +116,7 @@ export const KEEL_CHECK_BYTES = 16_384;
 export const KEEL_CHALLENGE = 'oya-keel-challenge';
 
 /** A new disclosure version is shown once before any changed data is sent. */
-export const REPORT_NOTICE = 'local-mcp-v1';
+export const REPORT_NOTICE = 'local-mcp-v2';
 /** UTC day length in an ISO timestamp. */
 export const REPORT_DAY_LENGTH = 10;
 /** A stalled connection cannot retain reporting work indefinitely. */
@@ -133,3 +133,7 @@ export const SUPPORT = 'sales@getoya.ai';
 export const COPY_ID = 1;
 /** Opens a draft with the support reference. */
 export const CONTACT = 2;
+/** Batch normal tool bursts without allowing a busy process to queue unbounded work. */
+export const ACTIVITY_INTERVAL_MS = 2_000;
+/** Room for concurrent actions while the disclosure is open or a send is still pending. */
+export const ACTIVITY_CAPACITY = 240;

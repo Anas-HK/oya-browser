@@ -11,6 +11,8 @@
 import http, { type IncomingMessage, type ServerResponse } from 'node:http';
 import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import type { AppServices } from '../app/services.ts';
+import { measure } from './measurement.ts';
+import type { McpActivity } from './usage.ts';
 import { answer } from './protocol.ts';
 import { inLane } from '../control/agent-tab.ts';
 import type { LocalResult } from '../connection/commands.ts';
@@ -110,6 +112,7 @@ export class LocalMcp {
   private endSession(req: IncomingMessage): Reply {
     const given = validSessionId(req);
     if (given) {
+      this.deps.localReporting?.activity?.end(given);
       releaseViewport(`mcp-${given}`);
       inLane(`mcp-${given}`, () => this.deps.agentTab?.release());
     }
@@ -147,21 +150,34 @@ export class LocalMcp {
     if (body === null) return { status: C.Status.PAYLOAD_TOO_LARGE };
     const message = parse(body);
     const session = sessionOf(req, message);
-    const result = await answer(message, (action, params) => this.run(session, action, params));
+    const result = await this.measured(session, message);
     const headers = { 'Mcp-Session-Id': session };
     if (!result) return { status: C.Status.ACCEPTED, headers };
     return { status: C.Status.OK, body: result, headers, initialized: initialized(message, result) };
   }
 
+  /** Resolve exactly once for normal, refused, timed-out and thrown tool results. */
+  private async measured(session: string, message: unknown) {
+    const finish = measure(this.deps.localReporting?.activity, session, message);
+    let outcome: McpActivity['outcome'] | undefined;
+    const mark: Marker = (value) => (outcome = value);
+    const task = answer(message, (action, params) => this.run(session, action, params, mark));
+    const done = (result: object | null) => finish?.(result, outcome);
+    void task.then(done, () => done(null));
+    return task;
+  }
+
   /** Runs one browser command as session `session`'s agent, after control lets automation in. */
-  private async run(session: string, action: string, params: Record<string, unknown>): Promise<LocalResult> {
+  private async run(session: string, action: string, params: Record<string, unknown>, mark: Marker) {
     const finish = await this.deps.control.beginLocalCommand().catch((e: Error) => e);
-    if (finish instanceof Error)
+    if (finish instanceof Error) {
+      mark('refused');
       return { ok: false, data: null, error: `${finish.message}. Switch Oya to OyaAI Mode.` };
+    }
     const work = this.deps.commands.runLocal(`local-${randomUUID()}`, `mcp-${session}`, action, params);
     // Control is held until the command really ends, even when the agent stops waiting for it.
-    void work.finally(finish);
-    return withTimeout(work);
+    void work.then(finish, finish);
+    return withTimeout(work, mark);
   }
 }
 
@@ -220,11 +236,17 @@ function parse(body: string): unknown {
   }
 }
 
-/** A tool call that has not answered in time is reported, not waited on forever. */
-function withTimeout(work: Promise<LocalResult>): Promise<LocalResult> {
+/** Record an early refusal or deadline without inspecting command data. */
+type Marker = (outcome: McpActivity['outcome']) => void;
+
+/** Clear the deadline once the caller has its answer. The underlying command retains control until settled. */
+async function withTimeout(work: Promise<LocalResult>, mark: Marker): Promise<LocalResult> {
   const late: LocalResult = { ok: false, data: null, error: 'The browser did not answer in time.' };
-  return Promise.race([
-    work,
-    new Promise<LocalResult>((resolve) => setTimeout(() => resolve(late), C.MCP_CALL_TIMEOUT_MS).unref()),
-  ]);
+  let timer: NodeJS.Timeout;
+  const timeout = new Promise<LocalResult>((resolve) => {
+    timer = setTimeout(() => resolve(late), C.MCP_CALL_TIMEOUT_MS).unref();
+  });
+  const result = await Promise.race([work, timeout]).finally(() => clearTimeout(timer));
+  if (result === late) mark('timeout');
+  return result;
 }

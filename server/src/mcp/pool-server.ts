@@ -9,6 +9,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { registerBrowserTools } from './browser-tools.ts';
 import { poolStats } from '../modules/browsers/pool.ts';
 import { authorize } from './auth.ts';
+import { refused } from './activity.ts';
 import { answerFailure, serve } from './transport.ts';
 import { browserTag, pickFor, waitingMessage } from './pool-state.ts';
 import { registerLifecycleTools } from './pool-lifecycle.ts';
@@ -127,8 +128,9 @@ function poolStatusResource(apiKey) {
 export async function handlePoolMcpRequest(req, res) {
   const header = req.headers.authorization;
   if (!header && isDiscovery(req)) return servePool({ id: '', apiKey: '', self: {} }, req, res);
+  const started = performance.now();
   const caller = await authorize(req, res);
-  if (!caller) return;
+  if (!caller) return refused(req, started);
   const self = { origin: `http://127.0.0.1:${req.socket.localPort}`, authorization: header };
   await servePool(caller.seat ? { id: caller.seat, apiKey: caller.key, self } : { apiKey: caller.key, self }, req, res);
 }
@@ -153,7 +155,7 @@ const serverFor = (caller: Caller) =>
 /** Serves the request from a fresh server; a failure is logged and answered 500. */
 async function servePool(caller: Caller, req, res) {
   try {
-    await serve(serverFor(caller), req, res);
+    await serve(serverFor(caller), req, res, caller.apiKey);
   } catch (err) {
     console.error(`[mcp] Pool request error:`, err.message);
     answerFailure(res, err);

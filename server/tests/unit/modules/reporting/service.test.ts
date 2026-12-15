@@ -11,6 +11,7 @@ const events: any[] = [];
 let now = Date.UTC(2026, 11, 11);
 const checkins: unknown[] = [];
 const service = new Reporting(reportingRows, () => now, {
+  localActivity: () => {},
   localMcpConnected: (...e) => events.push(e),
   registeredServerCheckedIn: (...e) => checkins.push(e),
 });
@@ -121,6 +122,7 @@ test('preserves intake time when the older report completes last', async () => {
     },
   };
   const reporter = new Reporting(repo, () => clock, {
+    localActivity: () => {},
     localMcpConnected: () => {},
     registeredServerCheckedIn: (...event) => samples.push(event),
   });
@@ -166,4 +168,42 @@ test('concurrent registrations at the capacity boundary are all visible to the o
   await Promise.all(ids.map((id) => service.register(user_id, { id, name: 'New' })));
   const visible = await service.list(user_id);
   for (const id of ids) assert.ok(visible.some((row) => row.id === id));
+});
+
+test('activity checks suppression independently of daily counts and never accepts untrusted fields', async () => {
+  const received: unknown[] = [];
+  const reporter = new Reporting(reportingRows, () => now, {
+    localActivity: (id, user, batch) => received.push([id, user, batch.events]),
+    localMcpConnected: () => {},
+    registeredServerCheckedIn: () => {},
+  });
+  const id = randomUUID(),
+    user = 'activity-account';
+  await getConnection().upsert('profiles', [{ id: user }]);
+  const { code } = issue('key');
+  reporter.attach(user, { code });
+  const proof = 'Bearer ' + claimDetails(code)!.reportingProof;
+  const event = { kind: 'tool', tool: 'click', duration_ms: 0, outcome: 'ok' };
+  const batch = { id, version: '1.0.374', platform: 'win32', events: [event] };
+  assert.deepEqual(await reporter.activity(batch), { stopped: false });
+  await reporter.desktop({ id });
+  await reporter.activity(batch, proof);
+  await reporter.activity(batch, 'Bearer unverified');
+  for (const bad of [
+    { ...batch, url: 'private' },
+    { ...batch, platform: 'host' },
+    { ...batch, version: 'secret' },
+    { ...batch, events: [event, { ...event, tool: '__proto__' }] },
+    { ...batch, events: [{ ...event, args: 'private' }] },
+    { ...batch, events: [] },
+  ]) {
+    await assert.rejects(reporter.activity(bad), { status: 400 });
+  }
+  await reporter.stop('support', { id, reason: 'requested' });
+  assert.deepEqual(await reporter.activity(batch, proof), { stopped: true });
+  assert.deepEqual(received, [
+    [id, null, [event]],
+    [id, user, [event]],
+    [id, null, [event]],
+  ]);
 });

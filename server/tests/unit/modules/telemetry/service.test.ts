@@ -19,7 +19,8 @@ const KEYED: Array<() => void> = [
   () => track.browserStopped(KEY, { provider: 'oya-desktop', seconds: 3960 }),
   () => track.playbookSaved(KEY, { steps: 14 }),
   () => track.playbookReplayed(KEY, { outcome: 'healed', steps: 14, healed: true }),
-  () => track.mcpToolCalled(KEY, { tool: 'click' }),
+  () =>
+    track.mcpToolCalled(KEY, { tool: 'click', duration_ms: 0, platform: 'linux', version: '1.0.373', outcome: 'ok' }),
   () => track.cdpAttached(KEY, { provider: 'oya-cloud' }),
   () => track.desktopConnected(KEY, { platform: 'MacIntel', first: true, version: '1.0.115' }),
   () => track.desktopUpdated(KEY, { platform: 'MacIntel', from: '1.0.114', to: '1.0.115' }),
@@ -148,6 +149,44 @@ describe('track', () => {
       $geoip_disable: true,
       $process_person_profile: false,
     });
+  });
+
+  it('counts detailed local calls independently without leaking an installation across login', async () => {
+    allOn();
+    const calls = stubFetch(() => json({}));
+    const batch = {
+      id: 'private-install',
+      version: '1.0.374',
+      platform: 'win32',
+      events: [
+        { kind: 'initialize', outcome: 'ok', duration_ms: 0 },
+        { kind: 'tool', tool: 'type', outcome: 'refused', duration_ms: 1 },
+        { kind: 'close', outcome: 'ok', duration_ms: 2 },
+      ],
+    } as const;
+    track.localActivity(batch.id, null, { ...batch, events: [...batch.events] });
+    track.localActivity(batch.id, 'user', { ...batch, events: [...batch.events] });
+    await drain();
+    assert.equal(calls.length, 1);
+    const rows = JSON.parse(calls[0].init.body).batch;
+    assert.deepEqual(
+      rows.map((x) => x.event),
+      Array(2).fill(['local_mcp_initialized', 'local_mcp_tool_called', 'local_mcp_session_closed']).flat(),
+    );
+    assert.deepEqual(rows[0].properties, {
+      signed_in: false,
+      duration_ms: 0,
+      outcome: 'ok',
+      version: batch.version,
+      platform: batch.platform,
+      $geoip_disable: true,
+      $process_person_profile: false,
+    });
+    assert.equal(rows[0].distinct_id, 'local-mcp-private-install');
+    assert.equal(rows[4].distinct_id, 'user');
+    assert.equal(rows[4].properties.tool, 'type');
+    assert.equal(rows[4].properties.signed_in, true);
+    assert.ok(!JSON.stringify(rows.slice(3)).includes(batch.id));
   });
 
   it('sends nothing anywhere when no destination is configured', async () => {

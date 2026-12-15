@@ -34,6 +34,7 @@ import {
   DEFAULT_COMMANDS_BURST,
   DEFAULT_COMMANDS_PER_MIN,
   REPORTS_PER_ADDRESS_PER_HOUR,
+  ACTIVITY_BATCHES_PER_MINUTE,
   DEFAULT_CONNECT_BURST,
   DEFAULT_CONNECT_PER_MIN,
   DEFAULT_MAX_BROWSERS,
@@ -93,6 +94,7 @@ export const LIMITS = {
     burst: num('OYA_LIMIT_CONNECT_BURST', DEFAULT_CONNECT_BURST),
   },
   // Allow multiple desktop installations behind a single public address.
+  usageActivity: { perMinute: ACTIVITY_BATCHES_PER_MINUTE, burst: ACTIVITY_BATCHES_PER_MINUTE },
   usageReport: {
     perMinute: REPORTS_PER_ADDRESS_PER_HOUR / MINUTES_PER_HOUR,
     burst: REPORTS_PER_ADDRESS_PER_HOUR,
@@ -209,7 +211,7 @@ export function enforce(name) {
  * multi-kilobyte header a key held in memory. A caller without a token is keyed by address.
  */
 export function limitRequests(req, res, next) {
-  if (UNCAPPED_PATHS.has(req.path)) return next();
+  if (uncappedProbe(req)) return next();
   if (!Object.hasOwn(req, ADDRESS_ADMISSION)) {
     const byAddress = consume('globalAddress', addressKey(req));
     if (!byAddress.allowed) return answer('globalAddress', byAddress, res, next);
@@ -220,6 +222,12 @@ export function limitRequests(req, res, next) {
 
 /** Paths under /api that probes and scrapers poll without a token: a 429 there would restart a healthy pod. */
 export const UNCAPPED_PATHS = new Set(['/health', '/metrics']);
+
+/** A browser ID under /mcp can have the same name as a probe. Only probe reads are free. */
+export function uncappedProbe(req) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return false;
+  return (!req.baseUrl || req.baseUrl.toLowerCase() === '/api') && UNCAPPED_PATHS.has(req.path);
+}
 
 /** Express records address admission on the request itself, never in a client-supplied header. */
 export const ADDRESS_ADMISSION = 'oyaAddressLimit';

@@ -6,7 +6,7 @@ import { MS_PER_SECOND } from '../platform/constants.ts';
 import {
   ADDRESS_ADMISSION,
   LIMITS,
-  UNCAPPED_PATHS,
+  uncappedProbe,
   addressKey,
   consume,
   limitRequests,
@@ -26,10 +26,7 @@ function increment(key: string) {
 /** A signed peer already paid at ingress. A second mount on the same request must also pass for free. */
 function skip(req) {
   return (
-    Object.hasOwn(req, ADDRESS_ADMISSION) ||
-    UNCAPPED_PATHS.has(req.path) ||
-    !LIMITS.globalAddress.perMinute ||
-    isPeerHop(req)
+    Object.hasOwn(req, ADDRESS_ADMISSION) || uncappedProbe(req) || !LIMITS.globalAddress.perMinute || isPeerHop(req)
   );
 }
 

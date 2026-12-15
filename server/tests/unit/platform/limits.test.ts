@@ -215,7 +215,10 @@ describe('limitRequests', () => {
 
   it('never caps the health and metrics probes', () => {
     for (let i = 0; i < LIMITS.globalAddress.burst; i++) send(anonymous('10.0.0.9'));
-    const probe = fakeRequest({ key: '', extra: { path: '/health', socket: { remoteAddress: '10.0.0.9' } } });
+    const probe = fakeRequest({
+      key: '',
+      extra: { method: 'GET', path: '/health', socket: { remoteAddress: '10.0.0.9' } },
+    });
     assert.equal(send(probe).passed, true);
   });
 

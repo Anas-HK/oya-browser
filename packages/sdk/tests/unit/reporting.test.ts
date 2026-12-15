@@ -31,3 +31,32 @@ test('usage never follows redirects or forwards a credential in the body', async
   });
   assert.deepEqual(await client.server('test', '1', 2, new AbortController().signal), { stopped: false });
 });
+
+test('local activity rejects non-allowlisted fields and tool names before transport', async () => {
+  const id = '00000000-0000-4000-8000-000000000000';
+  const action = { kind: 'tool' as const, tool: 'type', duration_ms: 0, outcome: 'ok' as const };
+  const report = { id, version: '1.0.374', platform: 'darwin', events: [action] };
+  const signal = new AbortController().signal;
+  let seen = 0;
+  const api = usageReporter(async (url, init) => {
+    seen++;
+    assert.equal(url, 'https://oyabrowser.com/api/telemetry/local-mcp-activity');
+    assert.equal(init?.redirect, 'error');
+    assert.equal(init?.credentials, 'omit');
+    assert.equal(new Headers(init?.headers).get('authorization'), 'Bearer test');
+    assert.deepEqual(JSON.parse(String(init?.body)), report);
+    return Response.json({ stopped: false });
+  });
+  await api.activity(report, signal, 'test');
+  for (const event of [
+    { ...action, tool: 'not-a-tool' },
+    { ...action, arguments: {} },
+    { ...action, duration_ms: -1 },
+    { ...action, duration_ms: 0.5 },
+    { ...action, outcome: 'private' },
+  ]) {
+    await assert.rejects(api.activity({ ...report, events: [event as typeof action] }, signal));
+  }
+  await assert.rejects(api.activity({ ...report, events: Array(25).fill(action) }, signal));
+  assert.equal(seen, 1);
+});

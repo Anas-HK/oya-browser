@@ -141,4 +141,4 @@ export class Oya {
 
 export default Oya;
 export { reportingApi, type RegisteredServer } from './reporting.js';
-export { usageReporter } from './usage.js';
+export { usageReporter, type McpActivity, type ActivityBatch } from './usage.js';

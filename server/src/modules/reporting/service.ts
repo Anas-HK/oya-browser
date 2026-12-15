@@ -6,11 +6,12 @@ import { openText, sealText } from '../../platform/secrets.ts';
 import { attachProof } from '../pairing/service.ts';
 import { DAY_LENGTH, DAY_MS, KEY, PAGE, PROOF_LIFETIME, PROOF_SCOPE, SECRET_BYTES } from './constants.ts';
 import { fields, label, reading, requireValid, uuid } from './validation.ts';
+import { validActivity } from './usage.ts';
 import type { track } from '../telemetry/index.ts';
 import type * as repository from './repository.ts';
 
-/** The account and usage service can emit only these two kinds of report. */
-type ReportingEvents = Pick<typeof track, 'localMcpConnected' | 'registeredServerCheckedIn'>;
+/** The account and usage service can emit only these kinds of report. */
+type ReportingEvents = Pick<typeof track, 'localMcpConnected' | 'registeredServerCheckedIn' | 'localActivity'>;
 
 /** Only a digest is retained after the one-time display. */
 const digest = (key: string) => createHash('sha256').update(key).digest('hex');
@@ -59,10 +60,25 @@ export class Reporting {
     fields(body, 'id');
     const id = uuid(body.id),
       now = this.now();
-    const user = account(authorization, now);
-    const verified = user && (await this.repo.profile(user)) ? user : null;
+    const verified = await this.verified(authorization, now);
     const { fresh, stopped } = await this.repo.admit(id, day(now), day(now - DAY_MS));
     if (fresh && !stopped) this.events.localMcpConnected(id, verified);
+    return { stopped };
+  }
+
+  /** Verify proof at intake. Client-provided account fields are never trusted. */
+  private async verified(authorization: string, now: number) {
+    const user = account(authorization, now);
+    return user && (await this.repo.profile(user)) ? user : null;
+  }
+
+  /** A separate path lets existing desktops keep the once-daily contract unchanged. */
+  async activity(body, authorization = '') {
+    requireValid(validActivity(body));
+    const id = uuid(body.id);
+    const user = await this.verified(authorization, this.now());
+    const stopped = await this.repo.stopped(id);
+    if (!stopped) this.events.localActivity(id, user, body);
     return { stopped };
   }
 

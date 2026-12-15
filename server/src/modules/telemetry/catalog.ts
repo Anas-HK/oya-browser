@@ -20,6 +20,14 @@ export type Who = {
 /** How an account was made. */
 export type SignupMethod = 'email' | 'google' | 'github';
 
+/** Measurements shared by local and server MCP. */
+export interface McpMetrics {
+  /** Runtime platform of the MCP service. */ platform: string;
+  /** Release of the application running that service. */ version: string;
+  /** Monotonic elapsed milliseconds, including zero. */ duration_ms: number;
+  /** No raw exception or result text. */ outcome: 'ok' | 'error' | 'refused' | 'timeout';
+}
+
 /** The properties of each event. */
 export type EventProps = {
   /** A person made an account. */
@@ -74,10 +82,21 @@ export type EventProps = {
     healed: boolean;
   };
   /** An MCP tool ran. */
-  mcp_tool_called: {
+  mcp_tool_called: McpMetrics & {
     /** The tool's name. */
     tool: string;
   };
+  /** Stateless MCP initialization. */
+  mcp_initialized: McpMetrics;
+  /** A desktop initialized an MCP connection. */
+  local_mcp_initialized: McpMetrics & { /** Whether proof was verified. */ signed_in: boolean };
+  /** A desktop tool finished with a caller-visible outcome. */
+  local_mcp_tool_called: McpMetrics & {
+    /** Only known tool names, or unknown. */ tool: string;
+    /** Whether proof was verified. */ signed_in: boolean;
+  };
+  /** An explicit DELETE closed a known session. */
+  local_mcp_session_closed: McpMetrics & { /** Whether proof was verified. */ signed_in: boolean };
   /** A CDP client attached through the gateway. */
   cdp_attached: {
     /** Which provider the browser runs on. */

@@ -86,7 +86,16 @@ describe('product cards', () => {
 
   it('posts nothing for an event with no card, such as an update check', () => {
     assert.equal(card('update_checked', ANA, { platform: 'mac', from_version: '1.0.120' }), null);
-    assert.equal(card('mcp_tool_called', ANA, { tool: 'click' }), null);
+    assert.equal(
+      card('mcp_tool_called', ANA, {
+        tool: 'click',
+        duration_ms: 0,
+        platform: 'linux',
+        version: '1.0.373',
+        outcome: 'ok',
+      }),
+      null,
+    );
   });
 
   it('writes a duration in seconds, minutes or hours', () => {

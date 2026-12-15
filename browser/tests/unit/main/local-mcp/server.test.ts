@@ -79,6 +79,27 @@ describe('LocalMcp', () => {
     }
   });
 
+  it('records authorized tool success, unknown tools and human refusals once each', async () => {
+    const measurements: unknown[] = [];
+    deps.localReporting = { activity: { begin: (_session, tool) => (result) => measurements.push([tool, result]) } };
+    const call = { ...init, method: 'tools/call', params: { name: 'list_tabs' } };
+    try {
+      await post(call, { Authorization: 'invalid' });
+      await post(call);
+      await post({ ...call, params: { name: 'untrusted' } });
+      paused = true;
+      await post(call);
+      assert.deepEqual(measurements, [
+        ['list_tabs', 'ok'],
+        ['unknown', 'refused'],
+        ['list_tabs', 'refused'],
+      ]);
+    } finally {
+      paused = false;
+      delete deps.localReporting;
+    }
+  });
+
   it('refuses a request without the token', async () => {
     assert.equal((await post(init, { Authorization: 'Bearer nope' })).status, 401);
   });
@@ -176,10 +197,12 @@ describe('LocalMcp', () => {
       commands: { runLocal: () => new Promise((resolve) => (end = resolve)) },
     };
     mock.timers.enable({ apis: ['setTimeout'] });
-    const reply = new LocalMcp(slow)['run']('s', 'click', {});
+    const marks: string[] = [];
+    const reply = new LocalMcp(slow)['run']('s', 'click', {}, (value) => marks.push(value));
     await new Promise((resolve) => setImmediate(resolve));
     mock.timers.tick(120_000);
     assert.match((await reply).error, /did not answer in time/);
+    assert.deepEqual(marks, ['timeout']);
     assert.equal(finished, 0, 'still running, so still held');
     mock.timers.reset();
     end({ ok: true, data: null, error: null });

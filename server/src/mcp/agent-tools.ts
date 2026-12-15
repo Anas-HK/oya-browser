@@ -21,7 +21,6 @@ import { challengesFor, quietCheckpointFor } from '../modules/playbooks/checkpoi
 import * as playbooks from '../modules/playbooks/service.ts';
 import * as keyConfig from '../modules/config/service.ts';
 import { registry } from '../modules/browsers/registry.ts';
-import { track } from '../modules/telemetry/index.ts';
 import { fail, text, attempt } from './replies.ts';
 import { JSON_INDENT } from './constants.ts';
 import { toolConfig } from './annotations.ts';
@@ -186,7 +185,6 @@ interface Ran {
 /** Runs a tool on the browser; its text, or the error when it threw or answered `Error:`. */
 async function call(name: string, browserId: string, args): Promise<Ran> {
   const apiKey = registry.get(browserId)?.apiKey ?? '';
-  track.mcpToolCalled(apiKey, { tool: name });
   const done = await attempt(() => agentTools()[name].run(browserId, apiKey, args));
   if ('error' in done) return { ok: false, text: done.error?.message || String(done.error) };
   const failed = done.value.startsWith('Error: ');

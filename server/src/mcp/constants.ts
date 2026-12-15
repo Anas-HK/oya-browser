@@ -56,3 +56,5 @@ export const REJOIN_WAIT_MS = 20_000;
 export const START_RETRY_AFTER_MS = 30_000;
 /** How long a connector waits for a held dialog to be cancelled after a failed call: short, so a wedged browser is not waited on twice. */
 export const DIALOG_DISMISS_MS = 5_000;
+/** Cap the number of events one rejected, unauthenticated HTTP request can generate. */
+export const MAX_REFUSED_MEASUREMENTS = 24;

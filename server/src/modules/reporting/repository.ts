@@ -19,6 +19,12 @@ export async function admit(id: string, day: string, yesterday: string) {
   return { stopped: !!row.stopped_at, fresh: !!won };
 }
 
+/** Detailed events must also honor stops issued before an installation first reports. */
+export async function stopped(id: string) {
+  const [row] = await getConnection().select(DESKTOP, { id });
+  return !!row?.stopped_at;
+}
+
 /** A repeat stop preserves the original support decision even across simultaneous requests. */
 export async function suppress(id: string, actor: string, reason: string, now: string) {
   await ensure(id);

@@ -383,14 +383,34 @@ Restarts can produce several check-ins a day. Offline reports can be missed. Cou
 server IDs and use the latest `browsers` snapshot for each. The required `install_pinged` report continues
 independently. Never add the two totals because a deployment can appear in both.
 
-**Desktop agent connections.** Reporting is on by default, including signed-out use. After a notice,
-the desktop reports a successful local MCP initialization to Oya using a random installation ID.
-PostHog counts `local_mcp_connected` at most once per installation per UTC day. With a current verified
-desktop sign-in proof (up to 30 days), new events use the account ID. Otherwise they use the installation
-ID. Earlier activity stays separate. Reports exclude tool calls, URLs, page content and credentials.
+**Desktop agent connections.** Reporting is on by default, including signed-out use. The desktop displays
+a new notice before sending detailed reports. Managed and cloud browsers do not send these reports.
+Oya uses a random installation ID to enforce support stops. PostHog receives a verified account ID when
+the desktop has a valid pairing proof (up to 30 days), otherwise the installation ID. Earlier anonymous
+activity stays separate.
+
+| PostHog event | Measurement |
+| --- | --- |
+| `local_mcp_connected` | One successful connection per installation per UTC day, for daily active installations |
+| `local_mcp_initialized` | Each authenticated initialization, with initialization latency |
+| `local_mcp_tool_called` | Each tool call, including errors, refusals and timeouts |
+| `local_mcp_session_closed` | Session duration on an explicit close of a known local session |
+
+Detailed reports include platform, app version, outcome, elapsed milliseconds (including zero) and
+the tool name for calls. Unknown names become `unknown`. They exclude arguments, results, raw errors,
+credentials, URLs, page content and protocol session IDs. Batches are bounded and held only in memory.
+Offline use, queue limits, a changed workspace or shutdown can drop measurements. An interrupted
+session may have no close event. Reporting never blocks browser commands.
+
 Use **Help → Usage reporting** to copy the ID and email [sales@getoya.ai](mailto:sales@getoya.ai) to
 request a stop. Staff can stop collection by ID immediately. The desktop saves that decision on its
 next report. A failed report never prevents local use.
+
+**Server MCP.** With both deployment analytics settings configured, `mcp_initialized` measures
+initialization latency and `mcp_tool_called` measures individual calls. Events include outcomes,
+elapsed milliseconds, server platform and release. Calls include an allowlisted tool name. Refusals
+before authentication use no account identity. Server MCP is stateless and reports no session length.
+These events exclude tool inputs and outputs, raw errors, credentials, URLs and page content.
 
 **Deployment analytics.** With `POSTHOG_KEY` and `POSTHOG_HOST` both set, it reports product events to that PostHog: `account_signed_up`, `api_key_created`, `browser_started`, `browser_stopped`, `playbook_saved`, `playbook_replayed`, `mcp_tool_called`, `cdp_attached`, `desktop_connected` (with the app version), `desktop_updated`, `download_served`, `update_checked`, `persona_created` and `server_error`, each with a few properties such as provider, step count, platform, version or the error reference. Downloads and update checks are counted under a fingerprint of the address and user agent, never the address itself, and create no person. The console reports pageviews, time on page, and on public pages the clicks it tags (download and call-to-action buttons, by name only). `SLACK_OPS_WEBHOOK_SIGNUPS` posts business alerts only: account and agent signups, agent-key claims, API-key creation, and successful or failed payments. `SLACK_OPS_WEBHOOK_PRODUCT` uses the same allowlist in card form, including payment amount and outcome. Choose one presentation for `#new-accounts`; enabling both sends both. Optional `SLACK_OPS_WEBHOOK_EVENTS` lines cover desktop connections, installer downloads, qualifying self-hosted leads, saved playbooks, CDP attaches and errors; point it at a separate operational channel. Different webhook URLs may still target the same channel, so verify the channel when configuring them. Browser sessions and other activity remain available in analytics. Visited URLs, page content, cookies, API keys, key labels, persona and playbook names never leave the server this way; the sign-up email goes to PostHog's identify call and the Slack lines, nowhere else. Sending is best effort and never delays a request. Unset the variables and it stops.
 

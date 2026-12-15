@@ -9,6 +9,7 @@ import { consume } from '../../platform/limits.ts';
 import { audit } from '../../platform/audit.ts';
 import { Reporting } from './service.ts';
 export { Reporting };
+export type { ActivityBatch } from './usage.ts';
 export * as reportingRows from './repository.ts';
 export { startCheckins } from './sender.ts';
 
@@ -16,8 +17,10 @@ export { startCheckins } from './sender.ts';
 function limit(req, res, next) {
   if (!hosted()) throw notFound('Route');
   res.set('Cache-Control', 'no-store');
-  const key = 'reports:' + req.path + ':' + (req.user?.id || clientAddress(req));
-  if (!consume(req.user ? 'connect' : 'usageReport', key).allowed)
+  // Express accepts trailing-slash variants. They share the registered route's quota.
+  const key = 'reports:' + req.route.path + ':' + (req.user?.id || clientAddress(req));
+  const policy = req.route.path === '/telemetry/local-mcp-activity' ? 'usageActivity' : 'usageReport';
+  if (!consume(req.user ? 'connect' : policy, key).allowed)
     throw new HttpError(Status.TOO_MANY_REQUESTS, 'Try again later.');
   next();
 }
@@ -74,6 +77,15 @@ function intake(r: Router, s: Reporting) {
   r.post('/telemetry/local-mcp', limit, async (req, res) =>
     res.json(await s.desktop(req.body, req.headers.authorization)),
   );
+  /** POST /telemetry/local-mcp-activity accepts only bounded application measurements. */
+  r.post('/telemetry/local-mcp-activity', limit, async (req, res) =>
+    res.json(await s.activity(req.body, req.headers.authorization)),
+  );
+  registeredIntake(r, s);
+}
+
+/** Registered servers always require their own credentials. */
+function registeredIntake(r: Router, s: Reporting) {
   /** POST /telemetry/registered-server accepts authenticated presence only. */
   r.post('/telemetry/registered-server', limit, async (req, res) =>
     res.json(await s.heartbeat(req.body, req.headers.authorization)),
