@@ -9,7 +9,7 @@ import { transientPersona, isPublicPersona } from '../../personas/index.ts';
 import { registry } from '../registry.ts';
 import { metrics } from '../../../platform/metrics.ts';
 import { container } from '../../../app/container.ts';
-import { getAll as getAllCookies } from '../../personas/cookies.ts';
+import { getAll as getAllCookies, open as openLogins, settle as settleLogins } from '../../personas/cookies.ts';
 import { releaseBrowser } from './release.ts';
 import { HANDLERS, type Connection } from './handlers/index.ts';
 import { admit, claimRegistered, hijack, takePersona, Rejection, type Admitted } from './admission.ts';
@@ -184,7 +184,11 @@ async function acquireAdmission(conn: BrowserConnection, msg) {
   const prefs = isPublicPersona(msg.persona) ? await lookupSettings(admitted, msg.persona) : undefined;
   if (!conn.isOpen()) return false;
   claimSlot(conn, admitted, msg, prefs);
-  return true;
+  // The slot is held, so the state read here stays in memory for as long as this browser is connected.
+  await openLogins(conn.persona.id);
+  // A socket that closed during the read gave its slot back before the state arrived: let go of it now.
+  if (!conn.isOpen()) settleLogins(conn.persona.id);
+  return conn.isOpen();
 }
 
 /** Read settings only from the lookup that owns the enrolled session and project. */

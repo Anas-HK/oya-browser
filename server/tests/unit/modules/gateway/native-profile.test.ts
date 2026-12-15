@@ -25,6 +25,7 @@ it('restores the saved cookie/localStorage snapshot with the same device across 
   const first = await start();
   const persona = await prepareNativeProfile(first);
   const device = container.personas.fingerprintFor(persona);
+  await logins.open(persona.id);
   logins.mergeDump(persona.id, [{ name: 'sid', value: 'saved', domain: 'shop.test', path: '/' }]);
   logins.mergeStorage(persona.id, { 'https://shop.test': { who: 'owner' } });
   await saveNativeProfile(first, persona);
@@ -34,6 +35,7 @@ it('restores the saved cookie/localStorage snapshot with the same device across 
   const restored = await prepareNativeProfile(next);
   assert.equal(restored.id, persona.id);
   assert.deepEqual(container.personas.fingerprintFor(restored), device);
+  await logins.open(restored.id);
   assert.equal(logins.getAll(restored.id)[0].value, 'saved');
   assert.deepEqual(logins.getStorage(restored.id), { 'https://shop.test': { who: 'owner' } });
 });
@@ -54,6 +56,7 @@ it('imports legacy cookies and localStorage before persisting the native identit
     storage: { origin: 'https://shop.test', local: { who: 'legacy' }, session: {} },
   });
   const persona = await prepareNativeProfile(request);
+  await logins.open(persona.id);
   assert.equal(logins.getStorage(persona.id)['https://shop.test'].who, 'legacy');
   assert.equal((await profiles.loadProfile(request.owner, request.profileName)).nativePersona, persona.id);
 });
@@ -69,6 +72,7 @@ it('never resolves another tenant’s native identity even from an owner-sealed 
 it('refuses a second durable reservation for the same identity before touching its login state', async () => {
   const first = await start();
   const persona = await prepareNativeProfile(first);
+  await logins.open(persona.id);
   logins.mergeStorage(persona.id, { 'https://shop.test': { who: 'live' } });
   const next = await start('alias', first.token);
   await profiles.saveProfile(next.owner, next.profileName, { version: 2, nativePersona: persona.id, origins: {} });

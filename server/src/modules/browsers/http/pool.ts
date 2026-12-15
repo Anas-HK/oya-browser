@@ -4,7 +4,7 @@
  */
 import { sendCommand } from '../socket.ts';
 import { nextBrowser } from '../pool.ts';
-import { clear as clearCookies, getAll as getAllCookies, mergeDump } from '../../personas/cookies.ts';
+import { clear as clearCookies, getAll as getAllCookies, mergeDump, use as useLogins } from '../../personas/cookies.ts';
 import { FORMATS, formatJar } from '../../personas/cookie-formats.ts';
 import { validCookie, expired } from '../../personas/cookie-rules.ts';
 import { MAX_IMPORT_COOKIES } from '../constants.ts';
@@ -69,15 +69,15 @@ const refuseFormat = (req, res) =>
  * Answers one of the caller's persona jars (?persona=, else the default) in ?format=:
  * json as stored, playwright for `context.addCookies`, or netscape, a cookies.txt download.
  */
-export function exportJar(req, res) {
+export async function exportJar(req, res) {
   const resolved = resolvePersona(res, getKey(req), queryPersona(req), Status.INTERNAL);
   if (!resolved) return;
   const format = req.query.format === undefined ? 'json' : String(req.query.format);
-  const jar = formatJar(format, getAllCookies(resolved.persona.id));
+  const id = resolved.persona.id;
+  const jar = formatJar(format, await useLogins(id, () => getAllCookies(id)));
   if (jar === undefined) return refuseFormat(req, res);
-  auditExport(req, resolved.persona.id, format);
-  if (typeof jar === 'string') return sendCookiesTxt(res, resolved.persona.id, jar);
-  res.json({ persona: resolved.persona.id, cookies: jar });
+  auditExport(req, id, format);
+  return typeof jar === 'string' ? sendCookiesTxt(res, id, jar) : res.json({ persona: id, cookies: jar });
 }
 
 /** Records a jar export: the cookies are live sessions, so who took them, and in what form, is evidence. */
@@ -110,13 +110,15 @@ function importRefusal(body) {
  * The jar's browsers pick them up on their next visit to each site. A cookie
  * without a name, value or domain, or one already expired, is skipped and counted.
  */
-export function importJar(req, res) {
+export async function importJar(req, res) {
   const key = getKey(req);
   const resolved = resolvePersona(res, key, queryPersona(req), Status.INTERNAL);
   if (!resolved) return;
   const refusal = importRefusal(req.body);
   if (refusal) return res.status(Status.BAD_REQUEST).json({ error: refusal });
-  res.json({ ok: true, persona: resolved.persona.id, ...mergeInto(resolved.persona.id, req.body.cookies, key, req) });
+  const id = resolved.persona.id;
+  const merged = await useLogins(id, () => mergeInto(id, req.body.cookies, key, req));
+  res.json({ ok: true, persona: id, ...merged });
 }
 
 /** Merges the usable cookies, records who did it, and counts what happened. */

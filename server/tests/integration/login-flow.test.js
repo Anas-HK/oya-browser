@@ -156,6 +156,7 @@ async function targets(url) {
 
 try {
   const profile = container.personas.defaultFor('native-profile-key');
+  await logins.open(profile.id);
   logins.mergeDump(profile.id, [
     { name: 'account', value: 'alice', domain: '127.0.0.1', path: '/', httpOnly: true, hostOnly: true },
   ]);
@@ -163,9 +164,13 @@ try {
   await logins.drain();
   const reloaded = await import(`../../src/modules/personas/cookies.ts?native=${Date.now()}`);
   await reloaded.restore();
+  // A restart loads nobody: the saved state is read back from storage when the persona is opened.
+  assert.equal(reloaded.isLoaded(profile.id), false);
+  const other = container.personas.defaultFor('other-key').id;
+  await Promise.all([reloaded.open(profile.id), reloaded.open(other)]);
   assert.equal(reloaded.getAll(profile.id)[0].value, 'alice');
   assert.equal(reloaded.getStorage(profile.id)[base].account, 'alice');
-  assert.equal(reloaded.getAll(container.personas.defaultFor('other-key').id).length, 0);
+  assert.equal(reloaded.getAll(other).length, 0);
   const mfa = await import('../../src/modules/challenges/mfa.ts');
   await mfa.set(profile.id, { type: 'totp', secret: 'JBSWY3DPEHPK3PXP' });
   const storage = await import('../../src/platform/storage/index.ts');

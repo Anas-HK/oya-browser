@@ -44,7 +44,14 @@ export interface PersonaDeps {
   /** Site credentials stored for a persona. */
   credentials: { list(personaId: string): unknown; clearAll(personaId: string): void };
   /** Login state kept for a persona. */
-  logins: { summary(personaId: string): unknown; clear(personaId: string): void };
+  logins: {
+    /** What the persona's login state holds, without loading it. */
+    summary(personaId: string): unknown;
+    /** Forgets the persona's login state. */
+    clear(personaId: string): void;
+    /** Lets the store drop the persona's login state from memory once no browser runs as it. */
+    settle(personaId: string): void;
+  };
   /** The persona groups a deleted persona leaves; absent where nothing keeps groups. */
   groups?: { dropMember(owner: string, personaId: string): Promise<void> };
   /** Gauges and counters the service reports into. */
@@ -272,6 +279,12 @@ function dropMembership(deps: PersonaDeps, p: Persona) {
     .catch((e) => console.error(`[personas] removing ${p.id} from its groups failed:`, e.message));
 }
 
+/** Frees a browser's slot, then lets the login store drop the persona from memory if that was its last browser. */
+function freeSlot(slots: PersonaSlots, deps: PersonaDeps, persona: Persona | null | undefined, browserId: string) {
+  slots.release(persona, browserId);
+  if (persona) deps.logins.settle(persona.id);
+}
+
 /** Drops a persona's login state, factors and credentials. */
 function clearSecrets(deps: PersonaDeps, id: string) {
   deps.logins.clear(id);
@@ -451,7 +464,7 @@ export class PersonaService {
 
   /** Frees the browser's concurrency slot. */
   release(persona: Persona | null | undefined, browserId: string) {
-    this.slots.release(persona, browserId);
+    freeSlot(this.slots, this.deps, persona, browserId);
   }
 
   /** Browsers running as this persona now. */

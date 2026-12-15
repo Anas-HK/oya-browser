@@ -2,7 +2,9 @@
  * Unit tests for the persona login store: cookies and localStorage per
  * persona, the sealed rows they are saved to in the configured storage, and
  * the one-time import of the old key-per-jar cookies.json. This file gets its
- * own data directory with a legacy file in it, then restores from it.
+ * own data directory with a legacy file in it, then restores from it. A
+ * persona's state is loaded before it is read or changed (`loaded`), as every
+ * caller does; login-memory.test.ts covers loading and dropping itself.
  */
 import { describe, it, after, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
@@ -38,42 +40,52 @@ const storedRow = async (id: string) => (await getConnection().select(TABLE, { i
 after(() => cookies.drain());
 afterEach(() => mock.restoreAll());
 
+/** Runs `work` with the persona's login state in memory, held there across any save. */
+const loaded = <T>(id: string, work: () => T | Promise<T>) => cookies.use(id, work);
+
 /** A valid cookie. */
 const cookie = (name: string, domain: string, extra: object = {}) => ({ name, value: `v-${name}`, domain, ...extra });
 
 describe('loading the old key-per-jar file', () => {
-  it("moves an API key's jar to that key's default persona", () => {
+  it("moves an API key's jar to that key's default persona", async () => {
     const id = defaultPersonaSeed('legacy-api-key').id;
-    assert.deepEqual(
-      cookies.getAll(id).map((c) => c.value),
-      ['k'],
-    );
-    assert.deepEqual(cookies.getAll('legacy-api-key'), []);
+    assert.deepEqual(await loaded(id, () => cookies.getAll(id).map((c) => c.value)), ['k']);
+    assert.deepEqual(await loaded('legacy-api-key', () => cookies.getAll('legacy-api-key')), []);
   });
 
-  it('keeps a jar already named by a persona id', () => {
-    assert.equal(cookies.getAll('p-0123456789abcdef')[0].value, 'p');
+  it('keeps a jar already named by a persona id', async () => {
+    const id = 'p-0123456789abcdef';
+    assert.equal(await loaded(id, () => cookies.getAll(id)[0].value), 'p');
   });
 
   it('stores the imported jars and sets the file aside', async () => {
     assert.ok(await storedRow('p-0123456789abcdef'));
     assert.deepEqual([existsSync(LEGACY), existsSync(`${LEGACY}.imported`)], [false, true]);
   });
+
+  it('leaves none of the imported personas in memory', () => {
+    assert.equal(cookies.isLoaded('p-0123456789abcdef'), false);
+  });
 });
 
 describe('cookie jar', () => {
-  it('merges a dump, keeping valid cookies and returning the unexpired ones', () => {
-    const kept = cookies.mergeDump('p-merge', [cookie('a', 'a.com'), { name: 'bad' }, cookie('b', 'b.com')]);
+  it('merges a dump, keeping valid cookies and returning the unexpired ones', async () => {
+    const kept = await loaded('p-merge', () =>
+      cookies.mergeDump('p-merge', [cookie('a', 'a.com'), { name: 'bad' }, cookie('b', 'b.com')]),
+    );
     assert.deepEqual(kept.map((c) => c.name).sort(), ['a', 'b']);
   });
 
-  it('removes a cookie when the dump carries it expired', () => {
-    cookies.mergeDump('p-expire', [cookie('a', 'a.com')]);
-    cookies.mergeDump('p-expire', [cookie('a', 'a.com', { expirationDate: 1 })]);
-    assert.deepEqual(cookies.getAll('p-expire'), []);
+  it('removes a cookie when the dump carries it expired', async () => {
+    await loaded('p-expire', () => {
+      cookies.mergeDump('p-expire', [cookie('a', 'a.com')]);
+      cookies.mergeDump('p-expire', [cookie('a', 'a.com', { expirationDate: 1 })]);
+      assert.deepEqual(cookies.getAll('p-expire'), []);
+    });
   });
 
-  it('stamps a cookie when it changes, and leaves the stamp alone when a dump repeats it', () => {
+  it('stamps a cookie when it changes, and leaves the stamp alone when a dump repeats it', async () => {
+    await cookies.open('p-stamp');
     mock.timers.enable({ apis: ['Date'], now: 5000 });
     cookies.mergeDump('p-stamp', [cookie('sid', 'a.com'), cookie('pref', 'a.com')]);
     mock.timers.setTime(9000);
@@ -84,7 +96,8 @@ describe('cookie jar', () => {
     assert.deepEqual(stamps, { sid: 9000, pref: 5000, cart: 9000 });
   });
 
-  it('re-imports refresh what Oya left untouched, and keep a login made in Oya since the last import', () => {
+  it('re-imports refresh what Oya left untouched, and keep a login made in Oya since the last import', async () => {
+    await cookies.open('p-reimport');
     cookies.mergeImport('p-reimport', [cookie('li_at', 'a.com', { value: 'old session' }), cookie('pref', 'a.com')]);
     // The desktop dumps its jar back unchanged, then the person signs in again inside Oya.
     cookies.mergeDump('p-reimport', [cookie('li_at', 'a.com', { value: 'old session' }), cookie('pref', 'a.com')]);
@@ -98,7 +111,8 @@ describe('cookie jar', () => {
     assert.deepEqual(values, { li_at: 'signed in here', pref: 'newer there', new: 'v-new' });
   });
 
-  it('an import never removes or replaces a cookie the persona got by browsing, even an expired copy of it', () => {
+  it('an import never removes or replaces a cookie the persona got by browsing, even an expired copy of it', async () => {
+    await cookies.open('p-own');
     cookies.mergeDump('p-own', [cookie('sid', 'a.com', { value: 'mine' })]);
     cookies.mergeImport('p-own', [cookie('sid', 'a.com', { value: 'theirs' })]);
     cookies.mergeImport('p-own', [cookie('sid', 'a.com', { expirationDate: 1 })]);
@@ -113,7 +127,8 @@ describe('cookie jar', () => {
     assert.deepEqual(cookies.mergeDump('p-x', 'nope' as any), []);
   });
 
-  it('applies one added or removed cookie', () => {
+  it('applies one added or removed cookie', async () => {
+    await cookies.open('p-change');
     cookies.applyChange('p-change', { cookie: cookie('a', 'a.com') });
     assert.equal(cookies.getAll('p-change').length, 1);
     cookies.applyChange('p-change', { cookie: cookie('a', 'a.com'), removed: true });
@@ -125,12 +140,14 @@ describe('cookie jar', () => {
     assert.equal(cookies.applyChange('', { cookie: cookie('a', 'a.com') }), null);
   });
 
-  it('keeps each persona’s jar to itself', () => {
+  it('keeps each persona’s jar to itself', async () => {
+    await Promise.all([cookies.open('p-mine'), cookies.open('p-theirs')]);
     cookies.mergeDump('p-mine', [cookie('a', 'a.com')]);
     assert.deepEqual(cookies.getAll('p-theirs'), []);
   });
 
-  it('returns only the cookies a request to the asked hosts would carry', () => {
+  it('returns only the cookies a request to the asked hosts would carry', async () => {
+    await cookies.open('p-hosts');
     cookies.mergeDump('p-hosts', [cookie('dom', '.a.com'), cookie('host', 'a.com'), cookie('other', 'b.com')]);
     assert.deepEqual(
       cookies.getForDomains('p-hosts', ['app.a.com']).map((c) => c.name),
@@ -141,25 +158,29 @@ describe('cookie jar', () => {
 });
 
 describe('localStorage', () => {
-  it('replaces only the origins given, including emptied ones', () => {
+  it('replaces only the origins given, including emptied ones', async () => {
+    await cookies.open('p-store');
     cookies.mergeStorage('p-store', { 'https://a.com': { k: '1' }, 'https://b.com': { k: '2' } });
     cookies.mergeStorage('p-store', { 'https://a.com': {} });
     assert.deepEqual(cookies.getStorage('p-store'), { 'https://a.com': {}, 'https://b.com': { k: '2' } });
   });
 
-  it('skips origins that are not canonical http(s) origins', () => {
+  it('skips origins that are not canonical http(s) origins', async () => {
+    await cookies.open('p-bad-origin');
     cookies.mergeStorage('p-bad-origin', { 'https://a.com/path': { k: '1' }, 'javascript:alert(1)': { k: '1' } });
     assert.deepEqual(cookies.getStorage('p-bad-origin'), {});
   });
 
-  it('ignores storage that is not a record', () => {
+  it('ignores storage that is not a record', async () => {
+    await cookies.open('p-none');
     cookies.mergeStorage('p-none', ['x'] as any);
     assert.deepEqual(cookies.getStorage('p-none'), {});
   });
 });
 
 describe('summary and clear', () => {
-  it('lists cookie counts and sites without any values', () => {
+  it('lists cookie counts and sites without any values', async () => {
+    await cookies.open('p-sum');
     cookies.mergeDump('p-sum', [cookie('a', '.a.com'), cookie('b', 'b.com')]);
     cookies.mergeStorage('p-sum', { 'https://c.com': { token: 'secret' }, 'https://d.com': {} });
     const s = cookies.summary('p-sum');
@@ -168,18 +189,23 @@ describe('summary and clear', () => {
     assert.doesNotMatch(JSON.stringify(s), /secret|v-a/);
   });
 
-  it('forgets a persona’s cookies and storage', () => {
+  it('forgets a persona’s cookies and storage', async () => {
+    await cookies.open('p-clear');
     cookies.mergeDump('p-clear', [cookie('a', 'a.com')]);
     cookies.mergeStorage('p-clear', { 'https://a.com': { k: '1' } });
     cookies.clear('p-clear');
     assert.deepEqual([cookies.getAll('p-clear'), cookies.getStorage('p-clear')], [[], {}]);
     assert.equal(cookies.summary('p-clear').cookies, 0);
   });
+
+  it('clears nothing without a persona', () => {
+    assert.doesNotThrow(() => cookies.clear(''));
+  });
 });
 
 describe('saving', () => {
   it('writes a persona sealed under its own scope, never a value in the clear', async () => {
-    cookies.mergeDump('p-saved', [cookie('a', 'a.com')]);
+    await loaded('p-saved', () => cookies.mergeDump('p-saved', [cookie('a', 'a.com')]));
     await cookies.drain();
     const row = await storedRow('p-saved');
     assert.doesNotMatch(JSON.stringify(row), /v-a/);
@@ -189,17 +215,19 @@ describe('saving', () => {
 
   it('writes only the personas that changed', async () => {
     await cookies.drain();
+    await cookies.open('p-only');
     const upsert = mock.method(getConnection(), 'upsert');
     cookies.mergeDump('p-only', [cookie('a', 'a.com')]);
     await cookies.drain();
+    const written = upsert.mock.calls.filter((c) => c.arguments[0] === TABLE);
     assert.deepEqual(
-      upsert.mock.calls.flatMap((c) => c.arguments[1].map((r) => r.id)),
+      written.flatMap((c) => c.arguments[1].map((r) => r.id)),
       ['p-only'],
     );
   });
 
   it('removes a cleared persona from storage', async () => {
-    cookies.mergeDump('p-gone', [cookie('a', 'a.com')]);
+    await loaded('p-gone', () => cookies.mergeDump('p-gone', [cookie('a', 'a.com')]));
     await cookies.drain();
     cookies.clear('p-gone');
     await cookies.drain();
@@ -207,23 +235,21 @@ describe('saving', () => {
   });
 
   it('keeps a change whose write failed, and writes it on the next save', async () => {
+    await cookies.open('p-retry');
     const upsert = mock.method(getConnection(), 'upsert', async () => Promise.reject(new Error('storage down')));
     cookies.mergeDump('p-retry', [cookie('a', 'a.com')]);
     await assert.rejects(cookies.drain(), /storage down/);
+    assert.equal(cookies.isLoaded('p-retry'), true, 'unsaved state is never dropped from memory');
     upsert.mock.restore();
     await cookies.drain();
     assert.ok(await storedRow('p-retry'));
   });
 
-  it('restores stored personas, as after a restart', async () => {
-    cookies.mergeDump('p-back', [cookie('a', 'a.com')]);
+  it('reads a stored persona back, as after a restart', async () => {
+    await loaded('p-back', () => cookies.mergeDump('p-back', [cookie('a', 'a.com')]));
     await cookies.drain();
-    const row = await storedRow('p-back');
-    cookies.clear('p-back');
-    await cookies.drain();
-    // Put back as a previous run left it, with nothing of it in memory.
-    await getConnection().upsert(TABLE, [row]);
     await cookies.restore();
-    assert.equal(cookies.getAll('p-back')[0].value, 'v-a');
+    assert.equal(cookies.isLoaded('p-back'), false, 'a restart loads nobody');
+    assert.equal(await loaded('p-back', () => cookies.getAll('p-back')[0].value), 'v-a');
   });
 });

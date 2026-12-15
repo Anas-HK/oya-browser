@@ -87,6 +87,9 @@ export const TABLES: Record<string, Table> = {
   persona_credentials: { key: ['id'], columns: { id: 'text', value: 'text', updated_at: 'time' } },
   mfa_factors: { key: ['id'], columns: { id: 'text', value: 'text', updated_at: 'time' } },
   persona_logins: { key: ['id'], columns: { id: 'text', value: 'text', updated_at: 'time' } },
+  // What each persona's login state holds (cookie count, sites, when it changed), sealed: small enough to keep
+  // in memory for every persona, so listing personas never opens their login state.
+  persona_login_summaries: { key: ['id'], columns: { id: 'text', value: 'text', updated_at: 'time' } },
   // A project's routines, sealed; version guards every write (see modules/routines/repository.ts).
   routines: {
     key: ['owner', 'id'],

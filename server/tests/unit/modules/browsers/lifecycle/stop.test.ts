@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { stopBrowser } from '../../../../../src/modules/browsers/lifecycle/stop.ts';
 import { registry } from '../../../../../src/modules/browsers/registry.ts';
 import { sessions as gatewaySessions } from '../../../../../src/modules/gateway/service.ts';
-import { getAll as getAllCookies } from '../../../../../src/modules/personas/cookies.ts';
+import { getAll as getAllCookies, use as useLogins } from '../../../../../src/modules/personas/cookies.ts';
 import { recent } from '../../../../../src/platform/audit.ts';
 import * as usage from '../../../../../src/platform/usage.ts';
 import { OPERATOR_CLOSE } from '../../../../../src/modules/browsers/constants.ts';
@@ -123,7 +123,8 @@ describe('stopBrowser: a browser held here', () => {
     const cookie = { name: 'sid', value: 'v', domain: 'example.com', path: '/' };
     driver.cookies = async () => [cookie];
     assert.equal((await stopBrowser(req(), B)).ok, true);
-    assert.ok(getAllCookies('p-stop-save').some((c) => c.name === 'sid'));
+    const saved = await useLogins('p-stop-save', () => getAllCookies('p-stop-save'));
+    assert.ok(saved.some((c) => c.name === 'sid'));
   });
 
   it('refuses to stop when the profile cannot be saved', async () => {

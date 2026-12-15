@@ -81,7 +81,7 @@ describe('describePersona', () => {
     const { service, deps } = personaService({
       mfa: { describe: () => ({ configured: true, type: 'totp' }), list: () => [{ domain: 'a.com' }], clearAll() {} },
       credentials: { list: () => [{ domain: 'a.com', username: 'me' }], clearAll() {} },
-      logins: { summary: () => ({ cookies: 3 }), clear() {} },
+      logins: { summary: () => ({ cookies: 3 }), clear() {}, settle() {} },
     });
     const view = describePersona(service.create('k'), service, deps);
     assert.deepEqual(view.mfa, { configured: true, type: 'totp' });

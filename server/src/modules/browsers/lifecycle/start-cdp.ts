@@ -5,7 +5,13 @@
 import { randomUUID } from 'crypto';
 import { registry } from '../registry.ts';
 import { CDPDriver } from '../../../drivers/cdp.ts';
-import { getAll as getAllCookies, getStorage, mergeStorage } from '../../personas/cookies.ts';
+import {
+  getAll as getAllCookies,
+  getStorage,
+  mergeStorage,
+  open as openLogins,
+  use as useLogins,
+} from '../../personas/cookies.ts';
 import * as keyConfig from '../../config/service.ts';
 import { container } from '../../../app/container.ts';
 import { browserCdpUrl } from './cdp-url.ts';
@@ -93,9 +99,10 @@ async function takeSlot(persona, browserId, session) {
   }
 }
 
-/** Connects a driver as the persona, or frees the slot and session and rethrows. */
+/** Loads the persona's logins and connects a driver as it, or frees the slot and session and rethrows. */
 async function connectAs(persona, browserId, session) {
   try {
+    await openLogins(persona.id);
     return await new CDPDriver(driverOptions(persona, browserId, session)).connect();
   } catch (connectErr) {
     personas.release(persona, browserId);
@@ -104,6 +111,15 @@ async function connectAs(persona, browserId, session) {
   }
 }
 
+/**
+ * Saves localStorage a driven page reports. Through `use`, so a report that lands after the browser's slot
+ * was freed is still saved; a failure is logged, since nothing awaits this callback.
+ */
+const saveStorage = (id: string) => (values) =>
+  useLogins(id, () => mergeStorage(id, values)).catch((e) =>
+    console.error(`[profiles] Saving ${id}'s storage failed:`, e.message),
+  );
+
 /** The driver wears the persona's fingerprint and logins, and saves storage back to it. */
 function driverOptions(persona, browserId, session) {
   return {
@@ -111,7 +127,7 @@ function driverOptions(persona, browserId, session) {
     provider: session.provider,
     fingerprint: personas.fingerprintFor(persona),
     login: { cookies: getAllCookies(persona.id), origins: structuredClone(getStorage(persona.id)) },
-    onStorage: (values) => mergeStorage(persona.id, values),
+    onStorage: saveStorage(persona.id),
     onClose: forgetDriver(browserId),
   };
 }

@@ -9,7 +9,7 @@
  */
 import { registry } from '../registry.ts';
 import { canAccess, getKey } from '../../../app/http.ts';
-import { mergeDump, drain as drainLogins } from '../../personas/cookies.ts';
+import { mergeDump, drain as drainLogins, use as useLogins } from '../../personas/cookies.ts';
 import { audit } from '../../../platform/audit.ts';
 import { stopAbsent } from './stop-absent.ts';
 import { stopConnected } from './stop-connected.ts';
@@ -32,7 +32,8 @@ export async function stopBrowser(req, browserId, { sandbox, force = false }: an
 /** Pulls the browser's cookies into its persona before it goes; a browser that syncs its own jar has none to pull. */
 async function captureProfile(browser) {
   const cookies = await browser.driver.cookies();
-  if (cookies) mergeDump(browser.persona.id, cookies);
+  // The browser may have dropped its slot while its cookies were read: load its persona for the merge.
+  if (cookies) await useLogins(browser.persona.id, () => mergeDump(browser.persona.id, cookies));
   await drainLogins();
 }
 

@@ -71,11 +71,13 @@ async function assertVacant(tx, project, id, persona, profile) {
 
 /** Replace the scratch persona's login snapshot; no page or renderer has been exposed yet. */
 async function hydrate(id, saved) {
-  logins.clear(id);
-  logins.mergeDump(id, saved?.cookies || []);
   const origins =
     saved?.origins || (saved?.storage?.origin ? { [saved.storage.origin]: saved.storage.local || {} } : {});
-  logins.mergeStorage(id, origins);
+  await logins.use(id, () => {
+    logins.clear(id);
+    logins.mergeDump(id, saved?.cookies || []);
+    logins.mergeStorage(id, origins);
+  });
   await logins.drain();
 }
 
@@ -86,10 +88,12 @@ export async function saveNativeProfile(start, persona) {
     version: NATIVE_PROFILE_VERSION,
     nativePersona: persona.id,
     savedAt: new Date().toISOString(),
-    cookies: logins.getAll(persona.id),
-    origins: logins.getStorage(persona.id),
+    ...(await snapshot(persona.id)),
   });
 }
+
+/** The persona's cookies and localStorage, loaded for the read: an unloaded persona must never save as empty. */
+const snapshot = (id: string) => logins.use(id, () => ({ cookies: logins.getAll(id), origins: logins.getStorage(id) }));
 
 /** A caller/profile problem must not cool down the provider or fail over to an unrelated browser. */
 function profileFault(status, message) {
