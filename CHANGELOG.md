@@ -6,6 +6,8 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Unreleased
 
+## [1.0.375](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.375) · 2026-12-15
+
 ### Changed
 
 - Browser commands, replies and events skip a JSON round trip when no frame ID changes. Translation preserves quoted text inside page content.
