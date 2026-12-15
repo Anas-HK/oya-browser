@@ -6,7 +6,7 @@
 import { describe, it, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { post, enabled } from '../../../src/platform/ops-slack.ts';
-import { MESSAGE_MAX_CHARS } from '../../../src/platform/constants.ts';
+import { CARD_MAX_CHARS, MESSAGE_MAX_CHARS } from '../../../src/platform/constants.ts';
 import { stubFetch, json } from '../support/http.ts';
 
 describe('ops slack', () => {
@@ -32,26 +32,33 @@ describe('ops slack', () => {
   it('posts the text to the channel’s own webhook, and only that channel’s', async () => {
     process.env.SLACK_OPS_WEBHOOK_SIGNUPS = 'https://hooks.example.test/signups';
     const calls = stubFetch(() => json({}));
-    post('signups', '🎉 New signup: ana@example.com');
+    post('signups', 'Account created · ana@example.com');
     post('events', 'should not go anywhere');
     await new Promise((r) => setImmediate(r));
     assert.equal(calls.length, 1);
     assert.equal(calls[0].url, 'https://hooks.example.test/signups');
-    assert.deepEqual(JSON.parse(calls[0].init.body), { text: '🎉 New signup: ana@example.com' });
+    assert.deepEqual(JSON.parse(calls[0].init.body), { text: 'Account created · ana@example.com' });
   });
 
   it('escapes Slack markup and caps the length, so a name someone chose cannot ping the channel or plant a link', async () => {
     process.env.SLACK_OPS_WEBHOOK_EVENTS = 'https://hooks.example.test/events';
     const calls = stubFetch(() => json({}));
-    post('events', '💾 Playbook saved: <!channel> <https://evil.example|Reset your password> & more');
+    post('events', 'Playbook saved · <!channel> <https://evil.example|Reset your password> & more');
     post('events', 'x'.repeat(MESSAGE_MAX_CHARS + 50));
     await new Promise((r) => setImmediate(r));
     const [markup, long] = calls.map((c) => JSON.parse(c.init.body).text);
     assert.equal(
       markup,
-      '💾 Playbook saved: &lt;!channel&gt; &lt;https://evil.example|Reset your password&gt; &amp; more',
+      'Playbook saved · &lt;!channel&gt; &lt;https://evil.example|Reset your password&gt; &amp; more',
     );
     assert.equal(long.length, MESSAGE_MAX_CHARS);
+  });
+
+  it('caps expanded cards after escaping', () => {
+    process.env.SLACK_OPS_WEBHOOK_SIGNUPS = 'https://hooks.example.test/signups';
+    const calls = stubFetch(() => json({}));
+    post('signups', '&'.repeat(CARD_MAX_CHARS), CARD_MAX_CHARS);
+    assert.equal(JSON.parse(calls[0].init.body).text.length, CARD_MAX_CHARS);
   });
 
   it('stays silent when the webhook fails or never answers', async () => {

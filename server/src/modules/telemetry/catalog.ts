@@ -4,6 +4,7 @@
  * is a small typed value; never a key, a URL, a name a person chose or page
  * content, so the catalog itself is the privacy rule.
  */
+import { HEADLINES as H, failure, field, method, platform, row, steps } from './messages.ts';
 import { CENT_DIGITS, CENTS, PROJECT_ID_CHARS, SELF_HOST_FREE_CAP } from './constants.ts';
 
 /** Who an event is about, as an ops line names them: an email when the key has an owner, else a short key fingerprint. */
@@ -144,6 +145,11 @@ export type EventProps = {
   local_mcp_connected: {
     /** Only an authenticated dashboard pairing can supply attribution. */ signed_in: boolean;
   };
+  /** A named registration checked in. It is independent of the anonymous license ping. */
+  registered_server_checked_in: {
+    /** Version reported by this server. */ version: string;
+    /** Snapshot of connected browsers, including an idle server. */ browsers: number;
+  };
   /** A self-hosted server sent its daily ping: anonymous, by a random install id. */
   install_pinged: {
     /** The release it runs. */
@@ -206,43 +212,64 @@ export const money = (cents: number, currency: string) =>
 
 /** How a payment's reason reads in Slack. */
 const REASONS: Record<string, string> = {
-  subscription_create: 'new plan',
-  subscription_cycle: 'renewal',
-  subscription_update: 'plan change',
+  subscription_create: 'New plan',
+  subscription_cycle: 'Renewal',
+  subscription_update: 'Plan change',
 };
 
 /** A payment reason shared by lines and cards, with unknown Stripe reasons preserved. */
 export const paymentReason = (reason: string) => (Object.hasOwn(REASONS, reason) ? REASONS[reason] : reason);
 
-/** `n step` or `n steps`. */
-const steps = (n: number) => `${n} step${n === 1 ? '' : 's'}`;
+/** Keep actionable payment details and project references consistent in both presentations. */
+export const BUSINESS_DETAILS = {
+  account_signed_up: (p: EventProps['account_signed_up']) => [method(p.method)],
+  agent_signed_up: () => [],
+  agent_key_claimed: () => [],
+  api_key_created: (p: EventProps['api_key_created']) => [field('Project ', p.project_id.slice(0, PROJECT_ID_CHARS))],
+  payment_received: (p: EventProps['payment_received']) => [money(p.amount_cents, p.currency), paymentReason(p.reason)],
+  payment_failed: (p: EventProps['payment_failed']) => [
+    money(p.amount_cents, p.currency),
+    field('Attempt ', p.attempt),
+  ],
+};
 
-/** The Slack line for each event that has one. Every value printed comes from the typed props or `who.label`. */
+/** Keep the amount next to the outcome, ahead of a potentially long account label. */
+function payment(title: string, who: Who, [amount, detail]: string[]) {
+  return row(title, amount, who.label, detail);
+}
+
+/** The Slack line for each routed event. A suppressed event still reaches analytics. */
 export const SLACK_LINES: { [K in EventName]?: (who: Who, props: EventProps[K]) => string | null } = {
-  account_signed_up: (who) => `🎉 New signup: ${who.label}`,
-  agent_signed_up: (who) => `🤖 Agent signed up for: ${who.label}`,
-  agent_key_claimed: (who) => `🤝 Agent key claimed by: ${who.label}`,
-  api_key_created: (who, p) => `🔑 API key created: ${who.label} (project ${p.project_id.slice(0, PROJECT_ID_CHARS)})`,
-  // Only the first connect: a laptop waking is not news.
-  desktop_connected: (who, p) => (p.first ? `🖥️ Desktop connected: ${who.label} (${p.platform})` : null),
-  // Only a person's download: the app fetching its own update is not news.
+  account_signed_up: (who, p) => row(H.account_signed_up, who.label, ...BUSINESS_DETAILS.account_signed_up(p)),
+  agent_signed_up: (who) => row(H.agent_signed_up, who.label),
+  agent_key_claimed: (who) => row(H.agent_key_claimed, who.label),
+  api_key_created: (who, p) => row(H.api_key_created, who.label, ...BUSINESS_DETAILS.api_key_created(p)),
+  desktop_connected: (who, p) =>
+    p.first ? row(H.desktop_connected, who.label, platform(p.platform), p.version) : null,
   download_served: (_who, p) =>
     p.via === 'web' && p.file_type === 'installer'
-      ? `⬇️ Desktop downloaded: ${p.platform} ${p.version} · from ${p.source}${p.client ? ` · 🤖 not a browser: ${p.client}` : ''}`
+      ? row(H.download_served, platform(p.platform), p.version, field('From ', p.source), field('Client ', p.client))
       : null,
-  payment_received: (who, p) =>
-    `💰 Payment received: ${money(p.amount_cents, p.currency)} from ${who.label} (${paymentReason(p.reason)})`,
-  payment_failed: (who, p) =>
-    `⚠️ Payment failed: ${money(p.amount_cents, p.currency)} from ${who.label} (attempt ${p.attempt})`,
-  // Only an unlicensed install past the free cap: that is a sales lead, the rest is a count.
+  payment_received: (who, p) => payment(H.payment_received, who, BUSINESS_DETAILS.payment_received(p)),
+  payment_failed: (who, p) => payment(H.payment_failed, who, BUSINESS_DETAILS.payment_failed(p)),
   install_pinged: (who, p) =>
     !p.licensed && p.peak_cloud > SELF_HOST_FREE_CAP
-      ? `🏢 Self-hosted server ${who.id} ran ${p.peak_cloud} cloud browsers at once (v${p.version}), unlicensed`
+      ? row(
+          H.install_pinged,
+          field('Peak ', p.peak_cloud),
+          'No license reported',
+          field('Installation ', who.id),
+          p.version,
+        )
       : null,
-  playbook_saved: (who, p) => `💾 Playbook saved: ${who.label} (${steps(p.steps)})`,
-  cdp_attached: (who, p) => `🔌 CDP attached: ${who.label} (${p.provider})`,
-  run_failed: (who, p) =>
-    `❌ Run failed: ${p.error.split('\n')[0]} (${p.run_id})${who.label ? ` for ${who.label}` : ''}`,
+  playbook_saved: (who, p) => row(H.playbook_saved, who.label, steps(p.steps)),
+  cdp_attached: (who, p) => row(H.cdp_attached, who.label, p.provider),
+  run_failed: (who, p) => row(H.run_failed, field('Run ', p.run_id), failure(p.error), who.label),
   server_error: (who, p) =>
-    `⚠️ Server error: ${p.method} ${p.route} (ref ${p.ref})${who.label ? ` for ${who.label}` : ''}`,
+    row(
+      H.server_error,
+      field('Ref ', p.ref),
+      [field('', p.method), field('', p.route)].filter(Boolean).join(' '),
+      who.label,
+    ),
 };

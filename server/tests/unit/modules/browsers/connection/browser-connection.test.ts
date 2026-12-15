@@ -127,7 +127,7 @@ describe('BrowserConnection', () => {
       await new Promise((r) => setTimeout(r, 5));
       const lines = calls.map((c) => JSON.parse(c.init.body).text);
       assert.equal(lines.length, 1);
-      assert.match(lines[0], /^🖥️ Desktop connected: .* \(unknown\)$/);
+      assert.match(lines[0], /^First desktop connection · key [a-f0-9]{8}$/);
       assert.ok(!lines[0].includes('evil'));
     } finally {
       delete process.env.SLACK_OPS_WEBHOOK_EVENTS;

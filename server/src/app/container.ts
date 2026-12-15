@@ -194,7 +194,7 @@ const startPromptRun: DemoDeps['startRun'] = async (key, browserId, prompt, data
 
 /** Account services share composition without sharing provider-owned subscription state. */
 function accountServices(personas: PersonaService) {
-  const reporting = new Reporting(reportingRows, Date.now, track.localMcpConnected);
+  const reporting = new Reporting(reportingRows, Date.now, track);
   return { billing: billing(), erasure: erasure(personas), marketplace: marketplace(), reporting };
 }
 

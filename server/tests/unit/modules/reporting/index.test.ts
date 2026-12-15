@@ -7,7 +7,9 @@ import { reportingRoutes, Reporting, reportingRows } from '../../../../src/modul
 import { recent } from '../../../../src/platform/audit.ts';
 import { fakeRequest, routeThrough } from '../../support/auth.ts';
 
-const router = reportingRoutes(new Reporting(reportingRows, Date.now, () => {}));
+const router = reportingRoutes(
+  new Reporting(reportingRows, Date.now, { localMcpConnected: () => {}, registeredServerCheckedIn: () => {} }),
+);
 const path = '/admin/reporting/suppress';
 const body = { id: randomUUID(), reason: 'Customer request' };
 const call = (token: string) =>

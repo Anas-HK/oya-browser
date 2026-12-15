@@ -11,15 +11,25 @@ import { card, duration } from '../../../../src/modules/telemetry/cards.ts';
 const ANA = { id: 'u-1', email: 'ana@example.com', label: 'ana@example.com' };
 
 describe('product cards', () => {
-  it('lays a card out as event, user, details and time between two rules', () => {
-    const lines = card('playbook_saved', ANA, { steps: 3 })!.split('\n');
-    assert.equal(lines[0], lines.at(-1));
-    assert.match(lines[0], /^━+$/);
-    assert.deepEqual(lines.slice(1, 5), ['📌 Event: playbook_saved', '👤 User: ana@example.com', '', '📋 Steps: 3']);
-    assert.match(lines.at(-2)!, /^🕒 Time: \d{4}-\d\d-\d\dT/);
+  it('shows only a headline, an actor and the relevant details', () => {
+    assert.equal(card('playbook_saved', ANA, { steps: 0 }), 'Playbook saved\nana@example.com\n0 steps');
   });
 
-  it('names a visitor with no label as an anonymous visitor', () => {
+  it('omits blank and unknown fields without dropping a false state', () => {
+    const anonymous = { id: 'opaque', label: '' };
+    assert.equal(card('persona_created', anonymous, { has_proxy: false }), 'Persona created\nNo proxy');
+    assert.equal(
+      card('desktop_connected', anonymous, { first: true, platform: 'unknown', version: '' }),
+      'First desktop connection',
+    );
+  });
+
+  it('keeps data on its own row even with line breaks and tabs', () => {
+    const actor = { ...ANA, label: '  one\r\ntwo\tthree  ' };
+    assert.equal(card('account_signed_up', actor, { method: 'github' }), 'Account created\none two three\nGitHub');
+  });
+
+  it('omits an anonymous visitor fingerprint from a download', () => {
     const text = card(
       'download_served',
       { id: 'v', label: '' },
@@ -32,22 +42,22 @@ describe('product cards', () => {
         client: '',
       },
     );
-    assert.match(text!, /👤 User: anonymous visitor/);
+    assert.equal(text, 'Desktop installer downloaded\nmacOS · 1.0.121 · From direct');
   });
 
   it('says how a sign-up was made', () => {
-    assert.match(card('account_signed_up', ANA, { method: 'google' })!, /🔐 Method: google/);
+    assert.match(card('account_signed_up', ANA, { method: 'google' })!, /Google/);
   });
 
   it('posts a started browser only when it is the key’s first', () => {
     const props = { provider: 'oya', persona: false, via: 'mcp' as const };
     assert.equal(card('browser_started', ANA, { ...props, first: false }), null);
-    assert.match(card('browser_started', ANA, { ...props, first: true })!, /🚀 First browser on this key/);
+    assert.match(card('browser_started', ANA, { ...props, first: true })!, /First browser started/);
   });
 
   it('posts a session only once it lasted a minute, with its length', () => {
     assert.equal(card('browser_stopped', ANA, { provider: 'oya', seconds: 59 }), null);
-    assert.match(card('browser_stopped', ANA, { provider: 'oya', seconds: 252 })!, /⏱️ Session: 4m 12s/);
+    assert.match(card('browser_stopped', ANA, { provider: 'oya', seconds: 252 })!, /4m 12s/);
   });
 
   it('posts a desktop only on its first connect', () => {
@@ -64,20 +74,14 @@ describe('product cards', () => {
 
   it('says where a download came from, and names a client that is not a browser', () => {
     const base = { platform: 'mac', version: '1.0.121', file_type: 'installer' as const, via: 'web' as const };
-    assert.match(
-      card('download_served', ANA, { ...base, source: 'facebook ad', client: '' })!,
-      /🧭 Source: facebook ad/,
-    );
-    assert.doesNotMatch(card('download_served', ANA, { ...base, source: 'direct', client: '' })!, /Not a browser/);
-    assert.match(
-      card('download_served', ANA, { ...base, source: 'direct', client: 'curl' })!,
-      /🤖 Not a browser: curl/,
-    );
+    assert.match(card('download_served', ANA, { ...base, source: 'facebook ad', client: '' })!, /From facebook ad/);
+    assert.doesNotMatch(card('download_served', ANA, { ...base, source: 'direct', client: '' })!, /Client/);
+    assert.match(card('download_served', ANA, { ...base, source: 'direct', client: 'curl' })!, /Client curl/);
   });
 
   it('says how a replay ended', () => {
     const text = card('playbook_replayed', ANA, { outcome: 'handed_over', steps: 5, healed: false });
-    assert.match(text!, /🙋 Handed to a person/);
+    assert.match(text!, /Handed to a person/);
   });
 
   it('posts nothing for an event with no card, such as an update check', () => {

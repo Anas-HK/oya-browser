@@ -64,13 +64,13 @@ export async function revoke(id: string, user_id: string, now: string) {
   return !!(await db.select(SERVERS, { id, user_id })).length;
 }
 
-/** Accept the latest sample only while the presented credential is still live. */
+/** Keep Admin current even if an older sample arrives late. Only a live credential can resolve its registration. */
 export async function sample(digest: string, version: string, browsers: number, now: string) {
   const db = getConnection();
   const where = { digest, revoked_at: null };
   const values = { version, browsers, last_seen: now };
-  const updated =
-    (await db.update(SERVERS, { ...where, last_seen: null }, values)) ||
-    (await db.update(SERVERS, { ...where, last_seen: { lte: now } }, values));
-  return !!updated || !!(await db.select(SERVERS, where)).length;
+  if (!(await db.update(SERVERS, { ...where, last_seen: null }, values)))
+    await db.update(SERVERS, { ...where, last_seen: { lte: now } }, values);
+  const [live] = await db.select(SERVERS, where);
+  return typeof live?.id === 'string' ? live.id : null;
 }

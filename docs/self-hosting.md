@@ -373,10 +373,15 @@ changes nothing.
 **Named servers.** Sign in with a verified account at [Billing](https://oyabrowser.com/dashboard/billing).
 Under **Self-hosted servers**, enter a recognizable name and choose **Register server**. Copy the credential
 once, store it as the server secret `OYA_REPORTING_KEY`, and restart. Keep a different credential on each deployment.
-A check-in 30 seconds after startup and daily check-ins report version and connected browser count. The first authenticated report
-confirms use of the credential. Staff can see the registered operator and last check-in in Admin → Self-hosted.
-This does not identify individual users. Revoke a lost credential in Billing and register again.
-The required report continues independently. A deployment can appear in both lists, so never add their totals.
+The server checks in 30 seconds after startup and daily after that. Each accepted check-in sends
+`registered_server_checked_in` to PostHog under a separate server ID with the version and connected
+browser count, including zero. Server names and operator details stay out of the event. Authorized
+staff can look up the operator and latest check-in in Admin → Self-hosted. A check-in confirms use of
+the credential. It does not identify individual users. Revoke a lost credential in Billing and register again.
+
+Restarts can produce several check-ins a day. Offline reports can be missed. Count distinct registered
+server IDs and use the latest `browsers` snapshot for each. The required `install_pinged` report continues
+independently. Never add the two totals because a deployment can appear in both.
 
 **Desktop agent connections.** Reporting is on by default, including signed-out use. After a notice,
 the desktop reports a successful local MCP initialization to Oya using a random installation ID.

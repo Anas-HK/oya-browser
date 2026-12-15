@@ -15,10 +15,10 @@ import { anonymous, keyLabel, nobody, person, whoHolds } from './who.ts';
 import { CLIENTS, CLIENT_HEADER } from './constants.ts';
 
 /** Sends analytics independently, an optional ops line, and a card only for business alerts. */
-function send<K extends EventName>(name: K, who: Who, props: EventProps[K]) {
+function send<K extends EventName>(name: K, who: Who, props: EventProps[K], sampledAt?: string) {
   const profile = who.email !== undefined;
   // The person is known by their user id; their email never goes to PostHog.
-  analytics.capture(who.id, name, { ...props, $process_person_profile: profile });
+  analytics.capture(who.id, name, { ...props, $process_person_profile: profile }, sampledAt);
   const line = Object.hasOwn(SLACK_LINES, name) ? SLACK_LINES[name](who, props) : null;
   if (line) slack.post(CHANNEL[name], line);
   const text = businessEvent(name) && slack.enabled('product') ? card(name, who, props) : null;
@@ -106,6 +106,12 @@ export const track = {
       signed_in: !!user,
       $process_person_profile: !!user,
     }),
+  /** Count registered servers separately from anonymous installs and their operators. */
+  registeredServerCheckedIn: (
+    id: string,
+    { version, browsers }: EventProps['registered_server_checked_in'],
+    sampledAt: string,
+  ) => send('registered_server_checked_in', visitorWho('registered-server-' + id), { version, browsers }, sampledAt),
   /** A self-hosted server pinged, by its random install id. */
   installPinged: (installId: string, props: EventProps['install_pinged']) =>
     send('install_pinged', visitorWho(`install-${installId}`), props),

@@ -51,8 +51,11 @@ const SECTIONS: readonly LegalSection[] = [
         <li>
           <strong>Self-hosted servers.</strong> The required daily license report includes a random install ID, version,
           connected browser count, peak cloud browser count and any license ID. Registering a named server separately
-          links your account to its name, version, connected count and last check-in. Revoking that credential leaves
-          the license report in place.
+          links your account to its name, version, connected count and last check-in. It checks in 30 seconds after
+          startup and daily, so restarts can trigger additional check-ins. Offline reports may be missed. For each
+          accepted check-in, we send PostHog a separate server ID, version and connected browser count, including zero.
+          We exclude the server name and operator details from this event. Authorized staff can look up the operator in
+          Admin. Revoking the registration credential leaves the license report in place.
         </li>
         <li>
           <strong>Projects and keys.</strong> Your projects, their settings and members. API keys are stored only as

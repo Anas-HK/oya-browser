@@ -9,11 +9,11 @@ import { deleteUserRows } from '../../../../src/modules/erasure/repository.ts';
 
 const events: any[] = [];
 let now = Date.UTC(2026, 11, 11);
-const service = new Reporting(
-  reportingRows,
-  () => now,
-  (...e) => events.push(e),
-);
+const checkins: unknown[] = [];
+const service = new Reporting(reportingRows, () => now, {
+  localMcpConnected: (...e) => events.push(e),
+  registeredServerCheckedIn: (...e) => checkins.push(e),
+});
 const data = { version: '1.0.370', browsers: 3 };
 
 test('one winner per installation UTC day even across concurrent requests', async () => {
@@ -77,6 +77,67 @@ test('issued credentials show once, identify only their registration, and revoke
   assert.equal((await service.list('owner'))[0].browsers, 3);
   await deleteUserRows('owner');
   assert.deepEqual(await service.list('owner'), []);
+});
+
+test('counts authenticated snapshots, including idle repeats, without regressing Admin or accepting revoked reports', async () => {
+  const owner = 'snapshot-owner',
+    id = randomUUID(),
+    idle = { ...data, browsers: 0 };
+  await getConnection().upsert('profiles', [{ id: owner }]);
+  const { credential } = await service.register(owner, { id, name: 'Private server' });
+  const auth = 'Bearer ' + credential;
+  const start = checkins.length;
+  const clock = new Date(now).toISOString();
+  await service.heartbeat(idle, auth);
+  await service.heartbeat(idle, auth);
+
+  const [last] = await service.list(owner);
+  assert.deepEqual([last.last_seen, last.browsers], [clock, 0]);
+  await assert.rejects(service.heartbeat({ ...data, id: randomUUID() }, auth), { status: 400 });
+  await assert.rejects(service.heartbeat(data, 'Bearer invalid'), { status: 401 });
+  await service.revoke(owner, { id });
+  assert.deepEqual(await service.heartbeat(data, auth), { stopped: true });
+  assert.deepEqual(checkins.slice(start), [
+    [id, idle, clock],
+    [id, idle, clock],
+  ]);
+  await deleteUserRows(owner);
+});
+
+test('preserves intake time when the older report completes last', async () => {
+  const owner = 'concurrent-owner',
+    id = randomUUID();
+  await getConnection().upsert('profiles', [{ id: owner }]);
+  const { credential } = await service.register(owner, { id, name: 'Concurrent server' });
+  const auth = 'Bearer ' + credential;
+  const wait = Promise.withResolvers<void>();
+  const samples: unknown[] = [];
+  let clock = now;
+  const repo = {
+    ...reportingRows,
+    async sample(...args: Parameters<typeof reportingRows.sample>) {
+      if (args[2] === data.browsers) await wait.promise;
+      return reportingRows.sample(...args);
+    },
+  };
+  const reporter = new Reporting(repo, () => clock, {
+    localMcpConnected: () => {},
+    registeredServerCheckedIn: (...event) => samples.push(event),
+  });
+  const older = reporter.heartbeat(data, auth);
+  clock++;
+  const newer = { ...data, browsers: 0 };
+  await reporter.heartbeat(newer, auth);
+  wait.resolve();
+  await older;
+  const latest = new Date(clock).toISOString();
+  assert.deepEqual(samples, [
+    [id, newer, latest],
+    [id, data, new Date(now).toISOString()],
+  ]);
+  const [last] = await reporter.list(owner);
+  assert.deepEqual([last.last_seen, last.browsers], [latest, 0]);
+  await deleteUserRows(owner);
 });
 
 test('rejects attempts to submit extra identity, page or licensing fields', async () => {
