@@ -5,6 +5,7 @@
  */
 import { settings as settingsFor } from './config.ts';
 import { ownerTag, displayName } from './names.ts';
+import { overflowInventory, operatorDaytona } from './overflow.ts';
 import { WORKERS } from './worker.ts';
 import { sandboxEnv } from './tenancy.ts';
 import { INVENTORY_MAX_KEYS, INVENTORY_TTL_MS, INVENTORY_WAIT_MS } from '../constants.ts';
@@ -47,10 +48,11 @@ export function forgetInventory(owner) {
  */
 export async function listSandboxBrowsers(apiKey, connected = []) {
   const settings = apiKey && settingsFor(sandboxEnv(apiKey));
-  if (!settings) return connected;
+  if (!apiKey) return connected;
   const owner = ownerTag(apiKey);
   const entry = entryFor(owner);
-  if (Date.now() - entry.at > INVENTORY_TTL_MS && !entry.pending) entry.pending = refresh(entry, settings, owner);
+  if (Date.now() - entry.at > INVENTORY_TTL_MS && !entry.pending)
+    entry.pending = refresh(entry, settings, owner, apiKey);
   if (entry.pending) await waitAtMost(entry.pending, INVENTORY_WAIT_MS);
   return withConnected(entry.rows, connected);
 }
@@ -66,11 +68,9 @@ function entryFor(owner) {
 }
 
 /** Re-reads the owner's sandboxes; a failure keeps the old rows and is only logged. */
-function refresh(entry, settings, owner) {
-  return storeRows(entry, settings, owner)
-    .catch((err) => {
-      console.warn(`[sandbox] Inventory refresh failed: ${err.message}`);
-    })
+function refresh(entry, settings, owner, apiKey) {
+  return storeRows(entry, settings, owner, apiKey)
+    .catch(() => warnUnavailable())
     .finally(() => {
       entry.at = Date.now();
       entry.pending = null;
@@ -78,8 +78,33 @@ function refresh(entry, settings, owner) {
 }
 
 /** Reads the owner's sandboxes into the entry. */
-async function storeRows(entry, settings, owner) {
-  entry.rows = await loadRows(settings, owner);
+async function storeRows(entry, settings, owner, apiKey) {
+  const ids = await overflowInventory(apiKey);
+  const primary = settings ? loadRows(settings, owner) : Promise.resolve([]);
+  const extra = ids.length ? operatorRows(ids, owner) : Promise.resolve([]);
+  const [first, second] = await Promise.allSettled([primary, extra]);
+  if (first.status === 'rejected' || second.status === 'rejected') warnUnavailable();
+  mergeRows(entry, first, second, ids);
+}
+
+/** The log signal never includes upstream exception text or the account it belongs to. */
+function warnUnavailable() {
+  console.warn('[sandbox] Inventory refresh failed: provider unavailable');
+}
+
+/** Keep the last known rows only for a provider that could not answer this refresh. */
+function mergeRows(entry, first, second, ids) {
+  const active = new Set(ids);
+  const regular = first.status === 'fulfilled' ? first.value : entry.rows.filter((r) => !active.has(r.id));
+  const overflow = second.status === 'fulfilled' ? second.value : entry.rows.filter((r) => active.has(r.id));
+  entry.rows = [...regular, ...overflow];
+}
+
+/** Even the operator account may return only this project's known fallback sessions. */
+async function operatorRows(ids, owner) {
+  const allowed = new Set(ids);
+  const rows = await loadRows(operatorDaytona(), owner);
+  return rows.filter((r) => allowed.has(r.id));
 }
 
 /** The owner's live browser sandboxes on the key's runtime, as disconnected rows. */

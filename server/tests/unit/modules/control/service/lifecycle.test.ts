@@ -157,6 +157,26 @@ describe('update', () => {
 });
 
 describe('adopt', () => {
+  it('keeps a sixth browser queued until promotion even when a slot opens', async () => {
+    for (let i = 0; i < 5; i++) await readySession(service, A, 'held-' + i);
+    const options = { id: 'waiting', provider: 'cdp' };
+    const x = await service.reserve(A, { ...options, request: { queueMs: 60_000 } });
+    assert.equal(x.state, 'queued');
+    await assert.rejects(service.adopt(A, options), { code: 'quota_exceeded' });
+    await patchRow(service, 'session', 'held-0', { state: 'stopped' });
+    await assert.rejects(service.adopt(A, options), { code: 'quota_exceeded' });
+    assert.equal((await service.claimQueued()).session.id, x.id);
+    assert.equal((await service.adopt(A, options)).state, 'ready');
+  });
+
+  it('checks the default browser limit when retaking a disconnected slot', async () => {
+    await readySession(service, A, 'offline');
+    await patchRow(service, 'session', 'offline', { state: 'disconnected' });
+    for (let i = 0; i < 5; i++) await readySession(service, A, 'live-' + i);
+    await assert.rejects(service.adopt(A, { id: 'offline', provider: 'cdp' }), { code: 'quota_exceeded' });
+    assert.equal((await service.adopt(A, { id: 'live-0', provider: 'cdp' })).state, 'ready');
+  });
+
   it('reserves a browser that connected without one, and marks it ready here', async () => {
     const x = await service.adopt(A, { id: 'b', provider: 'oya-desktop', persona: 'p' });
     assert.equal(x.state, 'ready');

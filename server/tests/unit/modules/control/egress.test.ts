@@ -66,9 +66,10 @@ function connect(headers, target = 'example.com:443') {
 let n = 0,
   id;
 const TOKEN = 'egress-token';
-beforeEach(async () => {
+beforeEach(async (t) => {
   id = `e-${n++}`;
   await readySession(control(), 'key-a', id);
+  t.after(() => patchRow(control(), 'session', id, { state: 'stopped' }));
   await patchRow(control(), 'session', id, {
     managed: true,
     egressHash: hash(TOKEN),

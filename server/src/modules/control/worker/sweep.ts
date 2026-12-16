@@ -6,6 +6,7 @@ import { instanceId, attachOnly, live } from '../service.ts';
 import { registry } from '../../browsers/registry.ts';
 import { sessions as gateways } from '../../gateway/service.ts';
 import {
+  WARM_RECONNECT_MS,
   ATTACHMENT_LEASE_MS,
   ATTACHMENT_RENEW_BEFORE_MS,
   CLEANUP_BATCH,
@@ -39,7 +40,8 @@ function expire(tx, x, now) {
   const prior = x.state,
     attached = registry.get(x.id) || gateways.get(x.id);
   // A lost attachment cannot return under its ID; a dial-in browser can.
-  if (x.state === 'ready' && !attached && x.leaseUntil < now) x.state = lostState(x);
+  const grace = x.cleanup?.warmPod ? WARM_RECONNECT_MS : 0;
+  if (x.state === 'ready' && !attached && x.leaseUntil + grace < now) x.state = lostState(x);
   if (['provisioning', 'unknown_outcome'].includes(x.state) && x.leaseUntil < now)
     x.state = x.cleanup ? 'cleanup_pending' : attachOnly.has(x.provider) ? 'failed' : 'unknown_outcome';
   if (x.state !== prior) tx.emit(x.project, `session.${x.state}`, x.id);

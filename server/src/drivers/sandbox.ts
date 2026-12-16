@@ -17,6 +17,7 @@
  * Sandboxes are named oya-browser-<browserId>, so the sandbox for a browser is
  * addressable without storing anything, a restart can still find and delete it.
  */
+import { reconcile, sweepClaims, poolSize } from './sandbox/workers/warm/index.ts';
 import { randomUUID } from 'node:crypto';
 import { control, hash } from '../modules/control/service.ts';
 import { HttpError } from '../platform/errors.ts';
@@ -25,7 +26,8 @@ import * as config from './sandbox/config.ts';
 import { PREFIX, ownerTag } from './sandbox/names.ts';
 import { WORKERS } from './sandbox/worker.ts';
 import { sandboxEnv } from './sandbox/tenancy.ts';
-import { reserveBrowser, specFor } from './sandbox/launch.ts';
+import { cleanupFor, operatorDaytona, overflowFor, provision } from './sandbox/overflow.ts';
+import { reserveBrowser } from './sandbox/launch.ts';
 import { forgetInventory } from './sandbox/inventory.ts';
 
 export { listSandboxBrowsers } from './sandbox/inventory.ts';
@@ -41,8 +43,14 @@ const envOf = (keyOrEnv?: string | Record<string, string>) =>
 
 /** Check the selected runtime before HTTP admission charges quota, even for a queued start. */
 export function checkSandboxLaunch(apiKey: string) {
-  const runtime = config.settings(sandboxEnv(apiKey))?.runtime;
-  if (runtime) config.workerSocket(runtime);
+  const settings = config.settings(sandboxEnv(apiKey));
+  if (settings) validateLaunch(settings, apiKey);
+}
+
+/** Validate only at admission and launch, leaving existing inventory and cleanup available. */
+function validateLaunch(settings, apiKey) {
+  const fallback = overflowFor(apiKey, settings);
+  return { fallback, launch: { ...settings, workerWsUrl: config.workerSocket(settings.runtime) } };
 }
 
 /** True when the key (or env, or deployment) can provision cloud browsers. */
@@ -76,13 +84,26 @@ function runtimeFor(apiKey, runtime?) {
  */
 export async function createSandbox({ apiKey, name, persona, browserId }: any = {}) {
   const { worker, settings } = runtimeFor(apiKey);
-  const launch = { ...settings, workerWsUrl: config.workerSocket(worker.id) };
+  const { launch, fallback } = validateLaunch(settings, apiKey);
   browserId ||= await reserveBrowser(apiKey, persona);
   const enrollment = await registerLaunch(apiKey, browserId, worker.id);
-  const spec = specFor(launch, { apiKey, name, persona, browserId, enrollment });
-  const made = await worker.create(settings, spec);
-  await markProvisioned(apiKey, browserId);
-  return { browserId, sandboxId: made.id, sandboxName: PREFIX + browserId, runtime: worker.id };
+  const browser = { apiKey, name, persona, browserId, enrollment };
+  const selected = await provision(worker, launch, browser, fallback);
+  await markProvisioned(apiKey, browserId, selected.made.warmPod);
+  return launchResult(browserId, selected.worker, selected.made);
+}
+
+/** A Kubernetes name that differs from the canonical cold name is an assigned standby worker. */
+export const prestarted = (created) => created.runtime === 'k8s' && created.sandboxName !== PREFIX + created.browserId;
+
+/** Keep the warm hint private to the start path. */
+function launchResult(browserId, worker, made) {
+  return {
+    browserId,
+    sandboxId: made.id,
+    sandboxName: made.warmPod ?? PREFIX + browserId,
+    runtime: worker.id,
+  };
 }
 
 /** Pin cleanup to the original runtime before issuing the one-time enrollment token. */
@@ -94,10 +115,11 @@ async function registerLaunch(apiKey, browserId, runtime) {
 }
 
 /** The browser is starting: note it here and in the control plane, and refresh the key's inventory. */
-async function markProvisioned(apiKey, browserId) {
+async function markProvisioned(apiKey, browserId, warmPod) {
   forgetInventory(ownerTag(apiKey));
   provisioned.add(browserId);
-  await control().update(apiKey, browserId, { provisioningActive: false });
+  const assigned = warmPod ? { cleanup: { kind: 'sandbox', runtime: 'k8s', browserId, warmPod } } : {};
+  await control().update(apiKey, browserId, { provisioningActive: false, ...assigned });
 }
 
 /**
@@ -109,7 +131,7 @@ async function markProvisioned(apiKey, browserId) {
  * disconnected sandbox must still only be deletable by the key that made it.
  */
 export async function removeSandbox(browserId, apiKey, runtime?) {
-  const { worker, settings } = runtimeFor(apiKey, runtime);
+  const { worker, settings } = await removalRuntime(apiKey, browserId, runtime);
   const found = await worker.find(settings, PREFIX + browserId);
   if (!found || !ownedBy(found, browserId, apiKey)) return false;
   await found.destroy();
@@ -118,9 +140,26 @@ export async function removeSandbox(browserId, apiKey, runtime?) {
   return true;
 }
 
+/** Resolve the persisted account before a stop, even if the key now selects another provider. */
+async function removalRuntime(apiKey, browserId, runtime) {
+  const route = apiKey && (await cleanupFor(apiKey, browserId));
+  if (route?.runtime === 'daytona' && route.operatorAccount)
+    return { worker: WORKERS.daytona, settings: operatorDaytona() };
+  return runtimeFor(apiKey, route?.runtime || runtime);
+}
+
 /** Whether the key owns this browser's sandbox; throws when its labels name another browser. */
 function ownedBy(found, browserId, apiKey) {
   if (found.labels['oya-browser-id'] !== browserId) throw new Error('Sandbox ownership mismatch');
   // Same shape as "no such sandbox", don't confirm existence to a non-owner.
   return found.labels['oya-owner'] === ownerTag(apiKey);
+}
+
+/** Run Kubernetes maintenance only when the operator explicitly configured the pool, including a drain to zero. */
+export async function reconcileWarmPool(service, sweep = false) {
+  if (process.env.OYA_K8S_WARM_POOL_SIZE === undefined) return;
+  const settings = config.settings({ ...process.env, OYA_CLOUD_RUNTIME: 'k8s' });
+  if (!settings) throw Error('Kubernetes worker settings missing');
+  if (sweep) await sweepClaims(settings, service);
+  else await reconcile({ ...settings, warmSize: poolSize(settings) });
 }

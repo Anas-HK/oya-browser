@@ -12,14 +12,15 @@ const { control } = await import('../../../../src/modules/control/service.ts');
 const { desktopControl, desktopHolder, desktopState } = await import('../../../../src/modules/control/desktop.ts');
 const { registry } = await import('../../../../src/modules/browsers/registry.ts');
 const { connectBrowser, disconnectBrowser } = await import('../../support/fakes.ts');
-const { readySession } = await import('../../support/control.ts');
+const { patchRow, readySession } = await import('../../support/control.ts');
 const { advance } = await import('../../support/http.ts');
 
 let n = 0,
   id;
-beforeEach(async () => {
+beforeEach(async (t) => {
   id = `d-${n++}`;
   await readySession(control(), 'key-a', id);
+  t.after(() => patchRow(control(), 'session', id, { state: 'stopped' }));
   connectBrowser(id);
 });
 afterEach(() => {

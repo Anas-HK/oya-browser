@@ -38,6 +38,7 @@ class KubectlRun {
 
   /** Buffers output and turns a spawn failure into a rejection. */
   private collect() {
+    this.child.stdin.on('error', () => this.reject(new Error('kubectl input closed')));
     this.child.stdout.on('data', (d) => {
       this.out += d;
     });

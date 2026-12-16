@@ -6,7 +6,7 @@
 import { describe, it, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { instanceId } from '../../../../../src/modules/control/service.ts';
-import { scratchService } from '../../../support/control.ts';
+import { patchRow, scratchService } from '../../../support/control.ts';
 
 const A = 'key-a',
   B = 'key-b',
@@ -29,6 +29,16 @@ async function queueBehind(key, id, request: any = {}, blocker = `${id}-blocker`
 const free = (key, id) => service.complete(key, id, 400, {});
 
 describe('claimQueued', () => {
+  it('rechecks a previous host ceiling before promoting queued sessions', async () => {
+    for (let i = 0; i < 5; i++) await service.reserve(A, { provider: 'cdp', id: 'held-' + i });
+    const waiting = await service.reserve(A, { provider: 'cdp', request: { queueMs: 60_000 } });
+    assert.equal(waiting.state, 'queued');
+    await patchRow(service, 'session', waiting.id, { hostCap: 5000 });
+    assert.equal(await service.claimQueued(), null);
+    await free(A, 'held-0');
+    assert.equal((await service.claimQueued()).session.id, waiting.id);
+  });
+
   it('answers null with nothing queued', async () => {
     assert.equal(await service.claimQueued(), null);
   });

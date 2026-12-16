@@ -11,6 +11,7 @@
  * each main-process service once into `ctx` (src/main/app/services.ts), and
  * wires Electron's events to them. See ARCHITECTURE.md.
  */
+import { waitForWorker } from './warm/index.ts';
 import { announceBookmarks } from './shell/bookmarks-bar.ts';
 import electron, { type BrowserView, type WebFrameMain } from 'electron';
 import path from 'node:path';
@@ -396,6 +397,7 @@ if (NATIVE_SIGNIN_TEST) {
     configurePasskeys(app, __OYA_WEBAUTHN_GROUP__);
     // Shutdown and logout arrive here before the quit, so no call dialog ever holds them up.
     electron.powerMonitor.on('shutdown', () => ctx.callGuard.shutdown());
+    if (process.env.OYA_WARM_UID && !(await waitForWorker(app))) return;
     await new Boot(ctx).run();
     startAppNativeCdp(ctx, nativeListener);
     ctx.localMcp = await startLocalMcp(ctx);

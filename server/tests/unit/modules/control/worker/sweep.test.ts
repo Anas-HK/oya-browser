@@ -48,6 +48,16 @@ describe('sweep: lapsed leases', () => {
     assert.ok((await service.store.events({ project: 'p' })).some((e) => e.type === 'session.disconnected'));
   });
 
+  it('allows a claimed pod to reconnect after a restart without deferring stop or orphan cleanup', async () => {
+    const cleanup = { kind: 'sandbox', runtime: 'k8s', warmPod: 'oya-warm-one' };
+    await put('held', { state: 'ready', cleanup });
+    await put('lost', { state: 'ready', cleanup, leaseUntil: NOW - 16000 });
+    await put('cancel', { state: 'cleanup_pending', cleanup });
+    const { jobs } = await run();
+    assert.equal(await state('held'), 'ready');
+    assert.deepEqual(jobs.map((j) => j.id).sort(), ['cancel', 'lost']);
+  });
+
   it('sends a lost browser with a deletion descriptor to cleanup', async () => {
     await put('s', { state: 'ready', cleanup: { kind: 'sandbox' } });
     await run();

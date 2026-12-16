@@ -107,7 +107,7 @@ Defaults are what the server uses when the variable is unset. For limits and quo
 | `OYA_CAPTCHA_API_KEY` | none | That service's key. Without one, a CAPTCHA is reported as unsolved instead of blocking the run. |
 | `OYA_CAPTCHA_TIMEOUT_MS` | `120000` | How long a solve may take. |
 
-### Rate limits and quotas (per API key)
+### Rate limits and quotas
 
 | Variable | Default | What it does |
 |:---|:---|:---|
@@ -121,7 +121,7 @@ Defaults are what the server uses when the variable is unset. For limits and quo
 | `OYA_LIMIT_CONNECT_PER_MIN`, `OYA_LIMIT_CONNECT_BURST` | `120`, `60` | CDP gateway connections. |
 | `OYA_LIMIT_AGENT_CHALLENGES_PER_MIN` | `10` | Signup puzzles per caller address per replica. One minute of burst capacity, at least one puzzle when enabled. A 429 includes Retry-After in seconds. |
 | `OYA_LIMIT_AGENT_SIGNUPS_PER_DAY` | `3` | Self-service agent keys per caller address per day. |
-| `OYA_QUOTA_MAX_BROWSERS` | `5000` | Browsers one key may hold at once. |
+| `OYA_QUOTA_MAX_BROWSERS` | `5` | Concurrent browsers per project, shared across credentials. Lower project or profile limits still apply. Set `0` or `false` to disable the host cap. |
 | `OYA_QUOTA_SANDBOXES_HOUR` | `500` | Cloud browsers one key may start per hour. |
 | `OYA_QUOTA_CHAT_TOKENS_HOUR` | `2000000` | LLM tokens one key may use per hour; `false` turns it off. |
 
@@ -180,6 +180,24 @@ A self-hosted server also sends one anonymous ping a day, which is not optional;
 | `DATABASE_POOL_MAX` | `10` | Postgres connections per replica. Keep replicas × this under the database's limit. |
 | `OYA_USAGE_FLUSH_MS` | `60000` | How often usage counters are written. |
 | `OYA_INSTANCE_ID` | random per process | A stable replica id, if you need one; must be unique per process. |
+| `OYA_K8S_WARM_POOL_SIZE` | `0` | Target of 0–20 unassigned, single-use Kubernetes browsers. Omit to disable maintenance. Set explicitly to `0` to drain the reserve. |
+| `OYA_K8S_WARM_FALLBACK` | unset | Set to `daytona` to start hosted overflow browsers on the operator’s Daytona account when the reserve has no ready worker. |
+
+#### Kubernetes warm pool
+
+Use a dedicated namespace for one control plane, with the same settings on every replica. Select `k8s` for the browsers you want to run there. Use a pinned browser image with warm startup support, a reachable `OYA_PUBLIC_WS_URL` and a server installation with `kubectl` on PATH. The stock server Dockerfile does not install it.
+
+Restrict pod creation, modification and exec to trusted operators and the control plane. In that namespace the server needs pod get/list/create/patch/delete, pod exec get/create, Secret create for cold starts, and ConfigMap get/create/update for `oya-warm`. Keep browser pods isolated from each other and private infrastructure with network policies. Never mix other projects or untrusted workloads in that namespace.
+
+Start with a small reserve. Each idle pod runs Electron without a customer key, profile or session. Idle pods consume cluster resources and accrue no customer usage. Only pods that pass the startup probe can be assigned. Inspect the reserve with `kubectl -n "$OYA_K8S_NAMESPACE" get pods -l oya-warm=idle`.
+
+Each admitted start claims one ready pod atomically. If none is ready, the normal cold launch runs. Uncertain delivery fails the attempt and triggers cleanup. Check the original session before retrying. Replacement happens in the background. Each assigned pod serves one session, then is destroyed. Existing concurrency, hourly and persona limits still apply.
+
+To use Daytona for overflow, set `OYA_CLOUD_RUNTIME=k8s`, a positive reserve size and `OYA_K8S_WARM_FALLBACK=daytona`. Configure the operator’s Daytona API key and snapshot on each replica. Explicit runtime choices and customer Daytona accounts stay on their selected runtime. A confirmed miss uses the original reservation and browser ID. An uncertain claim, delivery error or cluster outage fails the attempt. Keep operator credentials available until all overflow sessions have stopped, even after disabling fallback.
+
+Hosted [Google Cloud Monitoring alerts](../k8s/monitoring/README.md) run independently of the warm pool.
+
+To roll back, set `OYA_K8S_WARM_POOL_SIZE=0` on every replica. Keep the namespace and permissions until all assigned pods have stopped. Once no pods with the `oya-warm` label remain, you can unset the variable. This setting leaves Daytona and customer connection URLs unchanged.
 
 ### Other browser runtimes
 

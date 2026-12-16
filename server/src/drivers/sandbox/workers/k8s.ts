@@ -3,13 +3,15 @@
  * namespace and cluster the server's kubectl reaches (OYA_K8S_CONTEXT).
  * Operator-only: the image, namespace and cluster never come from a key.
  *
- * The browser's credentials sit in a Secret owned by the pod, so deleting the
+ * Cold credentials sit in a Secret owned by the pod, so deleting the
  * pod, by hand or by us, garbage-collects the Secret with it.
+ * Prestarted pods receive credentials once through a private socket.
  * activeDeadlineSeconds is the hard lifetime; there is no idle stop.
  */
 import { kubectl } from '../../../modules/control/managed.ts';
 import { unset } from '../names.ts';
-import { SECONDS_PER_MINUTE } from '../../constants.ts';
+import { podSpec } from './pod.ts';
+import { claim, findClaim, poolSettings, poolSize } from './warm/index.ts';
 
 /** The runtime's name, as OYA_CLOUD_RUNTIME selects it. */
 export const id = 'k8s';
@@ -20,27 +22,26 @@ export const ownAccount = () => false;
 /** The namespace when OYA_K8S_NAMESPACE is unset. */
 const DEFAULT_NAMESPACE = 'oya-browsers';
 
-/** No privilege escalation, no capabilities, the runtime's default seccomp profile. */
-const RESTRICTED = {
-  allowPrivilegeEscalation: false,
-  capabilities: { drop: ['ALL'] },
-  seccompProfile: { type: 'RuntimeDefault' },
-};
-
 /** The Kubernetes settings from env, or null unless the image is set. */
 export function settings(env) {
   if (!env.OYA_CLOUD_IMAGE) return null;
-  return { image: env.OYA_CLOUD_IMAGE, namespace: env.OYA_K8S_NAMESPACE || DEFAULT_NAMESPACE };
+  return { image: env.OYA_CLOUD_IMAGE, namespace: env.OYA_K8S_NAMESPACE || DEFAULT_NAMESPACE, ...poolSettings(env) };
 }
 
 /** What is unset. */
 export const missing = (env) => unset([['OYA_CLOUD_IMAGE', env.OYA_CLOUD_IMAGE]]);
 
+/** A confirmed empty pool uses the existing cold path. Uncertain claims never fall through. */
+export async function create(config, spec) {
+  const warm = poolSize(config) && (await claim(config, spec));
+  return warm || cold(config, spec);
+}
+
 /**
  * Creates the pod, then its Secret owned by the pod. The pod waits for the
  * Secret on its own, and a Secret created first would outlive a failed pod.
  */
-export async function create(config, spec) {
+async function cold(config, spec) {
   const created = JSON.parse(await apply(config, pod(config, spec), ['-o', 'json']));
   try {
     await apply(config, secret(spec, created.metadata.uid));
@@ -75,26 +76,6 @@ const pod = (config, spec) => ({
   spec: podSpec(config, spec),
 });
 
-/** Never restarted, no API token, a memory-backed /dev/shm, and a hard deadline. */
-const podSpec = (config, spec) => ({
-  restartPolicy: 'Never',
-  automountServiceAccountToken: false,
-  enableServiceLinks: false,
-  activeDeadlineSeconds: spec.lifetimeMinutes * SECONDS_PER_MINUTE,
-  volumes: [{ name: 'dev-shm', emptyDir: { medium: 'Memory', sizeLimit: '512Mi' } }],
-  containers: [browserContainer(config, spec)],
-});
-
-/** The browser container, its environment from the Secret. */
-const browserContainer = (config, spec) => ({
-  name: 'browser',
-  image: config.image,
-  envFrom: [{ secretRef: { name: spec.name } }],
-  volumeMounts: [{ name: 'dev-shm', mountPath: '/dev/shm' }],
-  resources: { requests: { memory: '512Mi', cpu: '250m' }, limits: { memory: '2Gi' } },
-  securityContext: RESTRICTED,
-});
-
 /** The Secret holding the browser's environment, garbage-collected with its pod. */
 const secret = (spec, podUid) => ({
   apiVersion: 'v1',
@@ -110,8 +91,9 @@ export async function find(config, name) {
     const info = JSON.parse(await kubectl(['get', 'pod', name, '-n', config.namespace, '-o', 'json']));
     return { ...found(info), destroy: () => destroy(config, name) };
   } catch (err) {
-    if (/NotFound|not found/i.test(err.stderr || err.message)) return null;
-    throw err;
+    if (!/NotFound|not found/i.test(err.stderr || err.message)) throw err;
+    const claimed = await findClaim(config, name);
+    return claimed && { ...found(claimed), destroy: () => destroy(config, claimed.metadata.name) };
   }
 }
 

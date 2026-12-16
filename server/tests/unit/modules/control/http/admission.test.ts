@@ -31,6 +31,19 @@ function response() {
 }
 
 describe('reserve', () => {
+  it('shares five slots across project credentials and admits a new start when one is released', async () => {
+    const key = 'shared-project';
+    const credential = await control().credential(key);
+    const other = (await control().authenticate(credential.token)).key;
+    const start = (project) => reserve(project, request(), 'cdp');
+    const held = await Promise.all([key, other, key, other, key].map(start));
+    assert.equal(held.filter((x) => x.state === 'provisioning').length, 5);
+    await assert.rejects(start(other), { status: 429, code: 'quota_exceeded' });
+    assert.equal((await start('independent-project')).state, 'provisioning');
+    await control().complete(key, held[0].id, 400, {});
+    assert.equal((await start(other)).state, 'provisioning');
+  });
+
   it('reserves for the request, marking a server-run provider managed', async () => {
     const id = nextId();
     const x = await reserve('key-a', request({ id }), 'oya-selfhosted', { persona: { id: 'p1', maxConcurrent: 2 } });

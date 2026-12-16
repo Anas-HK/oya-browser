@@ -22,8 +22,8 @@ const { lookup } = await import('../../../../src/modules/assistants/browser.ts')
 const { publicPersonaId } = await import('../../../../src/modules/personas/index.ts');
 const { container } = await import('../../../../src/app/container.ts');
 
-const key = 'assistant-browser-fixture';
-const project = (await control().project(key)).id;
+let key: string;
+let project: string;
 /** A public address that needs no DNS answer. */
 const PAGE = 'https://93.184.216.34/timetable';
 let fake;
@@ -51,7 +51,10 @@ function commands(...pages) {
   });
   return Object.assign(fetched, { navigated });
 }
-beforeEach(() => {
+beforeEach(async (t) => {
+  // Fake workers have no cleanup loop to release a previous test's slots.
+  key = 'assistant-browser-fixture-' + t.name;
+  project = (await control().project(key)).id;
   fake = { id: 'fake', ownAccount: () => false, settings: () => ({}), missing: () => [] };
   fake.create = mock.fn(async () => ({ id: 'fake-1' }));
   WORKERS.fake = fake;

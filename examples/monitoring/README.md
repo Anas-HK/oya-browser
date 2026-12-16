@@ -27,7 +27,7 @@ npx tsx --env-file=.env monitoring/02-events.ts   # live event tail; Ctrl+C stop
 project My project: { stopped: 126, disconnected: 99, ready: 2 }
   oya-755cd6154bb56b72  ready        oya-desktop  persona=p-4f…  $0
 this hour: 12 commands (0 errors), 4 browsers started
-browsers connected: 2 of 5000
+browsers connected: 2 of 5
 commands left in this window: 120
 ```
 

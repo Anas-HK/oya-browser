@@ -46,3 +46,6 @@ export const DEFAULT_PORT = 3100;
 export const MAX_IMPORT_COOKIES = 20_000;
 /** The largest JSON schema a chat may ask its answer in, in characters of JSON. */
 export const MAX_SCHEMA_CHARS = 20_000;
+
+/** Give a prestarted worker one quick SDK polling interval to enroll before the first status request. */
+export const WARM_CONNECT_MS = 250;

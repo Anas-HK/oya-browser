@@ -28,6 +28,8 @@ export type SandboxSpec = {
 
 /** What a runtime answers once a sandbox is starting. */
 export type CreatedSandbox = {
+  /** Internal delivery hint for a worker already waiting in Electron. */
+  warmPod?: string;
   /** The runtime's own id for it: a sandbox id, container id, pod UID or task ARN. */
   id: string;
 };

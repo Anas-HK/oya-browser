@@ -6,7 +6,7 @@ import { Status } from '../../../platform/http-status.ts';
 import { attachOnly, capacityReached, fault, instanceId, live, moveTo, projectId, stamp, terminal } from './model.ts';
 import { ownSession, publicSession, stopSession } from './sessions.ts';
 import { atCapacity } from './capacity.ts';
-import { CONNECTED_LEASE_MS } from './constants.ts';
+import { CONNECTED_LEASE_MS, DEFAULT_MAX_CONCURRENT } from './constants.ts';
 
 /** States a provisioning response can no longer move a session out of. */
 const STOPPING_OR_STOPPED = ['cleanup_pending', 'stopping', 'stopped'];
@@ -80,8 +80,9 @@ export async function update(store, key, id, changes, { fence }: any = {}) {
   });
 }
 
-/** Refuse a connection to a stopped session, or to one another replica holds. */
+/** Queue promotion owns the slot check. Registration must never skip that step or revive a stopped session. */
 function assertConnectable(x) {
+  if (x.state === 'queued') throw capacityReached();
   if (terminal.has(x.state) || STOPPING.includes(x.state))
     throw fault('session_stopped', 'Session no longer accepts connections');
   // A provisioning browser enrolls wherever it lands; managed ones are bound by their enrollment token.
@@ -129,7 +130,11 @@ async function reserveRacing(service, key, o) {
 }
 
 /** A browser connected to this replica: reserve it if nothing did, re-check capacity after a disconnect, and mark it ready here. */
-export async function adopt(service, key, { id, provider, persona = null, maxConcurrent, personaLimit }: any = {}) {
+export async function adopt(
+  service,
+  key,
+  { id, provider, persona = null, maxConcurrent = DEFAULT_MAX_CONCURRENT, personaLimit }: any = {},
+) {
   const o = { id, provider, persona, maxConcurrent, personaLimit };
   // Reserve first if this is a browser connecting without a provisioning operation.
   if (!(await service.store.get('session', id))) await reserveRacing(service, key, o);

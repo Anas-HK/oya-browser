@@ -9,6 +9,7 @@
  * The steps live in worker/; this file runs them.
  */
 import { setTimeout as sleep } from 'node:timers/promises';
+import { reconcileWarmPool } from '../../drivers/sandbox.ts';
 import { clusterOrigin } from './cluster.ts';
 import { control } from './service.ts';
 import { metrics } from '../../platform/metrics.ts';
@@ -21,12 +22,12 @@ import { deliver } from './worker/deliveries.ts';
 import { startMaintenance, maintainControl } from './worker/maintenance.ts';
 import { validateAttachments } from './worker/access.ts';
 import { renewLeases } from './worker/leases.ts';
-import { DRAIN_POLL_MS, MS_PER_SECOND, TICK_INTERVAL_MS } from './worker/constants.ts';
+import { DRAIN_POLL_MS, MS_PER_SECOND, TICK_INTERVAL_MS, MAINTENANCE_INTERVAL_MS } from './worker/constants.ts';
 
 export { workerHealth, deliver, maintainControl };
 
 /** The worker's interval timers, while running. */
-const timers = { tick: null, access: null, lease: null };
+const timers = { pool: null, sweep: null, tick: null, access: null, lease: null };
 
 /** One pass of the background work; overlapping calls return immediately. */
 export async function tick(service = control()) {
@@ -35,6 +36,17 @@ export async function tick(service = control()) {
       workerHealth.lastError = err.message;
     }),
   );
+}
+
+/** Independent single-flight tasks keep active session cleanup off the standby refill path. */
+const passes = { fill: null, sweep: null };
+/** Drop overlapping passes and report failures without including kubectl output or credentials. */
+function runPool(task: 'fill' | 'sweep') {
+  passes[task] ??= reconcileWarmPool(control(), task === 'sweep')
+    .catch(() => console.warn('[sandbox] Kubernetes worker maintenance failed'))
+    .finally(() => {
+      passes[task] = null;
+    });
 }
 
 /** The steps of one tick, in order. */
@@ -75,12 +87,23 @@ function every(work) {
   return timer;
 }
 
+/** Only configured installations need a background reconciliation timer. */
+function startPool() {
+  if (process.env.OYA_K8S_WARM_POOL_SIZE !== undefined) {
+    timers.pool ||= every(() => runPool('fill'));
+    timers.sweep ||= setInterval(() => runPool('sweep'), MAINTENANCE_INTERVAL_MS).unref();
+    runPool('fill');
+    runPool('sweep');
+  }
+}
+
 /** Starts the tick, credential and lease timers; resolves once this replica is advertised. */
 export function startWorkers() {
   clusterOrigin(); // fail fast on an unroutable cluster configuration
   timers.tick ||= every(() => void tick());
   timers.access ||= every(() => void validateAttachments().catch(() => {}));
   timers.lease ||= every(() => void renewLeases().catch(recordError));
+  startPool();
   void tick();
   // Resolves once this replica is advertised and routable.
   return renewLeases().catch(recordError);
@@ -93,4 +116,5 @@ export async function stopWorkers() {
   while (flags.running || flags.validating || flags.heartbeating) await sleep(DRAIN_POLL_MS);
   await flags.provisioning;
   await flags.maintenance;
+  await Promise.all(Object.values(passes));
 }

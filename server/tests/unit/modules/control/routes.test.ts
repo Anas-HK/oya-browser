@@ -13,7 +13,7 @@ const { controlRouter } = await import('../../../../src/modules/control/routes.t
 const { control, projectId } = await import('../../../../src/modules/control/service.ts');
 const { allowKey, callRoute } = await import('../../support/agent.ts');
 const { connectBrowser, disconnectBrowser } = await import('../../support/fakes.ts');
-const { readySession } = await import('../../support/control.ts');
+const { patchRow, readySession } = await import('../../support/control.ts');
 const { AUDIT_RETENTION_FLOOR_DAYS } = await import('../../../../src/modules/control/service/constants.ts');
 
 const A = 'routes-key-a',
@@ -23,9 +23,10 @@ let forget = [],
   id;
 before(() => (forget = [allowKey(A), allowKey(B)]));
 after(() => forget.forEach((f) => f()));
-beforeEach(async () => {
+beforeEach(async (t) => {
   id = `rt-${n++}`;
   await readySession(control(), A, id);
+  t.after(() => patchRow(control(), 'session', id, { state: 'stopped' }));
 });
 
 /** Calls the router as `key`. */
