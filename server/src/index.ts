@@ -10,7 +10,7 @@ import { control } from './modules/control/service.ts';
 import * as analytics from './platform/analytics.ts';
 import { track, trackDownloads } from './modules/telemetry/index.ts';
 import { forwardHttp } from './modules/control/cluster.ts';
-import { startWorkers, stopWorkers, workerHealth } from './modules/control/worker.ts';
+import { startWorkers, stopPool, stopWorkers, workerHealth } from './modules/control/worker.ts';
 import { startAssistants, stopAssistants } from './modules/assistants/index.ts';
 import { startCloudRoutines, stopCloudRoutines } from './modules/routines/cloud.ts';
 import { startOwnerChanges, stopOwnerChanges } from './app/owner-changes.ts';
@@ -334,7 +334,7 @@ const closeStorage = async () => {
 /** Keep browser sockets and control storage available while assistant turns finish. */
 async function drainWorkers() {
   stopCheckins();
-  await stopAssistants();
+  await Promise.all([stopPool(), stopAssistants()]);
   await Promise.all([stopWorkers(), drainChats(), stopCloudRoutines(), stopOwnerChanges()]);
 }
 

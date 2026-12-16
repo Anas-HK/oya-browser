@@ -109,12 +109,21 @@ export function startWorkers() {
   return renewLeases().catch(recordError);
 }
 
+/** Relinquish standby capacity immediately while active turns still need their leases and browser sockets. */
+export async function stopPool() {
+  clearInterval(timers.pool);
+  clearInterval(timers.sweep);
+  timers.pool = timers.sweep = null;
+  await Promise.all(Object.values(passes));
+}
+
 /** Stops the timers and waits for in-flight work to finish, for shutdown. */
 export async function stopWorkers() {
+  const pool = stopPool();
   for (const name of Object.keys(timers)) clearInterval(timers[name]);
   for (const name of Object.keys(timers)) timers[name] = null;
   while (flags.running || flags.validating || flags.heartbeating) await sleep(DRAIN_POLL_MS);
   await flags.provisioning;
   await flags.maintenance;
-  await Promise.all(Object.values(passes));
+  await pool;
 }

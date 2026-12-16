@@ -33,13 +33,17 @@ const pod={metadata:{name:'oya-warm-fixture',uid:'pod-1',resourceVersion:'14',cr
  spec:{activeDeadlineSeconds:5100,containers:[{image:'oya:test'}]},
  status:{phase:'Running',startTime:now,conditions:[{type:'Ready',status:mode==='pending'?'False':'True'}]}};
 if(mode==='stuck'){pod.status.phase='Failed';if(args[0]==='delete')fail('forbidden');}
+if(mode==='first-race'&&args[1]==='configmap')reply('');
+if(mode==='first-race'&&args[0]==='create')fail('Error from server (AlreadyExists): slot map exists');
+if(mode==='denied'&&args[0]==='replace')fail('Error from server (Forbidden): nested (Conflict)');
+if(mode==='confirm'&&args[0]==='replace'&&JSON.parse(stdin).metadata.resourceVersion==='14')fail('Error from server (Conflict): slot map changed');
 if(mode==='stale'){
  if(args[1]==='configmap')reply({metadata:{resourceVersion:'10'},data:{slots:'[]',pending:'{}'}});
- if(args[0]==='replace'&&JSON.parse(stdin).metadata.resourceVersion==='10')fail('(Conflict)');
+ if(args[0]==='replace'&&JSON.parse(stdin).metadata.resourceVersion==='10')fail('Error from server (Conflict): slot map changed');
 }
 if(mode==='other-filling'&&args[1]==='configmap')reply({metadata:{resourceVersion:'11'},data:{slots:'["oya-warm-fixture"]',pending:JSON.stringify({'oya-warm-fixture':Date.now()+75000})}});
 if(args[0]==='get'&&args[1]==='configmap')reply({metadata:{resourceVersion:'11'},data:{slots:JSON.stringify([pod.metadata.name])}});
-if(args[0]==='get'&&args[1]==='pods')reply({items:['other-filling','empty'].includes(mode)?[]:[pod]});
+if(args[0]==='get'&&args[1]==='pods')reply({items:['other-filling','empty','confirm','first-race','denied'].includes(mode)?[]:[pod]});
 if(args[0]==='get'&&args[1]==='pod')fail('(NotFound)');
 if(args[0]==='patch'){
  const path=args[args.indexOf('--patch-file')+1];
@@ -192,9 +196,33 @@ it('does not replace a failed pod until deletion succeeds and disappearance is o
 
 it('leaves a newly filled pod alone if another replica changed the slots before the pod list', async () => {
   process.env.FAKE_WARM = 'stale';
-  await assert.rejects(reconcile(config), /Conflict/);
+  await reconcile({ ...config, warmSize: 0 });
   assert.equal(calls('patch').length, 0);
   assert.equal(calls('delete').length, 0);
+});
+
+it('drops a losing initial reservation without starting a browser', async () => {
+  process.env.FAKE_WARM = 'first-race';
+  await reconcile(config);
+  assert.deepEqual(
+    calls('create').map((c) => JSON.parse(c.stdin).kind),
+    ['ConfigMap'],
+  );
+  assert.equal(calls('replace').length, 0);
+});
+
+it('never repeats creation or overwrites a newer map after losing confirmation', async () => {
+  process.env.FAKE_WARM = 'confirm';
+  await reconcile(config);
+  assert.equal(calls('create').length, 1);
+  assert.equal(calls('replace').length, 2);
+  assert.equal(calls('delete').length, 0);
+});
+
+it('surfaces denied reservations and leaves the reserve untouched', async () => {
+  process.env.FAKE_WARM = 'denied';
+  await assert.rejects(reconcile(config), /Forbidden/);
+  assert.equal(calls('create').length, 0);
 });
 
 const routed = { ...config, workerRouteSecret: 'oya-route-' + 'a'.repeat(32) };

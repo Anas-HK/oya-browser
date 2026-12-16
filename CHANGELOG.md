@@ -9,6 +9,7 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 ### Fixed
 
 - Reduced early page stalls in software-rendered Linux browser containers while keeping WebGL enabled. GPU-backed deployments can set `OYA_GPU_RASTERIZATION=auto` to retain Chromium’s default.
+- Retiring servers now stop managing standby browsers as shutdown begins. When another server wins a pool update, the losing server discards its stale plan without raising a provisioning alert.
 
 ## [1.0.380](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.380) · 2026-12-16
 

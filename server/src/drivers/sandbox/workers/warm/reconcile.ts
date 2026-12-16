@@ -84,7 +84,8 @@ export async function reconcile(config) {
   const next = plan(map, pods, config);
   // A newer replica may have reserved and created a pod between our two reads.
   const retiring = pods.some((p) => !next.names.includes(p.metadata.name) && !p.metadata.deletionTimestamp);
-  const reserved = (next.changed || retiring) && (await kube.write(config, next.object, !!map));
+  const reserved = (next.changed || retiring) && (await kube.writeSlots(config, next.object, !!map));
+  if (reserved === null) return;
   remember(config, pods, next.names);
   await applySlots(config, pods, next, reserved);
 }
@@ -103,7 +104,7 @@ async function confirm(config, reserved, next) {
   for (const name of next.added) delete pending[name];
   next.object.data.pending = JSON.stringify(pending);
   next.object.metadata.resourceVersion = reserved.metadata.resourceVersion;
-  await kube.write(config, next.object, true);
+  await kube.writeSlots(config, next.object, true);
 }
 
 /** A failed operation cannot prevent independent cleanup or detach work from shutdown. */

@@ -20,6 +20,17 @@ export async function write(config, object, replace = false) {
   return JSON.parse(await kubectl(args, JSON.stringify(object)));
 }
 
+/** Only a confirmed competing slot reservation may discard a plan. Keep pod and unknown failures visible. */
+export async function writeSlots(config, map, replace: boolean) {
+  try {
+    return await write(config, map, replace);
+  } catch (error) {
+    const reason = replace ? '(Conflict)' : '(AlreadyExists)';
+    if (error.stderr?.trimStart().startsWith(`Error from server ${reason}:`)) return null;
+    throw error;
+  }
+}
+
 /** A stale list cannot win against another claim or a drain. Unknown failures are never retried. */
 export async function change(config, pod, labels, annotations = undefined, activeDeadlineSeconds = undefined) {
   const { uid, resourceVersion } = pod.metadata;
