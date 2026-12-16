@@ -2,3 +2,5 @@
 24eeb75b9dc68162001276f317a889bf018e67c9:ui/src/lib/site.ts:generic-api-key:32
 # A reCAPTCHA site key in a qa test page: site keys are public by design, no credential.
 fce7cba222e0d5d4ae651e2b2ee64ee87cdb670a:qa/login-rig/run-shapes.mjs:generic-api-key:70
+# RFC 6455 section 1.3 sample nonce in a loopback WebSocket handshake fixture.
+b70cd8a30d5daa02b313974d3171856e31b87ef8:k8s/scripts/worker-direct-probe.py:generic-api-key:14
