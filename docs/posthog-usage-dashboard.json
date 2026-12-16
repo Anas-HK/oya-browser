@@ -1,0 +1,1312 @@
+{
+  "_comment": "Reference for the PostHog usage dashboard. Each insight contains its query definition. Layouts use 12 columns on desktop (sm) and one on mobile (xs). Excludes project IDs and results. Changes here do not update PostHog.",
+  "name": "Oya Browser · Usage and reliability",
+  "description": "Track desktop MCP use, server requests and self-hosted installations alongside signups, revenue and acquisition. Days use UTC.",
+  "timezone": "UTC",
+  "filters": {},
+  "tiles": [
+    {
+      "layouts": {
+        "sm": {
+          "x": 0,
+          "y": 0,
+          "w": 12,
+          "h": 2
+        },
+        "xs": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 2
+        }
+      },
+      "text": {
+        "body": "## Agent activity · UTC\nDesktop activity includes signed-out use. Detailed MCP reporting began on 15 Dec 2026. Older calls count toward volume only."
+      }
+    },
+    {
+      "layouts": {
+        "sm": {
+          "x": 0,
+          "y": 2,
+          "w": 6,
+          "h": 5
+        },
+        "xs": {
+          "x": 0,
+          "y": 2,
+          "w": 1,
+          "h": 5
+        }
+      },
+      "insight": {
+        "name": "Daily active desktop installations",
+        "description": "One successful local MCP connection per installation per UTC day. Unattributed includes signed-out use and unverified pairings.",
+        "query": {
+          "kind": "InsightVizNode",
+          "source": {
+            "kind": "TrendsQuery",
+            "version": 4,
+            "dateRange": {
+              "date_from": "-30d"
+            },
+            "series": [
+              {
+                "kind": "EventsNode",
+                "event": "local_mcp_connected",
+                "name": "local_mcp_connected",
+                "math": "total",
+                "custom_name": "Verified account",
+                "properties": [
+                  {
+                    "type": "hogql",
+                    "key": "properties.signed_in = true"
+                  }
+                ]
+              },
+              {
+                "kind": "EventsNode",
+                "event": "local_mcp_connected",
+                "name": "local_mcp_connected",
+                "math": "total",
+                "custom_name": "Unattributed",
+                "properties": [
+                  {
+                    "type": "hogql",
+                    "key": "properties.signed_in = false"
+                  }
+                ]
+              }
+            ],
+            "interval": "day",
+            "trendsFilter": {
+              "display": "ActionsBar",
+              "showLegend": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "layouts": {
+        "sm": {
+          "x": 6,
+          "y": 2,
+          "w": 6,
+          "h": 5
+        },
+        "xs": {
+          "x": 0,
+          "y": 7,
+          "w": 1,
+          "h": 5
+        }
+      },
+      "insight": {
+        "name": "MCP tool calls",
+        "description": "All reported calls by day, including older calls without an outcome or duration.",
+        "query": {
+          "kind": "InsightVizNode",
+          "source": {
+            "kind": "TrendsQuery",
+            "version": 4,
+            "dateRange": {
+              "date_from": "-30d"
+            },
+            "series": [
+              {
+                "kind": "EventsNode",
+                "event": "local_mcp_tool_called",
+                "name": "local_mcp_tool_called",
+                "math": "total",
+                "custom_name": "Local"
+              },
+              {
+                "kind": "EventsNode",
+                "event": "mcp_tool_called",
+                "name": "mcp_tool_called",
+                "math": "total",
+                "custom_name": "Server"
+              }
+            ],
+            "interval": "day",
+            "trendsFilter": {
+              "display": "ActionsBar",
+              "showLegend": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "layouts": {
+        "sm": {
+          "x": 0,
+          "y": 7,
+          "w": 6,
+          "h": 5
+        },
+        "xs": {
+          "x": 0,
+          "y": 12,
+          "w": 1,
+          "h": 5
+        }
+      },
+      "insight": {
+        "name": "MCP initialization attempts",
+        "description": "Unattributed server attempts include public discovery and refused requests. One client may make many attempts.",
+        "query": {
+          "kind": "InsightVizNode",
+          "source": {
+            "kind": "TrendsQuery",
+            "version": 4,
+            "dateRange": {
+              "date_from": "-30d"
+            },
+            "series": [
+              {
+                "kind": "EventsNode",
+                "event": "local_mcp_initialized",
+                "name": "local_mcp_initialized",
+                "math": "total",
+                "custom_name": "Local"
+              },
+              {
+                "kind": "EventsNode",
+                "event": "mcp_initialized",
+                "name": "mcp_initialized",
+                "math": "total",
+                "custom_name": "Server · attributed",
+                "properties": [
+                  {
+                    "type": "hogql",
+                    "key": "distinct_id != 'unauthenticated'"
+                  }
+                ]
+              },
+              {
+                "kind": "EventsNode",
+                "event": "mcp_initialized",
+                "name": "mcp_initialized",
+                "math": "total",
+                "custom_name": "Server · unattributed",
+                "properties": [
+                  {
+                    "type": "hogql",
+                    "key": "distinct_id = 'unauthenticated'"
+                  }
+                ]
+              }
+            ],
+            "interval": "day",
+            "trendsFilter": {
+              "display": "ActionsBar",
+              "showLegend": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "layouts": {
+        "sm": {
+          "x": 6,
+          "y": 7,
+          "w": 6,
+          "h": 5
+        },
+        "xs": {
+          "x": 0,
+          "y": 17,
+          "w": 1,
+          "h": 5
+        }
+      },
+      "insight": {
+        "name": "Tool outcomes",
+        "description": "Measured calls / total calls. Only recorded outcomes count toward the four categories.",
+        "query": {
+          "kind": "DataVisualizationNode",
+          "source": {
+            "kind": "HogQLQuery",
+            "query": "SELECT * FROM (SELECT 'Local' AS Source, concat(toString(countIf(properties.outcome IN ('ok','error','refused','timeout'))), ' / ', toString(count())) AS Measured, countIf(properties.outcome = 'ok') AS Success, countIf(properties.outcome = 'error') AS Error, countIf(properties.outcome = 'refused') AS Refused, countIf(properties.outcome = 'timeout') AS Timeout FROM events WHERE event = 'local_mcp_tool_called' AND {filters} UNION ALL SELECT 'Server' AS Source, concat(toString(countIf(properties.outcome IN ('ok','error','refused','timeout'))), ' / ', toString(count())) AS Measured, countIf(properties.outcome = 'ok') AS Success, countIf(properties.outcome = 'error') AS Error, countIf(properties.outcome = 'refused') AS Refused, countIf(properties.outcome = 'timeout') AS Timeout FROM events WHERE event = 'mcp_tool_called' AND {filters}) ORDER BY Source",
+            "filters": {
+              "dateRange": {
+                "date_from": "-30d"
+              }
+            }
+          },
+          "display": "ActionsTable"
+        }
+      }
+    },
+    {
+      "layouts": {
+        "sm": {
+          "x": 0,
+          "y": 12,
+          "w": 6,
+          "h": 4
+        },
+        "xs": {
+          "x": 0,
+          "y": 22,
+          "w": 1,
+          "h": 4
+        }
+      },
+      "insight": {
+        "name": "Tool latency · p95",
+        "description": "Milliseconds across timed calls. Measured shows timed calls / all calls.",
+        "query": {
+          "kind": "DataVisualizationNode",
+          "source": {
+            "kind": "HogQLQuery",
+            "query": "SELECT * FROM (SELECT 'Local' AS Source, concat(toString(countIf(properties.duration_ms IS NOT NULL)), ' / ', toString(count())) AS Measured, if(countIf(properties.duration_ms IS NOT NULL) = 0, 'No measurements', toString(round(quantile(0.95)(if(properties.duration_ms IS NOT NULL, toFloat(properties.duration_ms), NULL)),1))) AS p95_ms FROM events WHERE event = 'local_mcp_tool_called' AND {filters} UNION ALL SELECT 'Server' AS Source, concat(toString(countIf(properties.duration_ms IS NOT NULL)), ' / ', toString(count())) AS Measured, if(countIf(properties.duration_ms IS NOT NULL) = 0, 'No measurements', toString(round(quantile(0.95)(if(properties.duration_ms IS NOT NULL, toFloat(properties.duration_ms), NULL)),1))) AS p95_ms FROM events WHERE event = 'mcp_tool_called' AND {filters}) ORDER BY Source",
+            "filters": {
+              "dateRange": {
+                "date_from": "-30d"
+              }
+            }
+          },
+          "display": "ActionsTable"
+        }
+      }
+    },
+    {
+      "layouts": {
+        "sm": {
+          "x": 6,
+          "y": 12,
+          "w": 6,
+          "h": 4
+        },
+        "xs": {
+          "x": 0,
+          "y": 26,
+          "w": 1,
+          "h": 4
+        }
+      },
+      "insight": {
+        "name": "Initialization latency · p95",
+        "description": "Milliseconds across timed attempts, including discovery and refusals. Measured shows timed / all attempts.",
+        "query": {
+          "kind": "DataVisualizationNode",
+          "source": {
+            "kind": "HogQLQuery",
+            "query": "SELECT * FROM (SELECT 'Local' AS Source, concat(toString(countIf(properties.duration_ms IS NOT NULL)), ' / ', toString(count())) AS Measured, if(countIf(properties.duration_ms IS NOT NULL) = 0, 'No measurements', toString(round(quantile(0.95)(if(properties.duration_ms IS NOT NULL, toFloat(properties.duration_ms), NULL)),1))) AS p95_ms FROM events WHERE event = 'local_mcp_initialized' AND {filters} UNION ALL SELECT 'Server' AS Source, concat(toString(countIf(properties.duration_ms IS NOT NULL)), ' / ', toString(count())) AS Measured, if(countIf(properties.duration_ms IS NOT NULL) = 0, 'No measurements', toString(round(quantile(0.95)(if(properties.duration_ms IS NOT NULL, toFloat(properties.duration_ms), NULL)),1))) AS p95_ms FROM events WHERE event = 'mcp_initialized' AND {filters}) ORDER BY Source",
+            "filters": {
+              "dateRange": {
+                "date_from": "-30d"
+              }
+            }
+          },
+          "display": "ActionsTable"
+        }
+      }
+    },
+    {
+      "layouts": {
+        "sm": {
+          "x": 0,
+          "y": 16,
+          "w": 8,
+          "h": 5
+        },
+        "xs": {
+          "x": 0,
+          "y": 30,
+          "w": 1,
+          "h": 5
+        }
+      },
+      "insight": {
+        "name": "Top tools by call volume",
+        "description": "Ten most called MCP tools across local and server activity.",
+        "query": {
+          "kind": "DataVisualizationNode",
+          "source": {
+            "kind": "HogQLQuery",
+            "query": "SELECT coalesce(nullIf(properties.tool, ''), 'Unknown') AS Tool, countIf(event = 'local_mcp_tool_called') AS Local, countIf(event = 'mcp_tool_called') AS Server, count() AS Total FROM events WHERE event IN ('local_mcp_tool_called','mcp_tool_called') AND {filters} GROUP BY Tool ORDER BY Total DESC, Tool LIMIT 10",
+            "filters": {
+              "dateRange": {
+                "date_from": "-30d"
+              }
+            }
+          },
+          "display": "ActionsTable"
+        }
+      }
+    },
+    {
+      "layouts": {
+        "sm": {
+          "x": 8,
+          "y": 16,
+          "w": 4,
+          "h": 5
+        },
+        "xs": {
+          "x": 0,
+          "y": 35,
+          "w": 1,
+          "h": 5
+        }
+      },
+      "insight": {
+        "name": "Closed local sessions",
+        "description": "Median session duration in seconds. Only explicit closures with a duration count.",
+        "query": {
+          "kind": "DataVisualizationNode",
+          "source": {
+            "kind": "HogQLQuery",
+            "query": "SELECT count() AS Timed, if(count() = 0, 'No measurements', toString(round(median(toFloat(properties.duration_ms)) / 1000, 2))) AS Median_seconds FROM events WHERE event = 'local_mcp_session_closed' AND properties.duration_ms IS NOT NULL AND {filters}",
+            "filters": {
+              "dateRange": {
+                "date_from": "-30d"
+              }
+            }
+          },
+          "display": "ActionsTable"
+        }
+      }
+    },
+    {
+      "layouts": {
+        "sm": {
+          "x": 0,
+          "y": 21,
+          "w": 12,
+          "h": 2
+        },
+        "xs": {
+          "x": 0,
+          "y": 40,
+          "w": 1,
+          "h": 2
+        }
+      },
+      "text": {
+        "body": "## Self-hosted servers\nA server can report both ways. Keep these counts separate. Each browser total uses the latest report per ID in the selected period."
+      }
+    },
+    {
+      "layouts": {
+        "sm": {
+          "x": 0,
+          "y": 23,
+          "w": 6,
+          "h": 4
+        },
+        "xs": {
+          "x": 0,
+          "y": 42,
+          "w": 1,
+          "h": 4
+        }
+      },
+      "insight": {
+        "name": "Registered servers",
+        "description": "Distinct registrations and the sum of their latest connected browser counts.",
+        "query": {
+          "kind": "DataVisualizationNode",
+          "source": {
+            "kind": "HogQLQuery",
+            "query": "SELECT count() AS IDs, if(count() = 0, 'No measurements', toString(sum(latest))) AS Connected_browsers FROM (SELECT distinct_id, argMax(toInt(properties.browsers), timestamp) AS latest FROM events WHERE event = 'registered_server_checked_in' AND {filters} GROUP BY distinct_id)",
+            "filters": {
+              "dateRange": {
+                "date_from": "-30d"
+              }
+            }
+          },
+          "display": "ActionsTable"
+        }
+      }
+    },
+    {
+      "layouts": {
+        "sm": {
+          "x": 6,
+          "y": 23,
+          "w": 6,
+          "h": 4
+        },
+        "xs": {
+          "x": 0,
+          "y": 46,
+          "w": 1,
+          "h": 4
+        }
+      },
+      "insight": {
+        "name": "Anonymous installations",
+        "description": "Distinct installation IDs and the sum of their latest connected browser counts.",
+        "query": {
+          "kind": "DataVisualizationNode",
+          "source": {
+            "kind": "HogQLQuery",
+            "query": "SELECT count() AS IDs, if(count() = 0, 'No measurements', toString(sum(latest))) AS Connected_browsers FROM (SELECT distinct_id, argMax(toInt(properties.browsers), timestamp) AS latest FROM events WHERE event = 'install_pinged' AND {filters} GROUP BY distinct_id)",
+            "filters": {
+              "dateRange": {
+                "date_from": "-30d"
+              }
+            }
+          },
+          "display": "ActionsTable"
+        }
+      }
+    },
+    {
+      "layouts": {
+        "sm": {
+          "x": 0,
+          "y": 27,
+          "w": 3,
+          "h": 5
+        },
+        "xs": {
+          "x": 0,
+          "y": 50,
+          "w": 1,
+          "h": 5
+        }
+      },
+      "insight": {
+        "name": "Anonymous installs · 7 days",
+        "description": "Distinct anonymous installations reporting in the last 7 days by default, compared with the previous period.",
+        "query": {
+          "kind": "InsightVizNode",
+          "source": {
+            "kind": "TrendsQuery",
+            "series": [
+              {
+                "kind": "EventsNode",
+                "math": "dau",
+                "name": "install_pinged",
+                "event": "install_pinged"
+              }
+            ],
+            "version": 4,
+            "interval": "day",
+            "dateRange": {
+              "date_from": "-7d"
+            },
+            "trendsFilter": {
+              "display": "BoldNumber"
+            },
+            "compareFilter": {
+              "compare": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "layouts": {
+        "sm": {
+          "x": 3,
+          "y": 27,
+          "w": 9,
+          "h": 5
+        },
+        "xs": {
+          "x": 0,
+          "y": 55,
+          "w": 1,
+          "h": 5
+        }
+      },
+      "insight": {
+        "name": "Daily anonymous installations by license",
+        "description": "Distinct installations checking in each day, split by whether they have a license key.",
+        "query": {
+          "kind": "InsightVizNode",
+          "source": {
+            "kind": "TrendsQuery",
+            "series": [
+              {
+                "kind": "EventsNode",
+                "math": "dau",
+                "name": "install_pinged",
+                "event": "install_pinged",
+                "custom_name": "Installations"
+              }
+            ],
+            "version": 4,
+            "interval": "day",
+            "dateRange": {
+              "date_from": "-60d"
+            },
+            "trendsFilter": {
+              "display": "ActionsAreaGraph"
+            },
+            "breakdownFilter": {
+              "breakdown": "licensed",
+              "breakdown_type": "event"
+            }
+          }
+        }
+      }
+    },
+    {
+      "layouts": {
+        "sm": {
+          "x": 0,
+          "y": 32,
+          "w": 12,
+          "h": 6
+        },
+        "xs": {
+          "x": 0,
+          "y": 60,
+          "w": 1,
+          "h": 6
+        }
+      },
+      "insight": {
+        "name": "Largest anonymous installations by peak browsers",
+        "description": "Top 25 by highest connected browser count at check-in. First and last sightings are within the selected period.",
+        "query": {
+          "kind": "DataVisualizationNode",
+          "display": "ActionsTable",
+          "source": {
+            "kind": "HogQLQuery",
+            "query": "select replaceOne(distinct_id, 'install-', '') as server, max(toInt(properties.browsers)) as most_browsers_connected, max(toInt(properties.peak_cloud)) as most_cloud_browsers_at_once, argMax(properties.version, timestamp) as version, if(argMax(toString(properties.licensed), timestamp) = 'true', 'yes', 'no') as licensed, min(toDate(timestamp)) as first_seen, max(toDate(timestamp)) as last_seen, uniq(toDate(timestamp)) as days_seen from events where event = 'install_pinged' and {filters} group by distinct_id order by most_browsers_connected desc, days_seen desc limit 25",
+            "filters": {
+              "dateRange": {
+                "date_from": "-30d"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "layouts": {
+        "sm": {
+          "x": 0,
+          "y": 38,
+          "w": 12,
+          "h": 1
+        },
+        "xs": {
+          "x": 0,
+          "y": 66,
+          "w": 1,
+          "h": 1
+        }
+      },
+      "text": {
+        "body": "## Product activity and revenue"
+      }
+    },
+    {
+      "layouts": {
+        "sm": {
+          "x": 0,
+          "y": 39,
+          "w": 3,
+          "h": 4
+        },
+        "xs": {
+          "x": 0,
+          "y": 67,
+          "w": 1,
+          "h": 4
+        }
+      },
+      "insight": {
+        "name": "Active identities · 5 server events",
+        "description": "Accounts and key fingerprints with browser starts, stops, desktop connections, CDP attachments or server MCP calls.",
+        "query": {
+          "kind": "InsightVizNode",
+          "source": {
+            "kind": "TrendsQuery",
+            "series": [
+              {
+                "kind": "EventsNode",
+                "math": "dau",
+                "name": "All events",
+                "event": null,
+                "properties": [
+                  {
+                    "key": "(event in ('browser_started','browser_stopped','desktop_connected','cdp_attached','mcp_tool_called') AND distinct_id != 'unauthenticated')",
+                    "type": "hogql"
+                  }
+                ],
+                "custom_name": "Active identities"
+              }
+            ],
+            "version": 4,
+            "interval": "day",
+            "dateRange": {
+              "date_from": "-30d"
+            },
+            "trendsFilter": {
+              "display": "BoldNumber"
+            },
+            "compareFilter": {
+              "compare": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "layouts": {
+        "sm": {
+          "x": 3,
+          "y": 39,
+          "w": 3,
+          "h": 4
+        },
+        "xs": {
+          "x": 0,
+          "y": 71,
+          "w": 1,
+          "h": 4
+        }
+      },
+      "insight": {
+        "name": "New signups",
+        "description": "People and agents who made an account, last 30 days.",
+        "query": {
+          "kind": "InsightVizNode",
+          "source": {
+            "kind": "TrendsQuery",
+            "series": [
+              {
+                "kind": "EventsNode",
+                "name": "account_signed_up",
+                "event": "account_signed_up"
+              },
+              {
+                "kind": "EventsNode",
+                "name": "agent_signed_up",
+                "event": "agent_signed_up"
+              }
+            ],
+            "version": 4,
+            "interval": "day",
+            "dateRange": {
+              "date_from": "-30d"
+            },
+            "trendsFilter": {
+              "display": "BoldNumber",
+              "formula": "A+B"
+            },
+            "compareFilter": {
+              "compare": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "layouts": {
+        "sm": {
+          "x": 6,
+          "y": 39,
+          "w": 3,
+          "h": 4
+        },
+        "xs": {
+          "x": 0,
+          "y": 75,
+          "w": 1,
+          "h": 4
+        }
+      },
+      "insight": {
+        "name": "Desktop downloads",
+        "description": "Installers people downloaded from the site, last 30 days.",
+        "query": {
+          "kind": "InsightVizNode",
+          "source": {
+            "kind": "TrendsQuery",
+            "series": [
+              {
+                "kind": "EventsNode",
+                "name": "download_served",
+                "event": "download_served",
+                "properties": [
+                  {
+                    "key": "via",
+                    "type": "event",
+                    "value": "web",
+                    "operator": "exact"
+                  },
+                  {
+                    "key": "file_type",
+                    "type": "event",
+                    "value": "installer",
+                    "operator": "exact"
+                  }
+                ]
+              }
+            ],
+            "version": 4,
+            "interval": "day",
+            "dateRange": {
+              "date_from": "-30d"
+            },
+            "trendsFilter": {
+              "display": "BoldNumber"
+            },
+            "compareFilter": {
+              "compare": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "layouts": {
+        "sm": {
+          "x": 9,
+          "y": 39,
+          "w": 3,
+          "h": 4
+        },
+        "xs": {
+          "x": 0,
+          "y": 79,
+          "w": 1,
+          "h": 4
+        }
+      },
+      "insight": {
+        "name": "Revenue",
+        "description": "Payments received in the last 30 days.",
+        "query": {
+          "kind": "InsightVizNode",
+          "source": {
+            "kind": "TrendsQuery",
+            "series": [
+              {
+                "kind": "EventsNode",
+                "math": "sum",
+                "name": "payment_received",
+                "event": "payment_received",
+                "math_property": "amount_cents"
+              }
+            ],
+            "version": 4,
+            "interval": "day",
+            "dateRange": {
+              "date_from": "-30d"
+            },
+            "trendsFilter": {
+              "display": "BoldNumber",
+              "formula": "A/100",
+              "decimalPlaces": 0,
+              "aggregationAxisPrefix": "$"
+            },
+            "compareFilter": {
+              "compare": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "layouts": {
+        "sm": {
+          "x": 0,
+          "y": 43,
+          "w": 5,
+          "h": 6
+        },
+        "xs": {
+          "x": 0,
+          "y": 83,
+          "w": 1,
+          "h": 6
+        }
+      },
+      "insight": {
+        "name": "Daily active identities",
+        "description": "Accounts and key fingerprints seen in the same five server events. Excludes unattributed requests.",
+        "query": {
+          "kind": "InsightVizNode",
+          "source": {
+            "kind": "TrendsQuery",
+            "series": [
+              {
+                "kind": "EventsNode",
+                "math": "dau",
+                "name": "All events",
+                "event": null,
+                "properties": [
+                  {
+                    "key": "(event in ('browser_started','browser_stopped','desktop_connected','cdp_attached','mcp_tool_called') AND distinct_id != 'unauthenticated')",
+                    "type": "hogql"
+                  }
+                ],
+                "custom_name": "Active identities"
+              }
+            ],
+            "version": 4,
+            "interval": "day",
+            "dateRange": {
+              "date_from": "-30d"
+            },
+            "trendsFilter": {
+              "display": "ActionsAreaGraph"
+            }
+          }
+        }
+      }
+    },
+    {
+      "layouts": {
+        "sm": {
+          "x": 5,
+          "y": 43,
+          "w": 7,
+          "h": 6
+        },
+        "xs": {
+          "x": 0,
+          "y": 89,
+          "w": 1,
+          "h": 6
+        }
+      },
+      "insight": {
+        "name": "Returning identities",
+        "description": "Share of each week’s first-time identities returning in later weeks across the five server events.",
+        "query": {
+          "kind": "InsightVizNode",
+          "source": {
+            "kind": "RetentionQuery",
+            "version": 2,
+            "dateRange": {
+              "date_from": "-56d"
+            },
+            "retentionFilter": {
+              "period": "Week",
+              "targetEntity": {
+                "id": null,
+                "name": "All events",
+                "type": "events",
+                "properties": [
+                  {
+                    "key": "(event in ('browser_started','browser_stopped','desktop_connected','cdp_attached','mcp_tool_called') AND distinct_id != 'unauthenticated')",
+                    "type": "hogql"
+                  }
+                ]
+              },
+              "retentionType": "retention_first_time",
+              "totalIntervals": 8,
+              "returningEntity": {
+                "id": null,
+                "name": "All events",
+                "type": "events",
+                "properties": [
+                  {
+                    "key": "(event in ('browser_started','browser_stopped','desktop_connected','cdp_attached','mcp_tool_called') AND distinct_id != 'unauthenticated')",
+                    "type": "hogql"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "layouts": {
+        "sm": {
+          "x": 0,
+          "y": 49,
+          "w": 6,
+          "h": 6
+        },
+        "xs": {
+          "x": 0,
+          "y": 95,
+          "w": 1,
+          "h": 6
+        }
+      },
+      "insight": {
+        "name": "Browser hours per day",
+        "description": "Total hours browsers were connected each day, across everyone. This is volume, not headcount.",
+        "query": {
+          "kind": "InsightVizNode",
+          "source": {
+            "kind": "TrendsQuery",
+            "series": [
+              {
+                "kind": "EventsNode",
+                "math": "sum",
+                "name": "browser_stopped",
+                "event": "browser_stopped",
+                "custom_name": "Browser hours",
+                "math_property": "seconds"
+              }
+            ],
+            "version": 4,
+            "interval": "day",
+            "dateRange": {
+              "date_from": "-30d"
+            },
+            "trendsFilter": {
+              "display": "ActionsBar",
+              "formula": "A/3600",
+              "decimalPlaces": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "layouts": {
+        "sm": {
+          "x": 6,
+          "y": 49,
+          "w": 6,
+          "h": 6
+        },
+        "xs": {
+          "x": 0,
+          "y": 101,
+          "w": 1,
+          "h": 6
+        }
+      },
+      "insight": {
+        "name": "Most active identities by browser hours",
+        "description": "Top ten account IDs and key fingerprints by recorded browser hours in the selected period.",
+        "query": {
+          "kind": "DataVisualizationNode",
+          "display": "ActionsTable",
+          "source": {
+            "kind": "HogQLQuery",
+            "query": "select distinct_id as identity, round(sumIf(toFloat(properties.seconds), event = 'browser_stopped') / 3600) as browser_hours, countIf(event = 'browser_started') as cloud_browsers_started, uniq(toDate(timestamp)) as active_days from events where event in ('browser_started','browser_stopped','desktop_connected','cdp_attached','mcp_tool_called') and distinct_id != 'unauthenticated' AND {filters} group by identity order by browser_hours desc limit 10",
+            "filters": {
+              "dateRange": {
+                "date_from": "-30d"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "layouts": {
+        "sm": {
+          "x": 0,
+          "y": 55,
+          "w": 12,
+          "h": 1
+        },
+        "xs": {
+          "x": 0,
+          "y": 107,
+          "w": 1,
+          "h": 1
+        }
+      },
+      "text": {
+        "body": "## Growth"
+      }
+    },
+    {
+      "layouts": {
+        "sm": {
+          "x": 0,
+          "y": 56,
+          "w": 8,
+          "h": 6
+        },
+        "xs": {
+          "x": 0,
+          "y": 108,
+          "w": 1,
+          "h": 6
+        }
+      },
+      "insight": {
+        "name": "Downloads per day",
+        "description": "Desktop installers downloaded, by operating system.",
+        "query": {
+          "kind": "InsightVizNode",
+          "source": {
+            "kind": "TrendsQuery",
+            "series": [
+              {
+                "kind": "EventsNode",
+                "name": "download_served",
+                "event": "download_served",
+                "properties": [
+                  {
+                    "key": "via",
+                    "type": "event",
+                    "value": "web",
+                    "operator": "exact"
+                  },
+                  {
+                    "key": "file_type",
+                    "type": "event",
+                    "value": "installer",
+                    "operator": "exact"
+                  }
+                ],
+                "custom_name": "Downloads"
+              }
+            ],
+            "version": 4,
+            "interval": "day",
+            "dateRange": {
+              "date_from": "-30d"
+            },
+            "trendsFilter": {
+              "display": "ActionsBar"
+            },
+            "breakdownFilter": {
+              "breakdown": "platform",
+              "breakdown_type": "event"
+            }
+          }
+        }
+      }
+    },
+    {
+      "layouts": {
+        "sm": {
+          "x": 8,
+          "y": 56,
+          "w": 4,
+          "h": 6
+        },
+        "xs": {
+          "x": 0,
+          "y": 114,
+          "w": 1,
+          "h": 6
+        }
+      },
+      "insight": {
+        "name": "Where downloads come from",
+        "description": "The site or campaign that sent each download, last 30 days.",
+        "query": {
+          "kind": "InsightVizNode",
+          "source": {
+            "kind": "TrendsQuery",
+            "series": [
+              {
+                "kind": "EventsNode",
+                "name": "download_served",
+                "event": "download_served",
+                "properties": [
+                  {
+                    "key": "via",
+                    "type": "event",
+                    "value": "web",
+                    "operator": "exact"
+                  },
+                  {
+                    "key": "file_type",
+                    "type": "event",
+                    "value": "installer",
+                    "operator": "exact"
+                  }
+                ]
+              }
+            ],
+            "version": 4,
+            "dateRange": {
+              "date_from": "-30d"
+            },
+            "trendsFilter": {
+              "display": "ActionsPie",
+              "showLegend": true
+            },
+            "breakdownFilter": {
+              "breakdown": "source",
+              "breakdown_type": "event",
+              "breakdown_limit": 8
+            }
+          }
+        }
+      }
+    },
+    {
+      "layouts": {
+        "sm": {
+          "x": 0,
+          "y": 62,
+          "w": 12,
+          "h": 1
+        },
+        "xs": {
+          "x": 0,
+          "y": 120,
+          "w": 1,
+          "h": 1
+        }
+      },
+      "text": {
+        "body": "## Conversion and reach"
+      }
+    },
+    {
+      "layouts": {
+        "sm": {
+          "x": 0,
+          "y": 63,
+          "w": 6,
+          "h": 7
+        },
+        "xs": {
+          "x": 0,
+          "y": 121,
+          "w": 1,
+          "h": 7
+        }
+      },
+      "insight": {
+        "name": "Signup to first browser",
+        "description": "Of people who sign up, how many make an API key and then start a browser within 14 days.",
+        "query": {
+          "kind": "InsightVizNode",
+          "source": {
+            "kind": "FunnelsQuery",
+            "series": [
+              {
+                "kind": "EventsNode",
+                "name": "account_signed_up",
+                "event": "account_signed_up",
+                "custom_name": "Signed up"
+              },
+              {
+                "kind": "EventsNode",
+                "name": "api_key_created",
+                "event": "api_key_created",
+                "custom_name": "Made an API key"
+              },
+              {
+                "kind": "EventsNode",
+                "name": "browser_started",
+                "event": "browser_started",
+                "custom_name": "Started a browser"
+              }
+            ],
+            "version": 2,
+            "dateRange": {
+              "date_from": "-30d"
+            },
+            "funnelsFilter": {
+              "layout": "horizontal",
+              "funnelVizType": "steps",
+              "funnelWindowInterval": 14,
+              "funnelWindowIntervalUnit": "day"
+            }
+          }
+        }
+      }
+    },
+    {
+      "layouts": {
+        "sm": {
+          "x": 6,
+          "y": 63,
+          "w": 6,
+          "h": 7
+        },
+        "xs": {
+          "x": 0,
+          "y": 128,
+          "w": 1,
+          "h": 7
+        }
+      },
+      "insight": {
+        "name": "Website visitors around the world",
+        "description": "Unique visitors to oyabrowser.com by country, last 30 days.",
+        "query": {
+          "kind": "InsightVizNode",
+          "source": {
+            "kind": "TrendsQuery",
+            "series": [
+              {
+                "kind": "EventsNode",
+                "math": "dau",
+                "name": "$pageview",
+                "event": "$pageview"
+              }
+            ],
+            "version": 4,
+            "dateRange": {
+              "date_from": "-30d"
+            },
+            "trendsFilter": {
+              "display": "WorldMap"
+            },
+            "breakdownFilter": {
+              "breakdown": "$geoip_country_code",
+              "breakdown_type": "event"
+            }
+          }
+        }
+      }
+    },
+    {
+      "layouts": {
+        "sm": {
+          "x": 0,
+          "y": 70,
+          "w": 12,
+          "h": 6
+        },
+        "xs": {
+          "x": 0,
+          "y": 135,
+          "w": 1,
+          "h": 6
+        }
+      },
+      "insight": {
+        "name": "Visitors from search and AI assistants",
+        "description": "Unique visitors to oyabrowser.com each week who arrived from a search engine or an AI assistant. This is the number SEO and answer-engine work should move.",
+        "query": {
+          "kind": "InsightVizNode",
+          "source": {
+            "kind": "TrendsQuery",
+            "series": [
+              {
+                "kind": "EventsNode",
+                "math": "dau",
+                "name": "$pageview",
+                "event": "$pageview",
+                "properties": [
+                  {
+                    "key": "properties.$host like '%oyabrowser.com' and multiIf(lower(concat(ifNull(toString(properties.$referring_domain), ''), ' ', ifNull(toString(properties.utm_source), ''))) like '%chatgpt%' or lower(concat(ifNull(toString(properties.$referring_domain), ''), ' ', ifNull(toString(properties.utm_source), ''))) like '%openai%', 'ChatGPT', lower(concat(ifNull(toString(properties.$referring_domain), ''), ' ', ifNull(toString(properties.utm_source), ''))) like '%claude.ai%', 'Claude', lower(concat(ifNull(toString(properties.$referring_domain), ''), ' ', ifNull(toString(properties.utm_source), ''))) like '%perplexity%', 'Perplexity', lower(concat(ifNull(toString(properties.$referring_domain), ''), ' ', ifNull(toString(properties.utm_source), ''))) like '%gemini.google%', 'Gemini', lower(concat(ifNull(toString(properties.$referring_domain), ''), ' ', ifNull(toString(properties.utm_source), ''))) like '%copilot%', 'Copilot', lower(concat(ifNull(toString(properties.$referring_domain), ''), ' ', ifNull(toString(properties.utm_source), ''))) like '%accounts.google%', 'Other', lower(concat(ifNull(toString(properties.$referring_domain), ''), ' ', ifNull(toString(properties.utm_source), ''))) like '%google.%', 'Google', lower(concat(ifNull(toString(properties.$referring_domain), ''), ' ', ifNull(toString(properties.utm_source), ''))) like '%bing.com%', 'Bing', lower(concat(ifNull(toString(properties.$referring_domain), ''), ' ', ifNull(toString(properties.utm_source), ''))) like '%brave.com%', 'Brave', lower(concat(ifNull(toString(properties.$referring_domain), ''), ' ', ifNull(toString(properties.utm_source), ''))) like '%duckduckgo%', 'DuckDuckGo', 'Other') != 'Other'",
+                    "type": "hogql"
+                  }
+                ],
+                "custom_name": "Visitors"
+              }
+            ],
+            "version": 4,
+            "interval": "week",
+            "dateRange": {
+              "date_from": "-90d"
+            },
+            "trendsFilter": {
+              "display": "ActionsBar"
+            },
+            "breakdownFilter": {
+              "breakdown": "multiIf(lower(concat(ifNull(toString(properties.$referring_domain), ''), ' ', ifNull(toString(properties.utm_source), ''))) like '%chatgpt%' or lower(concat(ifNull(toString(properties.$referring_domain), ''), ' ', ifNull(toString(properties.utm_source), ''))) like '%openai%', 'ChatGPT', lower(concat(ifNull(toString(properties.$referring_domain), ''), ' ', ifNull(toString(properties.utm_source), ''))) like '%claude.ai%', 'Claude', lower(concat(ifNull(toString(properties.$referring_domain), ''), ' ', ifNull(toString(properties.utm_source), ''))) like '%perplexity%', 'Perplexity', lower(concat(ifNull(toString(properties.$referring_domain), ''), ' ', ifNull(toString(properties.utm_source), ''))) like '%gemini.google%', 'Gemini', lower(concat(ifNull(toString(properties.$referring_domain), ''), ' ', ifNull(toString(properties.utm_source), ''))) like '%copilot%', 'Copilot', lower(concat(ifNull(toString(properties.$referring_domain), ''), ' ', ifNull(toString(properties.utm_source), ''))) like '%accounts.google%', 'Other', lower(concat(ifNull(toString(properties.$referring_domain), ''), ' ', ifNull(toString(properties.utm_source), ''))) like '%google.%', 'Google', lower(concat(ifNull(toString(properties.$referring_domain), ''), ' ', ifNull(toString(properties.utm_source), ''))) like '%bing.com%', 'Bing', lower(concat(ifNull(toString(properties.$referring_domain), ''), ' ', ifNull(toString(properties.utm_source), ''))) like '%brave.com%', 'Brave', lower(concat(ifNull(toString(properties.$referring_domain), ''), ' ', ifNull(toString(properties.utm_source), ''))) like '%duckduckgo%', 'DuckDuckGo', 'Other')",
+              "breakdown_type": "hogql"
+            }
+          }
+        }
+      }
+    }
+  ]
+}
