@@ -1,0 +1,22 @@
+/** Bounded release operations leave time to verify recovery inside the deployment job. */
+export const SECOND = 1000;
+export const REQUEST_MS = 15 * SECOND;
+export const COPY_MS = 360 * SECOND;
+export const INSPECT_MS = 30 * SECOND;
+export const POLL_MS = 4 * SECOND;
+export const PROBE_SECONDS = 180;
+export const ROLLOUT_MS = 360 * SECOND;
+export const MAX_OUTPUT = 8 * 1024 * 1024;
+export const SHA256 = /^sha256:[a-f0-9]{64}$/;
+export const RELEASE = /^v\d+\.\d+\.\d+$/;
+export const WORKERS = 'oya-browsers';
+export const RUNTIME = '/api/v1/namespaces/oya-browser/secrets/oya-worker-runtime';
+export const DEPLOYMENT = '/apis/apps/v1/namespaces/oya-browser/deployments/server';
+export const PODS = `/api/v1/namespaces/${WORKERS}/pods`;
+export const IMAGE = 'OYA_CLOUD_IMAGE';
+export const SOURCE = 'ghcr.io/oya-browser/oya-browser';
+export const OK = 200;
+export const REDIRECT = 300;
+export const NOT_FOUND = 404;
+export const CONFLICT = 409;
+export const INVALID_PATCH = 422;

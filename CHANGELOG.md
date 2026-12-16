@@ -6,6 +6,10 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Unreleased
 
+### Changed
+
+- Full production releases now update the warm browser pool automatically. The rollout checks a new worker before replacing idle capacity and keeps assigned browsers running.
+
 ## [1.0.382](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.382) · 2026-12-16
 
 ### Changed

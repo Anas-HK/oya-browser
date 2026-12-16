@@ -1,6 +1,19 @@
 <!-- Production runbook for single-use GKE browser workers with Daytona overflow. -->
 # Hosted browser rollout
 
+## Automatic upgrades
+
+Full production tags refresh an enabled Kubernetes reserve after the normal deployment succeeds. The production release identity needs Artifact Registry read and upload access on the existing worker repository. Scope that grant to the one repository. The deploy job uses its existing GKE credentials and the build job’s digest. No additional long-lived key is needed.
+
+1. The job checks the existing runtime Secret. Absent pools, disabled pools and server-only deployments skip refresh.
+2. The job mirrors the exact Linux amd64 manifest to the configured project, verifies its digest and boots an isolated worker. The probe has no customer credentials, cannot receive assignments and checks the socket and any configured private TLS route.
+3. The job conditionally updates only `OYA_CLOUD_IMAGE` and rolls the server so it picks up the new environment. The controller retires idle workers through its normal version checks and replenishes the configured reserve. Claimed browsers keep their assignment. The private callback, pool size and fallback settings stay in place.
+4. **Refresh warm browser image** reports the release and verified idle count. Repeating the same release checks readiness again. The workflow fails if a probe, rollout or readiness check fails. The next full release removes expired, unassigned probes left by an interrupted job.
+
+After a failed rollout, the job restores the prior image and verifies recovery while it still owns the configuration. A concurrent change stops recovery. Review that change before retrying. If a runner is forcibly terminated or reports an unconfirmed update, inspect the runtime Secret revision and server rollout privately before rerunning the full deployment.
+
+## Initial setup and explicit mode changes
+
 Use a dedicated, read-only kubeconfig with the approved context selected. Supply `OYA_GKE_CONTEXT`, `OYA_WORKER_REPOSITORY` and the fully qualified digest in `OYA_CLOUD_IMAGE` from an operator secret store. Never pass them as arguments or enable shell tracing. Limit access to pods and pod events because Kubernetes must see the pull reference. Restrict Secret reads and pod exec access to trusted operators.
 
 For an existing installation, publish the current mode and digest with the new script **before** applying the overlay. Confirm the runtime Secret exists without printing its contents. The old ConfigMap has the same name and a different resource type. Remove that ConfigMap after all old server replicas have drained and the rollback window closes. Old commits, forks and clones may retain identifiers. Rotate any exposed credentials.
@@ -11,7 +24,7 @@ For an existing installation, publish the current mode and digest with the new s
 4. **Activate** with `k8s/warm-pool/configure.sh activate` using the verified digest. Run `kubectl -n oya-browser rollout restart deploy/server` and wait for rollout status. Check that one idle browser becomes ready. Run an authenticated browser command, stop the browser, then confirm replacement and cleanup. Keep explicit runtime overrides and existing customer URLs intact.
 5. **Roll back** with `k8s/warm-pool/configure.sh drain` and the same restart. This uses Daytona for new hosted starts and drains unassigned pods. Keep the worker namespace, operator credentials, configuration and permissions until every assigned worker exits. Never delete the namespace as a drain mechanism.
 
-Before replacing the worker digest, drain the previous reserve. Keep the server and worker versions compatible through each rollout. Runtime selection is per new session. GKE assignment errors with an uncertain outcome do not launch a second browser on Daytona.
+For an out-of-band change to the repository or callback, drain the previous reserve first. Routine tagged upgrades use the automatic path above. Keep the server and worker versions compatible through each rollout. Runtime selection is per new session. GKE assignment errors with an uncertain outcome do not launch a second browser on Daytona.
 
 
 ## Private worker callback

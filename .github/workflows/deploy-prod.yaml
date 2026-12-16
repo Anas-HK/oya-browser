@@ -444,6 +444,8 @@ jobs:
   build-browser:
     name: Build & push browser image
     needs: ci
+    outputs:
+      digest: ${{ steps.browser.outputs.digest }}
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -473,6 +475,7 @@ jobs:
       run: echo "directory=$(dirname "$OYA_NATIVE_ENGINE")" >> "$GITHUB_OUTPUT"
     - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
     - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+      id: browser
       with:
         context: browser
         build-contexts: |
@@ -551,6 +554,7 @@ jobs:
       group: deploy-oya-browser
       cancel-in-progress: false
     name: Deploy to GKE (prod)
+    timeout-minutes: 35
     needs: [build-image, build-browser, build-portal-mocks, register-snapshot]
     # Desktop failures are ancestors of build-image. Override GitHub's implicit
     # success() check while still requiring both validated production images.
@@ -563,6 +567,7 @@ jobs:
       url: https://oyabrowser.com
     permissions:
       contents: read
+      packages: read
       id-token: write
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -776,16 +781,21 @@ jobs:
         kubectl rollout status deployment/browser -n ${{ env.NAMESPACE }} --timeout=180s
         kubectl rollout status deployment/portal-mocks -n ${{ env.NAMESPACE }} --timeout=180s
 
-    - name: Diagnose failed rollout
+    - name: Report deployment failure
       if: failure()
-      run: |
-        kubectl get pods -n ${{ env.NAMESPACE }}
-        kubectl get events -n ${{ env.NAMESPACE }} --field-selector type=Warning \
-          --sort-by=.lastTimestamp | tail -20
+      run: echo 'Deployment failed. Review cluster events privately.' >> "$GITHUB_STEP_SUMMARY"
 
-    - name: Show status
-      if: always()
-      run: kubectl get pods,svc,ingress -n ${{ env.NAMESPACE }}
+    # The server consumes the worker image from a Secret, independently of the browser Deployment.
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: 24
+    - name: Refresh warm browser image
+      timeout-minutes: 25
+      env:
+        WORKER_DIGEST: ${{ needs['build-browser'].outputs.digest }}
+        WORKER_PROJECT: ${{ secrets.GKE_PROJECT }}
+        GH_TOKEN: ${{ github.token }}
+      run: node k8s/warm-pool/release/index.mjs
 
   # A failed search notification must never undo a rollout or delay package publishing.
   indexnow:
@@ -1223,10 +1233,11 @@ jobs:
           kubectl rollout status deployment/server -n "$NAMESPACE" --timeout=600s
           deployed=$(kubectl get deployment/server -n "$NAMESPACE" -o jsonpath='{.spec.template.spec.containers[?(@.name=="server")].image}')
           test "$deployed" = "$IMAGE_SERVER@$IMAGE_DIGEST"
-          printf 'Deployed server commit %s as %s\n' "$GITHUB_SHA" "$deployed" >> "$GITHUB_STEP_SUMMARY"
+          printf 'Deployed server commit %s\n' "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Diagnose a failed rollout
+      - name: Refresh warm browser image
+        run: echo 'Skipped. Server-only deployment.' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Report server deployment failure
         if: failure()
-        run: |
-          kubectl get pods -n "$NAMESPACE" -l app=server
-          kubectl get events -n "$NAMESPACE" --field-selector type=Warning --sort-by=.lastTimestamp | tail -20
+        run: echo 'Server deployment failed. Review cluster events privately.' >> "$GITHUB_STEP_SUMMARY"
