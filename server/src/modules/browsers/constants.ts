@@ -42,6 +42,10 @@ export const MAX_PROVISION = 100;
 export const PROVISION_IN_FLIGHT = 10;
 /** The port a CDP URL names when the request carries no Host header. */
 export const DEFAULT_PORT = 3100;
+/** The only alternate authority allowed to receive hosted browser tickets. */
+export const DIRECT_CDP_ENDPOINT = 'wss://cdp.oyabrowser.com/connect';
+/** Match the listener's unescaped identifier grammar. Other ids keep using the existing gateway. */
+export const DIRECT_CDP_ID = /^[A-Za-z0-9._~-]{1,128}$/;
 /** Cookies accepted by one PUT /pool/cookies; a whole browser profile fits, a runaway upload does not. */
 export const MAX_IMPORT_COOKIES = 20_000;
 /** The largest JSON schema a chat may ask its answer in, in characters of JSON. */

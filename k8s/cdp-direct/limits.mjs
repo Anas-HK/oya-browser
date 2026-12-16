@@ -1,0 +1,19 @@
+/** Names are stable so a deployment can never redirect customer tickets to a workflow input. */
+export const NAMESPACE = 'oya-browser';
+export const ROOT = `/api/v1/namespaces/${NAMESPACE}`;
+export const DEPLOYMENTS = `/apis/apps/v1/namespaces/${NAMESPACE}/deployments`;
+export const INGRESS = `/apis/networking.k8s.io/v1/namespaces/${NAMESPACE}/ingresses/oya-browser`;
+export const ROUTE = 'oya-cdp-route';
+export const HOST = 'cdp.oyabrowser.com';
+export const WORKER = 'worker.oyabrowser.com';
+export const DIRECT = 'direct';
+export const LEGACY = 'legacy';
+export const TLS_TIMEOUT = 8_000;
+export const COMMAND_TIMEOUT = 180_000;
+export const RETRIES = 24;
+export const POLL_MS = 5_000;
+export const BAD_REQUEST = 400;
+export const UNAUTHORIZED = 401;
+export const NOT_FOUND = 404;
+export const WEBSOCKET_BYTES = 16;
+export const TICKET_BYTES = 32;

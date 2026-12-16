@@ -73,3 +73,50 @@ run "reject_reserved_origin" {
   variables { worker_ipv4 = "203.0.113.1" }
   expect_failures = [var.worker_ipv4]
 }
+
+run "cdp_off_by_default" {
+  command = plan
+  assert {
+    condition     = length(cloudflare_dns_record.cdp) == 0
+    error_message = "A worker-only deployment must not change CDP routing."
+  }
+}
+
+run "rollback_worker_retains_isolated_cdp" {
+  command = plan
+  variables {
+    cdp_enabled = true
+    direct      = false
+  }
+  assert {
+    condition = alltrue([
+      for r in cloudflare_dns_record.worker : r.proxied && r.content == var.ingress_ipv4
+      ]) && alltrue([
+      for r in cloudflare_dns_record.cdp : !r.proxied && r.content == var.worker_ipv4
+    ]) && length(cloudflare_dns_record.cdp) == 1 && length(cloudflare_dns_record.worker) == 1
+    error_message = "Worker rollback must retain the dedicated CDP record without exposing the shared ingress."
+  }
+}
+
+run "rollback_still_requires_separate_address" {
+  command = plan
+  variables {
+    cdp_enabled = true
+    direct      = false
+    worker_ipv4 = "34.99.1.42"
+  }
+  expect_failures = [var.worker_ipv4]
+}
+
+run "dedicated_address_only" {
+  command = plan
+  variables { cdp_enabled = true }
+  assert {
+    condition = length(cloudflare_dns_record.worker) == 1 && alltrue([
+      for r in cloudflare_dns_record.cdp :
+      r.name == "cdp.oyabrowser.com" && r.zone_id == var.zone_id && !r.proxied &&
+      r.content == var.worker_ipv4 && r.type == "A" && r.ttl == 1
+    ]) && length(cloudflare_dns_record.cdp) == 1
+    error_message = "CDP needs a separate DNS-only record on the isolated listener."
+  }
+}

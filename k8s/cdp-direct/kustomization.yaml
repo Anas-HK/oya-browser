@@ -1,0 +1,27 @@
+# Extend only the isolated worker load balancer. Ordinary releases never create this endpoint.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: oya-browser
+resources:
+- ../worker-direct
+configMapGenerator:
+- name: cdp-listener
+  files:
+  - listener.conf
+patches:
+- path: listener.yaml
+# The reserved IP and disruption budget stay under the original deployment's ownership.
+- patch: |-
+    $patch: delete
+    apiVersion: v1
+    kind: Service
+    metadata:
+      name: worker-direct
+      namespace: oya-browser
+- patch: |-
+    $patch: delete
+    apiVersion: policy/v1
+    kind: PodDisruptionBudget
+    metadata:
+      name: worker-direct
+      namespace: oya-browser

@@ -1,0 +1,69 @@
+# Protected deployment of the optional ticket-only listener. Staging never activates customer routing.
+name: Hosted CDP route
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Choose a routing operation
+        type: choice
+        required: true
+        options: [stage, activate, rollback]
+      verified_warm_comparison:
+        description: For activation, confirm fresh-ticket reconnect and alternating tests on the same warm worker passed
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  route:
+    if: github.ref == 'refs/heads/main' && (inputs.operation != 'activate' || inputs.verified_warm_comparison)
+    runs-on: ubuntu-24.04
+    environment: production
+    timeout-minutes: 20
+    concurrency:
+      group: deploy-oya-browser
+      cancel-in-progress: false
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        persist-credentials: false
+    - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
+      if: vars.GCP_WIF_PROVIDER != ''
+      with:
+        workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+        service_account: ${{ vars.GCP_DEPLOY_SA }}
+    - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
+      if: vars.GCP_WIF_PROVIDER == ''
+      with:
+        credentials_json: ${{ secrets.GKE_SA_KEY }}
+    - uses: google-github-actions/get-gke-credentials@3da1e46a907576cefaa90c484278bb5b259dd395
+      with:
+        cluster_name: ${{ secrets.GKE_CLUSTER }}
+        location: ${{ secrets.GKE_ZONE }}
+        project_id: ${{ secrets.GKE_PROJECT }}
+        use_dns_based_endpoint: true
+    - name: Verify Terraform for isolated DNS staging
+      if: inputs.operation == 'stage'
+      run: |
+        set -eu
+        cd "$RUNNER_TEMP"
+        curl -fsS --max-time 60 --retry 2 https://releases.hashicorp.com/terraform/1.14.4/terraform_1.14.4_linux_amd64.zip -o terraform.zip
+        echo "4a24b18865d9419ba7882567cb7429dd1525b3e2029a9e38f612d476ba8c3dea  terraform.zip" | sha256sum -c -
+        unzip -q terraform.zip terraform
+        echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+    - name: Stage TLS and DNS without changing ticket issuance
+      if: inputs.operation == 'stage'
+      env:
+        CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        TF_VAR_zone_id: ${{ secrets.CLOUDFLARE_ZONE_ID }}
+        TF_STATE_BUCKET: ${{ secrets.TF_STATE_BUCKET }}
+      run: node k8s/cdp-direct/manage.mjs stage
+    - name: Change new tickets without restarting browsers
+      if: inputs.operation != 'stage'
+      env:
+        OPERATION: ${{ inputs.operation }}
+        VERIFIED_WARM_COMPARISON: ${{ inputs.verified_warm_comparison }}
+      run: node k8s/cdp-direct/manage.mjs "$OPERATION"

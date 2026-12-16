@@ -42,6 +42,7 @@ if (!process.env.OYA_TEST_LIVE)
 // configuration see an empty kubeconfig and no service account, whatever context the shell holds. Suites
 // fake kubectl on PATH ahead of the stub. Its own switch, because a live database run must not open this too.
 if (!process.env.OYA_TEST_LIVE_K8S) {
+  delete process.env.OYA_CDP_ROUTE_FILE;
   process.env.PATH = `${join(import.meta.dirname, 'no-cluster')}:${process.env.PATH}`;
   process.env.KUBECONFIG = join(tmpdir(), 'oya-test-no-kubeconfig');
   for (const name of ['KUBERNETES_SERVICE_HOST', 'KUBERNETES_SERVICE_PORT', 'OYA_K8S_CONTEXT'])

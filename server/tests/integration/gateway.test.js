@@ -3,7 +3,7 @@
 
 import { createServer } from 'http';
 import express from 'express';
-import { mkdtempSync } from 'fs';
+import { mkdtempSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { WebSocket, WebSocketServer } from 'ws';
@@ -30,6 +30,7 @@ process.env.OYA_ALLOW_LEGACY_QUERY_KEYS = 'true';
 const { handleJsonVersion, handleJsonList, handleUpgrade, sessions } =
   await import('../../src/modules/gateway/service.ts');
 const { pool } = await import('../../src/modules/gateway/routing.ts');
+const { browserCdpUrl } = await import('../../src/modules/browsers/index.ts');
 const { CDPConnection } = await import('../../src/drivers/cdp.ts');
 const profiles = await import('../../src/modules/gateway/profiles.ts');
 const recorder = await import('../../src/modules/gateway/recorder.ts');
@@ -80,6 +81,58 @@ const origin = `127.0.0.1:${server.address().port}`;
 process.env.OYA_PUBLIC_WS_URL = `ws://${origin}/ws`;
 const provider = await nativeProvider({ initialUrl: siteUrl });
 const gwUrl = (qs = '') => `ws://${origin}/connect?token=tenant-key${qs}`;
+
+/** Route only the test connection to loopback. The exact generated path reaches the real gateway. */
+async function ticketed(browserId) {
+  const link = new URL(await browserCdpUrl({ headers: { host: origin } }, browserId, 'tenant-key'));
+  assert(link.origin === 'wss://cdp.oyabrowser.com', 'ticket points to the isolated listener');
+  return `ws://${origin}${link.pathname}${link.search}`;
+}
+
+/** A spent ticket must fail even when its original authenticated socket is still open. */
+function rejected(url) {
+  return new Promise((resolve) => {
+    const socket = new WebSocket(url);
+    socket.once('unexpected-response', (_req, res) => {
+      res.resume();
+      resolve(res.statusCode);
+    });
+    socket.once('error', () => resolve('error'));
+    socket.once('open', () => {
+      socket.close();
+      resolve('open');
+    });
+  });
+}
+
+/** Test a fresh reconnect and an in-place rollback against the registered native worker. */
+async function verifyTicketRoute(browserId) {
+  const route = join(DATA, 'route');
+  writeFileSync(route, 'direct');
+  process.env.OYA_CDP_ROUTE_FILE = route;
+  try {
+    const first = await ticketed(browserId);
+    const client = await new CDPConnection(first).connect();
+    assert((await rejected(first)) === 401, 'a consumed browser-bound ticket cannot reconnect');
+    client.close();
+    await verifyRollback(route, browserId);
+  } finally {
+    delete process.env.OYA_CDP_ROUTE_FILE;
+  }
+}
+
+/** A new ticket follows the restored route while the previously established session still works. */
+async function verifyRollback(route, browserId) {
+  const live = await new CDPConnection(await ticketed(browserId)).connect();
+  try {
+    writeFileSync(route, 'legacy');
+    const next = await browserCdpUrl({ headers: { host: origin } }, browserId, 'tenant-key');
+    assert(new URL(next).host === origin, 'rollback restores the original gateway for new tickets');
+    assert(!!(await live.send('Browser.getVersion')).product, 'fresh attachment survives rollback');
+  } finally {
+    live.close();
+  }
+}
 
 /** Minimal CDP client, the same thing Playwright is underneath. */
 async function client(qs = '') {
@@ -421,6 +474,8 @@ try {
       notCdpResult === 409,
       `an Oya client with its front door off has nothing to attach to (got ${notCdpResult})`,
     );
+
+    await verifyTicketRoute(fleetId);
 
     // The native worker's real authenticated control socket carries the relay.
     const relayed = await client(`&browser=${fleetId}`);

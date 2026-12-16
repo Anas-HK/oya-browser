@@ -6,6 +6,10 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Unreleased
 
+### Fixed
+
+- Added a dedicated, opt-in WebSocket route for lower-latency browser commands. Existing connections keep their original route. Retried starts now issue fresh tickets for the connected browser.
+
 ## [1.0.384](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.384) · 2026-12-16
 
 ### Fixed

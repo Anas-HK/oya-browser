@@ -1,4 +1,4 @@
-# Hosted Oya only. This root owns a single worker callback record, never the public site or the worker switch.
+# Hosted Oya only. The isolated callback and optional CDP records never manage the public site or server activation.
 terraform {
   required_version = ">= 1.12.0, < 2.0.0"
 
@@ -75,7 +75,7 @@ variable "worker_ipv4" {
   sensitive   = true
 
   validation {
-    condition = !var.enabled || !var.direct || (var.worker_ipv4 != var.ingress_ipv4 && try(
+    condition = !var.enabled || (!var.direct && !var.cdp_enabled) || (var.worker_ipv4 != var.ingress_ipv4 && try(
       cidrhost("${var.worker_ipv4}/32", 0) == var.worker_ipv4 &&
       can(cidrnetmask("${var.worker_ipv4}/32")) &&
       alltrue([for network in local.non_public :
