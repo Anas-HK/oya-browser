@@ -6,6 +6,10 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Unreleased
 
+### Fixed
+
+- Prevented repeated standby replacement during hosted browser releases. Kubernetes now updates the worker image without restarting the server a second time.
+
 ## [1.0.383](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.383) · 2026-12-16
 
 ### Changed

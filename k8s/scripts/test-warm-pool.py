@@ -29,11 +29,22 @@ def check_server(environment):
     assert 'configMapKeyRef' not in json.dumps([e for e in server['env'] if 'oya-worker-runtime' in str(e)])
     refs = [e["valueFrom"]["secretKeyRef"] for e in server["env"] if 'oya-worker-runtime' in str(e)]
     assert 'worker.example' not in str(docs) and 'fixture-project' not in str(docs)
+    flag = {"name": "OYA_K8S_PROJECTED_IMAGE", "value": "1"}
+    volumes = [v for v in spec.get("volumes", []) if v["name"] == "worker-image"]
     if environment == "dev":
+        assert flag not in server["env"] and not volumes
         assert spec.get("serviceAccountName") != ACCOUNT and not refs
         return
     assert docs["ServiceAccount", ACCOUNT]["metadata"]["namespace"] == "oya-browser"
     assert spec["serviceAccountName"] == ACCOUNT
+    assert flag in server["env"]
+    assert volumes == [{"name": "worker-image", "secret": {
+        "secretName": "oya-worker-runtime", "optional": True,
+        "items": [{"key": "OYA_CLOUD_IMAGE", "path": "image"}]}}]
+    mounts = [v for v in server["volumeMounts"] if v["name"] == "worker-image"]
+    assert mounts == [{"name": "worker-image", "mountPath": "/var/run/oya/worker", "readOnly": True}]
+    hpa = docs["HorizontalPodAutoscaler", "server-hpa"]["spec"]
+    assert hpa["minReplicas"] == hpa["maxReplicas"] == 1
     assert {"secretRef": {"name": "app-secrets"}} in server["envFrom"]
     assert any(r['key'] == 'OYA_K8S_WORKER_ROUTE_SECRET' for r in refs)
     assert len(refs) == 6 and all(r["optional"] and r["name"] == "oya-worker-runtime" for r in refs)

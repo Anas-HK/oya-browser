@@ -1,5 +1,8 @@
 /** Deployment-owned pool identity and safety limits. */
 export const POOL = 'oya-warm';
+
+/** The full Secret volume mount updates atomically. A subPath or an open file descriptor would stay stale. */
+export const IMAGE_FILE = '/var/run/oya/worker/image';
 /** API calls and standby capacity are bounded even if a setting is mistyped. */
 export const MAX_SIZE = 20;
 /** Replace aging pods well before their absolute Kubernetes deadline. */

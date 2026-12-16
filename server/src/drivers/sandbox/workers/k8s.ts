@@ -11,7 +11,7 @@
 import { kubectl } from '../../../modules/control/managed.ts';
 import { unset } from '../names.ts';
 import { podSpec } from './pod.ts';
-import { claim, findClaim, poolSettings, poolSize } from './warm/index.ts';
+import { claim, currentImage, findClaim, poolSettings, poolSize } from './warm/index.ts';
 
 /** The runtime's name, as OYA_CLOUD_RUNTIME selects it. */
 export const id = 'k8s';
@@ -37,7 +37,7 @@ export const missing = (env) => unset([['OYA_CLOUD_IMAGE', env.OYA_CLOUD_IMAGE]]
 /** A confirmed empty pool uses the existing cold path. Uncertain claims never fall through. */
 export async function create(config, spec) {
   const warm = poolSize(config) && (await claim(config, spec));
-  return warm || cold(config, spec);
+  return warm || cold(await currentImage(config), spec);
 }
 
 /**

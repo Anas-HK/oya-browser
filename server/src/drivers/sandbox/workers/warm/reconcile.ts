@@ -1,4 +1,5 @@
 /** Reconcile unique slots through a versioned ConfigMap shared by all replicas. */
+import { currentImage } from './image.ts';
 import { remember } from './candidates.ts';
 import { randomUUID } from 'node:crypto';
 import { POOL, BATCH, SESSION_BATCH, RESERVE_MS } from './constants.ts';
@@ -77,14 +78,19 @@ function slotMap(map, names, added, pending, pods) {
   return { apiVersion: 'v1', kind: 'ConfigMap', metadata, data };
 }
 
+/** A newer replica may have reserved and created a pod between our two reads. Recheck before retiring it. */
+function reserve(config, map, pods, next) {
+  const retiring = pods.some((p) => !next.names.includes(p.metadata.name) && !p.metadata.deletionTimestamp);
+  return (next.changed || retiring) && kube.writeSlots(config, next.object, !!map);
+}
+
 /** Replenish only standby capacity. Active workers never enter this fast loop. */
-export async function reconcile(config) {
-  const map = await kube.slots(config);
+export async function reconcile(initial) {
+  const map = await kube.slots(initial);
+  const config = initial.warmSize ? await currentImage(initial) : initial;
   const pods = await kube.workers(config, POOL + ' in (idle,draining)');
   const next = plan(map, pods, config);
-  // A newer replica may have reserved and created a pod between our two reads.
-  const retiring = pods.some((p) => !next.names.includes(p.metadata.name) && !p.metadata.deletionTimestamp);
-  const reserved = (next.changed || retiring) && (await kube.writeSlots(config, next.object, !!map));
+  const reserved = await reserve(config, map, pods, next);
   if (reserved === null) return;
   remember(config, pods, next.names);
   await applySlots(config, pods, next, reserved);

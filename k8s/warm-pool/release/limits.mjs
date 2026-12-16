@@ -12,6 +12,7 @@ export const RELEASE = /^v\d+\.\d+\.\d+$/;
 export const WORKERS = 'oya-browsers';
 export const RUNTIME = '/api/v1/namespaces/oya-browser/secrets/oya-worker-runtime';
 export const DEPLOYMENT = '/apis/apps/v1/namespaces/oya-browser/deployments/server';
+export const SERVER_PODS = '/api/v1/namespaces/oya-browser/pods?labelSelector=app%3Dserver';
 export const PODS = `/api/v1/namespaces/${WORKERS}/pods`;
 export const IMAGE = 'OYA_CLOUD_IMAGE';
 export const SOURCE = 'ghcr.io/oya-browser/oya-browser';

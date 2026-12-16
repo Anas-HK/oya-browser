@@ -2,19 +2,22 @@
 import { HttpError } from '../../../../platform/errors.ts';
 import { Status } from '../../../../platform/http-status.ts';
 import { checkCallback } from '../callback.ts';
+import { currentImage } from './image.ts';
 import { candidate } from './candidates.ts';
 import { control } from '../../../../modules/control/service.ts';
 import { PREFIX } from '../../names.ts';
 import { POOL, MAX_SIZE } from './constants.ts';
 import { ready, reusable, claimedDeadline } from './worker.ts';
 import * as kube from './repository.ts';
+export { currentImage } from './image.ts';
 export { reconcile, sweepClaims } from './reconcile.ts';
 
 /** Omitted leaves ordinary Kubernetes installations free of pool RBAC requirements. */
 export function poolSettings(env) {
   const setting = env.OYA_K8S_WARM_POOL_SIZE;
   if (setting === undefined) return {};
-  return { warmSize: setting };
+  const projected = env.OYA_K8S_PROJECTED_IMAGE === '1' ? { readProjectedImage: kube.readProjectedImage } : {};
+  return { warmSize: setting, ...projected };
 }
 
 /** Only launch and refill depend on a valid size. Lookup and removal must always work. */
@@ -60,7 +63,8 @@ function assignmentError(error) {
 }
 
 /** Losing a version race is a definite miss. A transport failure propagates without another launch. */
-export async function claim(config, spec, service = control()) {
+export async function claim(initial, spec, service = control()) {
+  const config = await currentImage(initial);
   const hint = candidate(config);
   const chosen = hint && (await take(config, hint, spec));
   if (chosen) return assign(config, chosen, spec, service);

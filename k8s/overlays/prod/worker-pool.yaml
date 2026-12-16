@@ -7,9 +7,20 @@ spec:
   template:
     spec:
       serviceAccountName: oya-pool-controller
+      # Mount only the image key. Mounting it via subPath would freeze it at startup.
+      volumes:
+      - name: worker-image
+        secret:
+          secretName: oya-worker-runtime
+          optional: true
+          items:
+          - {key: OYA_CLOUD_IMAGE, path: image}
       containers:
       - name: server
+        volumeMounts:
+        - {name: worker-image, mountPath: /var/run/oya/worker, readOnly: true}
         env:
+        - {name: OYA_K8S_PROJECTED_IMAGE, value: "1"}
         - name: OYA_CLOUD_RUNTIME
           valueFrom:
             secretKeyRef: {name: oya-worker-runtime, key: OYA_CLOUD_RUNTIME, optional: true}

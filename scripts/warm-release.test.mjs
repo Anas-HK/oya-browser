@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { release } from '../k8s/warm-pool/release/rollout.mjs';
 import { isolated } from '../k8s/warm-pool/release/workers.mjs';
-import { DEPLOYMENT, IMAGE, PODS, RUNTIME, SOURCE } from '../k8s/warm-pool/release/limits.mjs';
+import { DEPLOYMENT, IMAGE, PODS, RUNTIME, SOURCE, SERVER_PODS } from '../k8s/warm-pool/release/limits.mjs';
 
 const env = { GITHUB_REF_NAME: 'v1.2.3' };
 const oldImage = 'fixture/old';
@@ -36,12 +36,21 @@ function deployment() {
   const server = {
     name: 'server',
     image: SOURCE + '-server:' + env.GITHUB_REF_NAME,
-    env: [{ name: IMAGE, valueFrom }],
+    env: [
+      { name: IMAGE, valueFrom },
+      { name: 'OYA_K8S_PROJECTED_IMAGE', value: '1' },
+    ],
+    volumeMounts: [{ name: 'worker-image', mountPath: '/var/run/oya/worker', readOnly: true }],
   };
+  const secret = { secretName: 'oya-worker-runtime', items: [{ key: IMAGE, path: 'image' }] };
+  const volumes = [{ name: 'worker-image', secret }];
   return {
     metadata: { uid: 'control', generation: 1 },
     status: { replicas: 1, availableReplicas: 1, updatedReplicas: 1, observedGeneration: 1 },
-    spec: { replicas: 1, template: { metadata: { annotations: { preserve: 'yes' } }, spec: { containers: [server] } } },
+    spec: {
+      replicas: 1,
+      template: { metadata: { annotations: { preserve: 'yes' } }, spec: { containers: [server], volumes } },
+    },
   };
 }
 
@@ -71,11 +80,13 @@ function fixture() {
     return structuredClone(obj);
   }
   function call(method, path, body) {
-    if (method === 'PATCH' && [RUNTIME, DEPLOYMENT].includes(path)) return patch(path, body);
+    if (method === 'PATCH' && [RUNTIME].includes(path)) return patch(path, body);
     if (method === 'GET' && path === RUNTIME) return state.secret;
     if (method === 'GET' && path === PODS + '?labelSelector=oya-release-check')
       return { items: state.pod ? [state.pod] : [] };
     if (method === 'GET' && path === DEPLOYMENT) return state.deployment;
+    if (method === 'GET' && path === SERVER_PODS)
+      return { items: [{ metadata: { uid: 'serving' }, spec: state.deployment.spec.template.spec, status: ready }] };
     if (method === 'GET' && path === PODS + '?labelSelector=oya-warm%3Didle') return { items: [worker(state)] };
     if (method === 'POST' && path === PODS) {
       state.probes++;
@@ -112,12 +123,12 @@ function fixture() {
 
 test('changes only the image, waits for a replacement and does not restart again on retry', async () => {
   const f = fixture();
-  assert.deepEqual(await f.run(), { ok: true, message: 'Updated v1.2.3. Verified idle workers: 1.' });
+  assert.deepEqual(await f.run(), { ok: true, message: 'v1.2.3. Worker image updated. Verified 1 idle worker.' });
   assert.deepEqual(f.secret.data, { ...secret().data, [IMAGE]: encode(nextImage) });
   assert.equal(f.deployment.spec.template.metadata.annotations.preserve, 'yes');
-  assert.match((await f.run()).message, /Already current/);
+  assert.match((await f.run()).message, /Worker image already current. Readiness verified for 1 idle worker/);
   assert.equal(f.probes, 1);
-  assert.deepEqual(f.writes, [RUNTIME, DEPLOYMENT]);
+  assert.deepEqual(f.writes, [RUNTIME]);
   assert.equal(f.pod, null);
 });
 
@@ -173,15 +184,85 @@ for (const mode of ['lost create', 'not ready', 'replaced'])
     assert.deepEqual(f.writes, []);
   });
 
-test('a lost server restart acknowledgement is confirmed by its unique annotation', async () => {
+test('one apply may leave a terminating controller beyond rollout success, so wait before publishing', async () => {
   const f = fixture();
+  let controllerReads = 0;
   f.intercept = ({ method, path, perform }) => {
+    if (method === 'PATCH') assert.equal(controllerReads, 2);
     const result = perform();
-    if (method === 'PATCH' && path === DEPLOYMENT) throw Error();
+    if (path === SERVER_PODS && ++controllerReads === 1) {
+      result.items.push({ metadata: { deletionTimestamp: 'pending' }, status: ready });
+    }
     return result;
   };
-  assert.equal((await f.run()).ok, true);
-  assert.deepEqual(f.writes, [RUNTIME, DEPLOYMENT]);
+  const wait = async (_, check) => {
+    if (!(await check())) assert.equal(await check(), true);
+  };
+  assert.equal((await f.run({ wait })).ok, true);
+  assert.deepEqual(f.writes, [RUNTIME]);
+});
+
+test('an old or terminating controller cannot refresh the runtime even if Kubernetes reports rollout success', async () => {
+  const f = fixture();
+  f.intercept = ({ path, perform }) => {
+    const result = perform();
+    if (path === SERVER_PODS) result.items[0].metadata.deletionTimestamp = 'pending';
+    return result;
+  };
+  assert.equal((await f.run()).ok, false);
+  assert.deepEqual(f.writes, []);
+});
+
+test('refuses multiple desired server replicas until the pool supports overlapping controllers', async () => {
+  const f = fixture();
+  f.deployment.spec.replicas = 2;
+  assert.equal((await f.run()).ok, false);
+  assert.equal(f.mirrors, 0);
+  assert.deepEqual(f.writes, []);
+});
+
+test('refuses stale mounts, wrong Secret items and disabled projection before mirroring', async () => {
+  for (const alter of [
+    (spec) => (spec.containers[0].volumeMounts[0].subPath = 'image'),
+    (spec) => (spec.volumes[0].secret.items[0].key = 'wrong'),
+    (spec) => spec.containers[0].env.pop(),
+  ]) {
+    const f = fixture();
+    alter(f.deployment.spec.template.spec);
+    assert.equal((await f.run()).ok, false);
+    assert.equal(f.mirrors, 0);
+  }
+});
+
+test('delayed projection requires a matching ready standby without a second server revision', async () => {
+  const f = fixture();
+  let stale = 2;
+  f.intercept = ({ path, perform }) => {
+    const result = perform();
+    if (path.includes('labelSelector=oya-warm') && stale > 0) {
+      result.items[0].spec.containers[0].image = oldImage;
+      stale--;
+    }
+    return result;
+  };
+  const wait = async (_, check) => {
+    for (let i = 0; i < 3; i++) if (await check()) return;
+    throw Error('timeout');
+  };
+  assert.equal((await f.run({ wait })).ok, true);
+  assert.equal(stale, 0);
+  assert.deepEqual(f.writes, [RUNTIME]);
+});
+
+test('a changed controller generation during the drain cancels the change before the Secret write', async () => {
+  const f = fixture();
+  f.intercept = ({ path, perform }) => {
+    const result = perform();
+    if (path === SERVER_PODS) f.deployment.metadata.generation++;
+    return result;
+  };
+  assert.match((await f.run()).message, /Configuration changed/);
+  assert.deepEqual(f.writes, []);
 });
 
 for (const cause of ['wrong image', 'wrong route', 'partial reserve', 'server not ready'])
@@ -189,7 +270,7 @@ for (const cause of ['wrong image', 'wrong route', 'partial reserve', 'server no
     const f = fixture();
     f.intercept = ({ path, method, perform }) => {
       const result = perform();
-      if (f.writes.length === 2 && method === 'GET') {
+      if (f.writes.length === 1 && method === 'GET') {
         if (path.startsWith(PODS + '?')) {
           if (cause === 'wrong image') result.items[0].spec.containers[0].image = oldImage;
           if (cause === 'wrong route') result.items[0].spec.containers[0].env = [];
@@ -203,7 +284,7 @@ for (const cause of ['wrong image', 'wrong route', 'partial reserve', 'server no
     assert.equal(result.ok, false);
     assert.match(result.message, /Rollback verified/);
     assert.deepEqual(f.secret.data, secret().data);
-    assert.deepEqual(f.writes, [RUNTIME, DEPLOYMENT, RUNTIME, DEPLOYMENT]);
+    assert.deepEqual(f.writes, [RUNTIME, RUNTIME]);
   });
 
 for (const when of ['before', 'after'])
@@ -227,7 +308,7 @@ for (const when of ['before', 'after'])
 test('a failed rollback is reported without server output', async () => {
   const f = fixture();
   f.intercept = ({ method, path, perform }) => {
-    if (path.includes('labelSelector=oya-warm') || (method === 'PATCH' && f.writes.length === 2))
+    if (path.includes('labelSelector=oya-warm') || (method === 'PATCH' && f.writes.length === 1))
       throw Error('hidden details');
     return perform();
   };
@@ -311,3 +392,17 @@ test('a create that outlives its cleanup read is reaped on a later run', async (
   assert.equal((await f.run()).ok, true);
   assert.equal(f.pod, null);
 });
+
+for (const phase of ['Failed', 'Succeeded', 'Pending', 'Running', 'Unknown', undefined]) {
+  test('controller drain checks a retained predecessor with phase ' + phase, async () => {
+    const f = fixture();
+    f.intercept = ({ path, perform }) => {
+      const result = perform();
+      if (path === SERVER_PODS) result.items.unshift({ metadata: {}, status: { phase } });
+      return result;
+    };
+    const terminal = phase === 'Failed' || phase === 'Succeeded';
+    assert.equal((await f.run()).ok, terminal);
+    assert.deepEqual(f.writes, terminal ? [RUNTIME] : []);
+  });
+}

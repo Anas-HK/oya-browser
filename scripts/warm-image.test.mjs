@@ -97,11 +97,17 @@ test('full releases consume their own build output inside the serialized deploy,
   assert.match(build, /docker\/build-push-action@\w+.*\n +id: browser/);
   assert.match(deploy, /group: deploy-oya-browser\s+cancel-in-progress: false/);
   assert.match(deploy, /packages: read/);
+  assert.match(deploy, /Apply pinned images with Kustomize[^]*kubectl apply -k k8s\/overlays\/release/);
+  assert.match(deploy, /node k8s\/scripts\/release-overlay.mjs/);
+  for (const name of ['app', 'portals'])
+    assert.ok(deploy.includes(`-o jsonpath='{.metadata.resourceVersion}' > "$RUNNER_TEMP/${name}-revision"`));
+  assert.doesNotMatch(deploy, /kubectl (?:patch deployment|rollout restart)|Rolling restart/);
+  assert.equal(deploy.match(/kubectl rollout status deployment\//g).length, 3);
   assert.match(deploy, /WORKER_DIGEST: \$\{\{ needs\['build-browser'\].outputs.digest \}\}/);
   assert.match(deploy, /WORKER_PROJECT: \$\{\{ secrets.GKE_PROJECT \}\}/);
   assert.match(
     deploy,
-    /Wait for rollout[^]*Refresh warm browser image[^]*run: node k8s\/warm-pool\/release\/index.mjs/,
+    /Wait for Kubernetes rollouts[^]*Refresh warm browser image[^]*run: node k8s\/warm-pool\/release\/index.mjs/,
   );
   assert.doesNotMatch(flow.split('\n  server-only:\n')[1], /warm-pool\/release/);
 });

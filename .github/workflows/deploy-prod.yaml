@@ -672,7 +672,7 @@ jobs:
           DAYTONA_SNAPSHOT=$(kubectl get secret app-secrets -n ${{ env.NAMESPACE }} \
             -o jsonpath='{.data.DAYTONA_SNAPSHOT}' 2>/dev/null | base64 -d || true)
           DAYTONA_SNAPSHOT="${DAYTONA_SNAPSHOT:-$DAYTONA_SNAPSHOT_FALLBACK}"
-          echo "::warning::Snapshot registration failed; cloud browsers stay on ${DAYTONA_SNAPSHOT}"
+          echo "::warning::Snapshot registration failed. Keeping the previous cloud browser snapshot."
         fi
         : "${DAYTONA_SNAPSHOT:?No snapshot registered and none deployed before}"
         kubectl create secret generic app-secrets \
@@ -719,7 +719,8 @@ jobs:
           --from-literal=DEMO_MOCK_PASSWORD="${DEMO_MOCK_PASSWORD}" \
           --from-literal=DEMO_AVAILITY_TOTP="${DEMO_AVAILITY_TOTP}" \
           --from-literal=DEMO_CARELON_TOTP="${DEMO_CARELON_TOTP}" \
-          -n ${{ env.NAMESPACE }} --dry-run=client -o yaml | kubectl apply -f -
+          -n ${{ env.NAMESPACE }} --dry-run=client -o yaml | \
+          kubectl apply -f - -o jsonpath='{.metadata.resourceVersion}' > "$RUNNER_TEMP/app-revision"
         # Unset, the hosted mocks would accept the published password and seeds, so the deploy refuses.
         : "${DEMO_MOCK_PASSWORD:?Set the DEMO_MOCK_PASSWORD secret}"
         : "${DEMO_AVAILITY_TOTP:?Set the DEMO_AVAILITY_TOTP secret}"
@@ -728,7 +729,8 @@ jobs:
           --from-literal=MOCK_PASSWORD="${DEMO_MOCK_PASSWORD}" \
           --from-literal=MOCK_AVAILITY_TOTP="${DEMO_AVAILITY_TOTP}" \
           --from-literal=MOCK_CARELON_TOTP="${DEMO_CARELON_TOTP}" \
-          -n ${{ env.NAMESPACE }} --dry-run=client -o yaml | kubectl apply -f -
+          -n ${{ env.NAMESPACE }} --dry-run=client -o yaml | \
+          kubectl apply -f - -o jsonpath='{.metadata.resourceVersion}' > "$RUNNER_TEMP/portals-revision"
 
     - name: Create GHCR pull secret
       env:
@@ -741,14 +743,12 @@ jobs:
           --docker-password="${GHCR_PAT}" \
           -n ${{ env.NAMESPACE }}
 
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: 24
     - name: Pin images to this release
-      # :latest is still pushed for convenience, but a Deployment that names it
-      # re-pulls whatever latest means *now* on every restart, eviction or node
-      # drain, and `kubectl rollout undo` cannot roll back a moving tag. The
-      # immutable tag was pushed by build-image; use it.
-      run: |
-        sed -i "s|newTag: latest|newTag: ${GITHUB_REF_NAME}|g" k8s/overlays/prod/kustomization.yaml
-        grep newTag k8s/overlays/prod/kustomization.yaml
+      # Include only Secret versions, so new settings and images share one rollout.
+      run: node k8s/scripts/release-overlay.mjs
 
     # The hosted image starts the server directly, so create billing adjustment and
     # persona group tables before any new pod can read them. These additive migrations are safe to retry.
@@ -761,19 +761,12 @@ jobs:
         # Keel has its own database once KEEL_DATABASE_URL is set; until then its tables stay in the main one.
         if [ -n "$KEEL_DATABASE_URL" ]; then scripts/migrate-in-cluster.sh "$NAMESPACE" keel "$KEEL_DATABASE_URL" server/migrations/postgres/000_bootstrap.sql server/migrations/024_keel_usage.sql server/migrations/026_keel_activity.sql; fi
 
-    - name: Deploy with Kustomize
-      run: kubectl apply -k k8s/overlays/prod
+    # One change to each pod template. A second patch can leave a terminating
+    # server running the previous pool configuration until its grace period ends.
+    - name: Apply pinned images with Kustomize
+      run: kubectl apply -k k8s/overlays/release
 
-    - name: Rolling restart
-      run: |
-        kubectl patch deployment server -n ${{ env.NAMESPACE }} \
-          -p "{\"spec\":{\"template\":{\"metadata\":{\"annotations\":{\"rollout\":\"$(date +%s)\"}}}}}" || true
-        kubectl patch deployment browser -n ${{ env.NAMESPACE }} \
-          -p "{\"spec\":{\"template\":{\"metadata\":{\"annotations\":{\"rollout\":\"$(date +%s)\"}}}}}" || true
-        kubectl patch deployment portal-mocks -n ${{ env.NAMESPACE }} \
-          -p "{\"spec\":{\"template\":{\"metadata\":{\"annotations\":{\"rollout\":\"$(date +%s)\"}}}}}" || true
-
-    - name: Wait for rollout
+    - name: Wait for Kubernetes rollouts
       # No `|| true`, a stuck rollout (ImagePullBackOff, unschedulable) must
       # fail the job instead of reporting a green deploy that never landed.
       run: |
@@ -785,12 +778,9 @@ jobs:
       if: failure()
       run: echo 'Deployment failed. Review cluster events privately.' >> "$GITHUB_STEP_SUMMARY"
 
-    # The server consumes the worker image from a Secret, independently of the browser Deployment.
-    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-      with:
-        node-version: 24
+    # Kubernetes projects the worker image independently of the browser Deployment.
     - name: Refresh warm browser image
-      timeout-minutes: 25
+      timeout-minutes: 30
       env:
         WORKER_DIGEST: ${{ needs['build-browser'].outputs.digest }}
         WORKER_PROJECT: ${{ secrets.GKE_PROJECT }}

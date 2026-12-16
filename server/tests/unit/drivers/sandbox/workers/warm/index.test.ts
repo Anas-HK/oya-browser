@@ -32,6 +32,7 @@ const pod={metadata:{name:'oya-warm-fixture',uid:'pod-1',resourceVersion:'14',cr
  labels:{'oya-warm':claimed?'claimed':'idle'},annotations:claimed?{'oya-browser-id':'abc','oya-owner':'owner'}:{}},
  spec:{activeDeadlineSeconds:5100,containers:[{image:'oya:test'}]},
  status:{phase:'Running',startTime:now,conditions:[{type:'Ready',status:mode==='pending'?'False':'True'}]}};
+if(mode==='projected')pod.spec.containers[0].image='registry.example/browser@sha256:'+'a'.repeat(64);
 if(mode==='stuck'){pod.status.phase='Failed';if(args[0]==='delete')fail('forbidden');}
 if(mode==='first-race'&&args[1]==='configmap')reply('');
 if(mode==='first-race'&&args[0]==='create')fail('Error from server (AlreadyExists): slot map exists');
@@ -251,4 +252,43 @@ it('rechecks cached public candidates after opt-in and retires them without assi
   assert.equal(patchBody(calls('patch')[0]).metadata.labels['oya-warm'], 'draining');
   assert.equal(calls('delete').length, 1);
   assert.equal(calls('exec').length, 0);
+});
+
+const pinned = (digit) => 'registry.example/browser@sha256:' + digit.repeat(64);
+it('replenishes using the projected image instead of the startup digest', async () => {
+  process.env.FAKE_WARM = 'empty';
+  await reconcile({ ...config, image: pinned('a'), readProjectedImage: async () => pinned('b') });
+  assert.equal(calls('create').length, 1);
+  assert.equal(JSON.parse(calls('create')[0].stdin).spec.containers[0].image, pinned('b'));
+});
+
+it('a missing projection never drains standby capacity', async () => {
+  await assert.rejects(reconcile({ ...config, image: pinned('a'), readProjectedImage: async () => '' }), {
+    status: 503,
+  });
+  for (const verb of ['patch', 'delete', 'replace', 'create']) assert.equal(calls(verb).length, 0);
+});
+
+it('a claim rechecks the projected image before accepting a stale hint or discovery result', async () => {
+  process.env.FAKE_WARM = 'projected';
+  const prior = { ...config, image: pinned('a') };
+  await reconcile(prior);
+  cli.reset();
+  const result = await claim({ ...prior, readProjectedImage: async () => pinned('b') }, spec, service);
+  assert.equal(result, null);
+  assert.equal(calls('patch').length, 0);
+  assert.equal(calls('exec').length, 0);
+});
+
+it('uses the projected digest for a cold Kubernetes launch too', async () => {
+  process.env.FAKE_WARM = 'empty';
+  await k8s.create({ ...config, image: pinned('a'), readProjectedImage: async () => pinned('b') }, spec);
+  const [pod] = calls('create').map((c) => JSON.parse(c.stdin));
+  assert.equal(pod.spec.containers[0].image, pinned('b'));
+});
+
+it('can drain an existing reserve even when the image mount disappears', async () => {
+  await reconcile({ ...config, warmSize: 0, readProjectedImage: async () => '' });
+  assert.equal(calls('delete').length, 1);
+  assert.equal(calls('create').length, 0);
 });

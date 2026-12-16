@@ -1,8 +1,12 @@
 /** Kubernetes operations for the pool. Every destructive transition is fenced by object version. */
+import { readFile } from 'node:fs/promises';
 import { kubectl, withPrivateFile } from '../../../../modules/control/managed.ts';
-import { POOL, DELIVERY } from './constants.ts';
+import { POOL, DELIVERY, IMAGE_FILE } from './constants.ts';
 import { cluster } from './kube-config.ts';
 import { exec, patch as patchDirect } from './kube-api.ts';
+
+/** Open on each operation so a projected Secret update never requires restarting the server. */
+export const readProjectedImage = () => readFile(IMAGE_FILE, 'utf8');
 
 /** List only objects allocated by the pool in the dedicated operator namespace. */
 export async function workers(config, selector = POOL) {

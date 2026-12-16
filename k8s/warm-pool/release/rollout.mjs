@@ -1,7 +1,7 @@
 /** Version-checked release transaction. The pool controller alone retires and replenishes idle pods. */
-import { randomUUID } from 'node:crypto';
+import { consumesImage, settled } from './controller.mjs';
 import { isDeepStrictEqual } from 'node:util';
-import { CONFLICT, DEPLOYMENT, IMAGE, INVALID_PATCH, RELEASE, ROLLOUT_MS, RUNTIME, SOURCE } from './limits.mjs';
+import { CONFLICT, DEPLOYMENT, IMAGE, INVALID_PATCH, RELEASE, ROLLOUT_MS, RUNTIME } from './limits.mjs';
 import { settings, probe, reap, replenished, until } from './workers.mjs';
 import { mirror } from './image.mjs';
 
@@ -46,59 +46,22 @@ async function replace(api, prior, image) {
   return next;
 }
 
-/** Only the deployed release, still consuming this runtime Secret, may refresh workers. */
-function controller(deployment, tag) {
-  const server = deployment.spec.template.spec.containers.find((c) => c.name === 'server');
-  const source = server?.env?.find((e) => e.name === IMAGE)?.valueFrom?.secretKeyRef;
-  if (server?.image !== SOURCE + '-server:' + tag || source?.name !== 'oya-worker-runtime' || source.key !== IMAGE)
-    throw new Conflict();
-  return deployment;
-}
-
-/** RollingUpdate must finish before an idle browser can prove the new server has read its settings. */
-function rolled(d) {
-  const wanted = d.spec.replicas;
-  const status = d.status;
-  return (
-    wanted > 0 &&
-    status.observedGeneration === d.metadata.generation &&
-    status.updatedReplicas === wanted &&
-    status.availableReplicas === wanted &&
-    status.replicas === wanted
-  );
-}
-
 /** The existing deploy workflow serializes releases. Also protect against an operator editing the pod template. */
 function sameDeployment(a, b) {
   if (!uid(a) || uid(a) !== uid(b) || a.metadata.generation !== b.metadata.generation) throw new Conflict();
 }
 
-/** A unique annotation lets a timed-out PATCH be distinguished from someone else's restart. */
-async function restart(api, before) {
-  const token = randomUUID();
-  const value = { ...before.spec.template.metadata.annotations, rollout: token };
-  const patch = [
-    test('/metadata/uid', uid(before)),
-    test('/metadata/generation', before.metadata.generation),
-    { op: 'add', path: '/spec/template/metadata/annotations', value },
-  ];
-  const next = await api('PATCH', DEPLOYMENT, patch).catch(() => api('GET', DEPLOYMENT));
-  if (uid(next) !== uid(before) || next.spec.template.metadata.annotations?.rollout !== token) {
-    sameDeployment(before, next);
-    throw Error();
-  }
-  return next;
-}
-
-/** Monitor both generations until all replicas and the full idle reserve agree. */
-async function verify(ctx, secret, config) {
+/** Old server pods can still act on their startup settings after a successful Deployment rollout. */
+async function waitForController(ctx, secret, config = undefined) {
   const { api, wait } = ctx;
   await wait(ROLLOUT_MS, async () => {
     const current = await api('GET', DEPLOYMENT);
     sameDeployment(ctx.deployment, current);
     sameSecret(secret, await api('GET', RUNTIME));
-    return rolled(current) && (await replenished(api, config));
+    if (!(await settled(api, current, ctx.tag))) return false;
+    return !config || replenished(api, config);
   });
+  await guard(ctx, secret);
 }
 
 /** Refuse to change any runtime other than the one checked before the potentially slow mirror and probe. */
@@ -112,8 +75,7 @@ async function recover(ctx) {
   if (!ctx.changed) return 'No rollback needed.';
   await guard(ctx, ctx.changed);
   const restored = await replace(ctx.api, ctx.changed, ctx.before.image);
-  ctx.deployment = await restart(ctx.api, ctx.deployment);
-  await verify(ctx, restored, ctx.before);
+  await waitForController(ctx, restored, ctx.before);
   return 'Rollback verified.';
 }
 
@@ -132,18 +94,16 @@ async function failure(ctx, error) {
   }
 }
 
-/** A retry with the right digest still has to prove readiness, including after an interrupted server refresh. */
+/** Kubernetes updates the mounted key in place. The server keeps its connections while the reserve converges. */
 async function upgrade(ctx, prior, target) {
   ctx.stage = 'worker probe';
   await probe(ctx.api, target, ctx.wait);
+  ctx.stage = 'controller drain';
+  await waitForController(ctx, prior);
   ctx.stage = 'runtime update';
-  await guard(ctx, prior);
   ctx.changed = await replace(ctx.api, prior, target.image);
-  ctx.stage = 'server rollout';
-  await guard(ctx, ctx.changed);
-  ctx.deployment = await restart(ctx.api, ctx.deployment);
   ctx.stage = 'rollout verification';
-  await verify(ctx, ctx.changed, target);
+  await waitForController(ctx, ctx.changed, target);
 }
 
 /** Skip opt-outs before obtaining registry credentials. Validate every mutable input before publishing. */
@@ -154,7 +114,10 @@ async function refresh(ctx, env) {
   if (!ctx.before) return 'Skipped. Warm pool disabled.';
   const tag = env.GITHUB_REF_NAME;
   if (!RELEASE.test(tag)) throw Error();
-  ctx.deployment = controller(await ctx.api('GET', DEPLOYMENT), tag);
+  ctx.tag = tag;
+  ctx.deployment = await ctx.api('GET', DEPLOYMENT);
+  const { replicas, template } = ctx.deployment.spec;
+  if (replicas !== 1 || !consumesImage(template.spec, tag)) throw new Conflict();
   ctx.stage = 'probe cleanup';
   await reap(ctx.api);
   ctx.stage = 'image mirror';
@@ -162,9 +125,11 @@ async function refresh(ctx, env) {
   const current = ctx.before.image === image;
   if (current) {
     ctx.stage = 'readiness verification';
-    await verify(ctx, prior, ctx.before);
+    await waitForController(ctx, prior, ctx.before);
   } else await upgrade(ctx, prior, { ...ctx.before, image });
-  return (current ? 'Already current' : 'Updated') + ' ' + tag + '. Verified idle workers: ' + ctx.before.count + '.';
+  const result = current ? 'Worker image already current. Readiness verified for' : 'Worker image updated. Verified';
+  const count = ctx.before.count;
+  return tag + '. ' + result + ' ' + count + ' idle worker' + (count === 1 ? '.' : 's.');
 }
 
 /** The caller owns output and exit status. Throw no upstream text into a public runner log. */
