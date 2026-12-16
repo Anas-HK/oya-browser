@@ -185,7 +185,7 @@ A self-hosted server also sends one anonymous ping a day, which is not optional;
 
 #### Kubernetes warm pool
 
-Use a dedicated namespace for one control plane, with the same settings on every replica. Select `k8s` for the browsers you want to run there. Use a pinned browser image with warm startup support, a reachable `OYA_PUBLIC_WS_URL` and a server installation with `kubectl` on PATH. The stock server Dockerfile does not install it.
+Use a dedicated namespace for one control plane, with the same settings on every replica. Select `k8s` for the browsers you want to run there. Use a pinned browser image with warm startup support, a reachable `OYA_PUBLIC_WS_URL` and a server installation with `kubectl` on PATH. The stock server image includes the pinned client. See the [hosted rollout checklist](../k8s/warm-pool/README.md).
 
 Restrict pod creation, modification and exec to trusted operators and the control plane. In that namespace the server needs pod get/list/create/patch/delete, pod exec get/create, Secret create for cold starts, and ConfigMap get/create/update for `oya-warm`. Keep browser pods isolated from each other and private infrastructure with network policies. Never mix other projects or untrusted workloads in that namespace.
 

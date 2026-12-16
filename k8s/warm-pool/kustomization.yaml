@@ -1,0 +1,7 @@
+# Apply separately so the production overlay cannot rewrite the worker namespace.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- namespace.yaml
+- network.yaml
+- permissions.yaml

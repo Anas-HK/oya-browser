@@ -1,3 +1,6 @@
+# Pin the multi-architecture Kubernetes client used by the optional pod runtime.
+FROM registry.k8s.io/kubectl:v1.36.6@sha256:0650805141538d13ccbb6bb9e0dd647bc415bc002898357970211c4d47224396 AS kubectl
+
 # ── Stage 1: Build Next.js UI ──
 FROM node:24-alpine AS ui-build
 
@@ -22,6 +25,7 @@ WORKDIR /app
 
 # Managed runtime operators may mount a Docker socket explicitly.
 RUN apk add --no-cache docker-cli
+COPY --from=kubectl /bin/kubectl /usr/local/bin/kubectl
 
 # Install server deps (production only)
 COPY server/package.json server/package-lock.json ./

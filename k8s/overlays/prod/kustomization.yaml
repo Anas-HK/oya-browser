@@ -9,6 +9,7 @@ resources:
 - worker.yaml
 - cert.yaml
 - portal-mocks.yaml
+- worker-identity.yaml
 
 replicas:
 - name: browser
@@ -61,3 +62,5 @@ patches:
               value: "1"
 # Only new hosted Daytona workers use the verified endpoint. Remove this patch to roll back.
 - path: worker-callback.yaml
+# Staged independently. See ../../warm-pool/README.md for activation and rollback.
+- path: worker-pool.yaml

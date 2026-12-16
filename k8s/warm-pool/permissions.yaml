@@ -1,0 +1,34 @@
+# Server-side pod assignment and cleanup. No Secret reads, service-account changes or role grants.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: oya-worker-lifecycle
+  namespace: oya-browsers
+rules:
+- apiGroups: [""]
+  resources: ["pods"]
+  verbs: ["get", "list", "create", "patch", "delete"]
+- apiGroups: [""]
+  resources: ["pods/exec"]
+  verbs: ["get", "create"]
+- apiGroups: [""]
+  resources: ["secrets", "configmaps"]
+  verbs: ["create"]
+- apiGroups: [""]
+  resources: ["configmaps"]
+  resourceNames: ["oya-warm"]
+  verbs: ["get", "update"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: oya-worker-lifecycle
+  namespace: oya-browsers
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: oya-worker-lifecycle
+subjects:
+- kind: ServiceAccount
+  name: oya-pool-controller
+  namespace: oya-browser

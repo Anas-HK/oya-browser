@@ -1,0 +1,5 @@
+# Only the hosted control plane uses this identity. Its RoleBinding lives with the workers.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: oya-pool-controller
