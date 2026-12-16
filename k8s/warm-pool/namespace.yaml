@@ -1,0 +1,15 @@
+# No product secrets or application services share this namespace.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: oya-browsers
+  labels:
+    pod-security.kubernetes.io/enforce: baseline
+---
+# The GKE node identity pulls the digest from Artifact Registry. Browsers get no credentials for it.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: default
+  namespace: oya-browsers
+automountServiceAccountToken: false
