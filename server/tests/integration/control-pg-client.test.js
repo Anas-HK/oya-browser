@@ -22,6 +22,9 @@ const { pgRemote, closePgPool } = await import('../../src/modules/control/pg-cli
 const { ControlStore } = await import('../../src/modules/control/store.ts');
 const { ControlService, instanceId } = await import('../../src/modules/control/service.ts');
 
+const { checkEventReads } = await import('./control-pg-events.js');
+await checkEventReads(process.env.DATABASE_URL);
+
 const { checkCommandGates } = await import('./control-pg-gates.js');
 await checkCommandGates(process.env.DATABASE_URL);
 

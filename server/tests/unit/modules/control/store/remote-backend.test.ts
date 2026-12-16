@@ -39,6 +39,18 @@ describe('RemoteBackend calls', () => {
     });
   });
 
+  it('skips the event RPC for an empty delivery batch', async () => {
+    const c = client();
+    assert.deepEqual(await new RemoteBackend(c).events({ seqs: [] }), []);
+    assert.equal(c.calls.length, 0);
+  });
+
+  it('forwards a nonempty delivery batch to the event reader', async () => {
+    const c = client({ data: [{ id: 7 }] });
+    assert.deepEqual(await new RemoteBackend(c).events({ seqs: [7] }), [{ id: 7 }]);
+    assert.deepEqual(c.calls[0].args.seqs, [7]);
+  });
+
   it('verifies a project’s event chain inside the database, through control_verify_events', async () => {
     const c = client({ data: { ok: true, checked: 2 } });
     assert.deepEqual(await new RemoteBackend(c).verifyEvents('p1'), { ok: true, checked: 2 });

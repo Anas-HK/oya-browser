@@ -40,6 +40,8 @@ export class RemoteBackend {
   }
   /** Events for a project after a sequence number, the latest ones, or specific `seqs`. */
   async events({ project = null, after = 0, limit = DEFAULT_EVENT_LIMIT, latest = false, seqs = null } = {}) {
+    // An idle delivery poll has no events to resolve, even against an older database.
+    if (Array.isArray(seqs) && seqs.length === 0) return [];
     return (
       await this.call('control_read_events', { target_project: project, after_seq: after, lim: limit, latest, seqs })
     ).data;
