@@ -6,6 +6,8 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Unreleased
 
+## [1.0.380](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.380) · 2026-12-16
+
 ### Changed
 
 - Reduced PostgreSQL work during browser commands by skipping empty delivery lookups and using indexed reads for event history.
