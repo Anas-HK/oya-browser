@@ -44,6 +44,16 @@ const BUSINESS: Array<() => void> = [
     track.paymentFailed({ id: 'u-1', email: 'ana@example.com' }, { amount_cents: 2000, currency: 'eur', attempt: 2 }),
 ];
 
+/** Fixed UTC time and separators from the original business cards. */
+const AT = '2026-12-15T16:11:18.687Z';
+/** A literal divider catches changes to the width of the Slack card. */
+const RULE = '━━━━━━━━━━━━━━━━━━━━━━';
+
+/** Expected webhook payload with an explicit, independently supplied detail block. */
+function expectedCard(event: string, details: string, actor = 'ana@example.com') {
+  return [RULE, `📌 Event: ${event}`, `👤 User: ${actor}`, '', details, '', `🕒 Time: ${AT}`, RULE].join('\n');
+}
+
 /** Nonbusiness events include every formerly noisy card and signup line. */
 function noise() {
   for (const seam of KEYED) seam();
@@ -77,6 +87,7 @@ function allOff() {
     'SLACK_OPS_WEBHOOK_SIGNUPS',
     'SLACK_OPS_WEBHOOK_EVENTS',
     'SLACK_OPS_WEBHOOK_PRODUCT',
+    'SLACK_OPS_PREFER_PRODUCT',
   ])
     delete process.env[name];
 }
@@ -272,54 +283,106 @@ describe('track', () => {
     assert.deepEqual(
       lines.sort(),
       [
-        ['signups', `Agent signed up · ana@example.com (${label})`],
-        ['signups', 'Agent key claimed · ana@example.com'],
+        ['signups', `🤖 Agent signed up for: ana@example.com (${label})`],
+        ['signups', '🤝 Agent key claimed by: ana@example.com'],
         ['events', `CDP client connected · ${label} · oya-cloud`],
         ['events', `Playbook saved · ${label} · 1 step`],
         ['events', `Run failed · Run run_1 · Timed out · ${label}`],
         ['events', 'Server error · Ref 9f2b7c1d · GET middleware'],
-        ['signups', 'Account created · ana@example.com · Email'],
-        ['signups', 'API key created · ana@example.com · Project 7c1e9a02'],
+        ['signups', '🎉 New signup: ana@example.com'],
+        ['signups', '🔑 API key created: ana@example.com (project 7c1e9a02)'],
         ['events', `First desktop connection · ${label} · macOS · 1.0.115`],
         ['events', 'Desktop installer downloaded · macOS · 1.0.115 · From facebook ad'],
         ['events', 'Desktop installer downloaded · Windows · 1.0.115 · From direct · Client curl'],
         ['events', 'Cloud limit exceeded · Peak 9 · No license reported · Installation install-i-1 · 1.0.135'],
-        ['signups', 'Payment received · $99.00 · bo@example.com · Renewal'],
-        ['signups', 'Payment failed · 20.00 EUR · bo@example.com · Attempt 2'],
+        ['signups', '💰 Payment received: $99.00 from bo@example.com (renewal)'],
+        ['signups', '⚠️ Payment failed: 20.00 EUR from bo@example.com (attempt 2)'],
       ].sort(),
     );
   });
 
-  it('posts every business alert as a signup line and product card, including payment details', async () => {
+  it('sends the original six detailed cards when the line and card destinations differ', (t) => {
+    t.mock.timers.enable({ apis: ['Date'], now: Date.parse(AT) });
     allOn();
     const calls = stubFetch(() => json({}));
     for (const seam of BUSINESS) seam();
-    await settle();
     const cards = calls.filter((c) => c.url.endsWith('/product')).map((c) => JSON.parse(c.init.body).text);
-    assert.deepEqual(
-      cards.sort(),
-      [
-        'Account created\nana@example.com\nGoogle',
-        'Agent key claimed\nana@example.com',
-        `Agent signed up\nana@example.com (${keyLabel(KEY)})`,
-        'API key created\nana@example.com\nProject 7c1e9a02',
-        'Payment failed\nana@example.com\n20.00 EUR · Attempt 2',
-        'Payment received\nana@example.com\n$99.00 · Renewal',
-      ].sort(),
-    );
+    assert.deepEqual(cards, [
+      expectedCard('account_signed_up', '🔐 Method: google'),
+      expectedCard('agent_signed_up', '🤖 An AI agent signed up for its person', `ana@example.com (${keyLabel(KEY)})`),
+      expectedCard('agent_key_claimed', '🤝 Claimed the key an agent signed up for'),
+      expectedCard('api_key_created', '📁 Project: 7c1e9a02'),
+      expectedCard('payment_received', '💰 Amount: $99.00\n🧾 Reason: renewal'),
+      expectedCard('payment_failed', '⚠️ Amount: 20.00 EUR\n🔁 Attempt: 2'),
+    ]);
     assert.equal(calls.filter((c) => c.url.endsWith('/signups')).length, BUSINESS.length);
     assert.ok(!JSON.stringify(calls).includes(KEY));
   });
 
-  it('escapes hostile actor text once and keeps it on a single row', async () => {
+  it('prefers cards across distinct hosted URLs unless separate channels are explicitly enabled', () => {
+    allOn();
+    const calls = stubFetch(() => json({}));
+    process.env.SLACK_OPS_PREFER_PRODUCT = 'true';
+    track.accountSignedUp({ id: 'a' }, 'github');
+    process.env.SLACK_OPS_PREFER_PRODUCT = 'false';
+    track.accountSignedUp({ id: 'b' }, 'google');
+    assert.deepEqual(
+      calls.map((call) => call.url.split('/').at(-1)),
+      ['product', 'signups', 'product'],
+    );
+  });
+
+  it('sends only the short emoji lines when only SIGNUPS is configured', () => {
+    process.env.SLACK_OPS_PREFER_PRODUCT = 'true';
+    process.env.SLACK_OPS_WEBHOOK_SIGNUPS = 'https://hooks.example.test/business';
+    const calls = stubFetch(() => json({}));
+    const user = { id: 'u-1', email: 'ana@example.com' };
+    track.accountSignedUp(user, 'github');
+    track.apiKeyCreated(user, 'prj_b549-hidden');
+    assert.deepEqual(
+      calls.map((c) => JSON.parse(c.init.body).text),
+      ['🎉 New signup: ana@example.com', '🔑 API key created: ana@example.com (project prj_b549)'],
+    );
+  });
+
+  it('sends one card per event to a shared webhook without merging separate business events', (t) => {
+    t.mock.timers.enable({ apis: ['Date'], now: Date.parse(AT) });
+    const url = 'https://hooks.example.test/business';
+    process.env.SLACK_OPS_WEBHOOK_SIGNUPS = url;
+    process.env.SLACK_OPS_WEBHOOK_PRODUCT = url;
+    const calls = stubFetch(() => json({}));
+    const user = { id: 'u-1', email: 'ana@example.com' };
+    track.accountSignedUp(user, 'github');
+    track.apiKeyCreated(user, 'prj_b549-hidden');
+    assert.deepEqual(
+      calls.map((c) => JSON.parse(c.init.body).text),
+      [expectedCard('account_signed_up', '🔐 Method: github'), expectedCard('api_key_created', '📁 Project: prj_b549')],
+    );
+  });
+
+  it('keeps analytics even if the shared webhook fails and never retries as a line', async () => {
+    allOn();
+    process.env.SLACK_OPS_WEBHOOK_SIGNUPS = process.env.SLACK_OPS_WEBHOOK_PRODUCT;
+    const calls = stubFetch((url) => (url.includes('hooks.') ? Promise.reject(new Error('offline')) : json({})));
+    for (const seam of BUSINESS) seam();
+    await drain();
+    const alerts = calls.filter((c) => c.url.includes('hooks.'));
+    assert.equal(alerts.length, BUSINESS.length);
+    assert.ok(alerts.every((c) => JSON.parse(c.init.body).text.startsWith(RULE)));
+    const batch = calls.filter((c) => c.url.includes('/batch/')).flatMap((c) => JSON.parse(c.init.body).batch);
+    assert.equal(batch.length, BUSINESS.length);
+    assert.doesNotMatch(JSON.stringify(batch), /ana@example\.com/);
+  });
+
+  it('escapes hostile actor text once and keeps it on a single row', (t) => {
+    t.mock.timers.enable({ apis: ['Date'], now: Date.parse(AT) });
     allOn();
     const calls = stubFetch(() => json({}));
     track.accountSignedUp({ id: 'user', email: '<!channel>\nA & B' }, 'email');
-    await settle();
     const texts = calls.filter((c) => c.url.includes('hooks.')).map((c) => JSON.parse(c.init.body).text);
     assert.deepEqual(texts, [
-      'Account created · &lt;!channel&gt; A &amp; B · Email',
-      'Account created\n&lt;!channel&gt; A &amp; B\nEmail',
+      '🎉 New signup: &lt;!channel&gt; A &amp; B',
+      expectedCard('account_signed_up', '🔐 Method: email', '&lt;!channel&gt; A &amp; B'),
     ]);
   });
 
@@ -384,7 +447,8 @@ describe('track', () => {
       await settle();
       assert.equal(calls.length, 0);
       track.accountSignedUp({ id: 'u-1' }, 'email');
-      assert.ok(calls.length > 0, 'business alerts still reach the configured destination');
+      assert.equal(calls.length, 1);
+      assert.match(JSON.parse(calls[0].init.body).text, /📌 Event: account_signed_up\n👤 User: u-1/);
     });
   }
 

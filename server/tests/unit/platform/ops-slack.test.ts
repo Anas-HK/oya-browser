@@ -5,7 +5,7 @@
  */
 import { describe, it, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
-import { post, enabled } from '../../../src/platform/ops-slack.ts';
+import { post, enabled, preferBusinessCard } from '../../../src/platform/ops-slack.ts';
 import { CARD_MAX_CHARS, MESSAGE_MAX_CHARS } from '../../../src/platform/constants.ts';
 import { stubFetch, json } from '../support/http.ts';
 
@@ -13,11 +13,25 @@ describe('ops slack', () => {
   beforeEach(() => {
     delete process.env.SLACK_OPS_WEBHOOK_SIGNUPS;
     delete process.env.SLACK_OPS_WEBHOOK_EVENTS;
+    delete process.env.SLACK_OPS_WEBHOOK_PRODUCT;
+    delete process.env.SLACK_OPS_PREFER_PRODUCT;
   });
   afterEach(() => {
     mock.restoreAll();
     delete process.env.SLACK_OPS_WEBHOOK_SIGNUPS;
     delete process.env.SLACK_OPS_WEBHOOK_EVENTS;
+    delete process.env.SLACK_OPS_WEBHOOK_PRODUCT;
+    delete process.env.SLACK_OPS_PREFER_PRODUCT;
+  });
+
+  it('recognizes only two configured matching business URLs, ignoring surrounding whitespace', () => {
+    assert.equal(preferBusinessCard(), false);
+    process.env.SLACK_OPS_WEBHOOK_SIGNUPS = 'https://hooks.example.test/business';
+    assert.equal(preferBusinessCard(), false);
+    process.env.SLACK_OPS_WEBHOOK_PRODUCT = 'https://hooks.example.test/product';
+    assert.equal(preferBusinessCard(), false);
+    process.env.SLACK_OPS_WEBHOOK_PRODUCT = ' https://hooks.example.test/business ';
+    assert.equal(preferBusinessCard(), true);
   });
 
   it('sends nothing to a channel with no webhook', async () => {
@@ -32,12 +46,12 @@ describe('ops slack', () => {
   it('posts the text to the channel’s own webhook, and only that channel’s', async () => {
     process.env.SLACK_OPS_WEBHOOK_SIGNUPS = 'https://hooks.example.test/signups';
     const calls = stubFetch(() => json({}));
-    post('signups', 'Account created · ana@example.com');
+    post('signups', '🎉 New signup: ana@example.com');
     post('events', 'should not go anywhere');
     await new Promise((r) => setImmediate(r));
     assert.equal(calls.length, 1);
     assert.equal(calls[0].url, 'https://hooks.example.test/signups');
-    assert.deepEqual(JSON.parse(calls[0].init.body), { text: 'Account created · ana@example.com' });
+    assert.deepEqual(JSON.parse(calls[0].init.body), { text: '🎉 New signup: ana@example.com' });
   });
 
   it('escapes Slack markup and caps the length, so a name someone chose cannot ping the channel or plant a link', async () => {

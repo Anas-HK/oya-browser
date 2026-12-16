@@ -97,6 +97,11 @@ def check_private_callbacks():
     assert "$HERE/../k8s/deploy.sh" in (deployments / "gcloud/deploy.sh").read_text()
 
 
+# Preserve webhook secrets on server-only updates, switching only the business routing preference.
+PREFERENCE = "SLACK_OPS_PREFER_PRODUCT"
+HOSTED_DEFAULT = "${{ vars.SLACK_OPS_SEPARATE_SIGNUPS != 'true' }}"
+
+
 check_private_callbacks()
 for environment, host in [
     ("dev", "dev.oyabrowser.com"),
@@ -113,6 +118,8 @@ for environment, host in [
 
     workflow = yaml.safe_load((ROOT / f".github/workflows/deploy-{environment}.yaml").read_text())
     step = next(s for s in workflow["jobs"]["deploy"]["steps"] if s.get("name") == "Apply secrets")
+    if environment == "dev":
+        assert PREFERENCE not in step["env"] and PREFERENCE not in step["run"]
     # Both workflows prefer the published browser, then the running snapshot and finally the secret.
     source = "DAYTONA_SNAPSHOT_OVERRIDE" if environment == "dev" else "DAYTONA_SNAPSHOT"
     assert ".outputs.snapshot" in step["env"][source], f"{environment}: no published browser"
@@ -150,13 +157,17 @@ for filename in ("deploy-prod.yaml", "redeploy-prod.yaml"):
     workflow = yaml.safe_load((ROOT / ".github/workflows" / filename).read_text())
     steps = [step for job in workflow["jobs"].values() for step in job.get("steps", [])]
     apply = next(step for step in steps if "kubectl create secret generic app-secrets" in step.get("run", ""))
-    for key in ("OYA_REVIEWER_USER_ID", "OYA_REVIEWER_PROJECT_ID"):
+    assert apply["env"][PREFERENCE] == HOSTED_DEFAULT
+    assert f'--from-literal={PREFERENCE}="${{{PREFERENCE}}}"' in apply["run"]
+    for key in ("OYA_REVIEWER_USER_ID", "OYA_REVIEWER_PROJECT_ID", "SLACK_OPS_WEBHOOK_SIGNUPS", "SLACK_OPS_WEBHOOK_PRODUCT"):
         assert "secrets." + key in apply["env"][key], f"{filename}: {key} not sourced"
         assert f'--from-literal={key}="${{{key}}}"' in apply["run"], f"{filename}: {key} not passed to pod"
 
 hotfix = yaml.safe_load((ROOT / ".github/workflows/deploy-prod.yaml").read_text())["jobs"]["server-only"]["steps"]
 configure = next(i for i, step in enumerate(hotfix) if step.get("name") == "Configure reviewer sign-in for the server rollout")
 rollout = next(i for i, step in enumerate(hotfix) if "kubectl patch deployment/server" in step.get("run", ""))
+assert hotfix[configure]["env"][PREFERENCE] == HOSTED_DEFAULT
+assert f"{PREFERENCE}: env.{PREFERENCE}" in hotfix[configure]["run"]
 assert configure < rollout and "--type=merge" in hotfix[configure]["run"]
 for key in ("OYA_REVIEWER_USER_ID", "OYA_REVIEWER_PROJECT_ID"):
     assert "secrets." + key in hotfix[configure]["env"][key] and "env." + key in hotfix[configure]["run"]

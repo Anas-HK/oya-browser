@@ -26,7 +26,10 @@ describe('product cards', () => {
 
   it('keeps data on its own row even with line breaks and tabs', () => {
     const actor = { ...ANA, label: '  one\r\ntwo\tthree  ' };
-    assert.equal(card('account_signed_up', actor, { method: 'github' }), 'Account created\none two three\nGitHub');
+    assert.match(
+      card('account_signed_up', actor, { method: 'github' })!,
+      /👤 User: one two three\n\n🔐 Method: github/,
+    );
   });
 
   it('omits an anonymous visitor fingerprint from a download', () => {
@@ -46,7 +49,12 @@ describe('product cards', () => {
   });
 
   it('says how a sign-up was made', () => {
-    assert.match(card('account_signed_up', ANA, { method: 'google' })!, /Google/);
+    assert.match(card('account_signed_up', ANA, { method: 'google' })!, /🔐 Method: google/);
+  });
+
+  it('retains zero amounts and attempts on payment cards', () => {
+    const payment = card('payment_failed', ANA, { amount_cents: 0, currency: 'usd', attempt: 0 });
+    assert.match(payment!, /⚠️ Amount: \$0\.00\n🔁 Attempt: 0/);
   });
 
   it('posts a started browser only when it is the key’s first', () => {

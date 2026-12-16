@@ -1,6 +1,6 @@
-/** Expanded Slack alerts share the direct line's wording. Delivery stays restricted to business events. */
+/** Detailed business alerts and formatting-only activity cards. */
 import { SECONDS_PER_HOUR, SECONDS_PER_MINUTE } from '../../platform/constants.ts';
-import { CARD_MIN_SESSION_SECONDS } from './constants.ts';
+import { CARD_DIVIDER_CHARS, CARD_MIN_SESSION_SECONDS } from './constants.ts';
 import { BUSINESS_DETAILS, type EventName, type EventProps, type Who } from './catalog.ts';
 import { HEADLINES, field, platform, row, steps } from './messages.ts';
 
@@ -40,9 +40,22 @@ export const CARD_DETAILS: { [K in EventName]?: (props: EventProps[K]) => string
   server_error: (p) => [field('Ref ', p.ref), p.method, p.route],
 };
 
-/** Only nonempty rows are visible. Slack already displays a timestamp for every message. */
+/** Keep the same divider on both sides of each alert. */
+const DIVIDER = '━'.repeat(CARD_DIVIDER_CHARS);
+
+/** Keep business metadata on labeled rows and omit any absent detail block. */
+function businessCard(name: EventName, who: Who, details: string[]) {
+  const actor = row(who.label) || 'anonymous visitor';
+  const head = [DIVIDER, `📌 Event: ${name}`, `👤 User: ${actor}`];
+  const rows = details.filter(Boolean);
+  if (rows.length) head.push('', ...rows);
+  return [...head, '', `🕒 Time: ${new Date().toISOString()}`, DIVIDER].join('\n');
+}
+
+/** Preserve the compact rendering for activity outside the business feed. */
 export function card<K extends EventName>(name: K, who: Who, props: EventProps[K]): string | null {
   const details = Object.hasOwn(CARD_DETAILS, name) ? CARD_DETAILS[name](props) : null;
   if (!details || !Object.hasOwn(HEADLINES, name)) return null;
+  if (Object.hasOwn(BUSINESS_DETAILS, name)) return businessCard(name, who, details);
   return [HEADLINES[name as keyof typeof HEADLINES], row(who.label), row(...details)].filter(Boolean).join('\n');
 }
