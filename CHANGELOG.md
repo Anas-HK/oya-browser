@@ -6,6 +6,8 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Unreleased
 
+## [1.0.377](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.377) · 2026-12-16
+
 ### Added
 
 - Kubernetes operators can keep up to 20 single-use browsers ready for new sessions. The reserve is off by default. Operators can route new hosted starts to Daytona when all ready workers are taken.
