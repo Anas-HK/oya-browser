@@ -6,6 +6,16 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Unreleased
 
+### Changed
+
+- Hosted assistants read several pages for one reply in tabs of a single cloud browser instead of starting one browser per page, so a reply uses fewer of a project's concurrent browsers. Each reply still has its own browser, so contacts and accounts never share one.
+- When every browser in a project is busy, an assistant's page read waits up to 15 seconds for one to free up instead of failing at once.
+
+### Fixed
+
+- When an assistant follows a link from a venue's home page, it now keeps what the home page said, such as prices and offers, as well as the page it followed.
+- Assistants say they could not check a page just now, and no longer tell people that a site blocked access.
+
 ## [1.0.379](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.379) · 2026-12-16
 
 ### Changed

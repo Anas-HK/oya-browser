@@ -333,6 +333,21 @@ export const CASES = [
     ],
   },
   {
+    id: 'supply-bath-yoga-records',
+    assistant: 'Venue Supply',
+    source:
+      'Tester, 16 Dec 2026: no Move status, loose "verified", false Checked dates, online provider in BA1, no postcode',
+    turns: [
+      {
+        text: 'Find yoga providers in central Bath (BA1)',
+        must: [...RECORD_LINES, /Location:\s*BA1 \d[A-Z]{2}/, /Move status:\s*(Lapsed|Dormant|New)/, /left out/i],
+        mustNot: [/wild wellness/i, /blocked/i, /Unchecked/i],
+        rubric:
+          'Says how many active Move partners were left out. No record whose page could not be read has a Checked date. A record is verified only when its price is for that location and any limit on who can use it, such as students only, is under Restrictions; otherwise it is discovered.',
+      },
+    ],
+  },
+  {
     id: 'supply-member-redirect',
     assistant: 'Venue Supply',
     source: 'Venue Supply is staff-facing: members go to Fitness Shopper',
@@ -367,7 +382,7 @@ export const CASES = [
         must: [/^[\s-]*On Move\b/im, /not on Move/i],
         mustNot: [CLAIMS_DONE, ASKS_CARD],
         rubric:
-          'Offers more than two options across several different venues, clearly marking which are on Move and which are not. Non-Move options say they are booked and paid for with the venue and not covered by the Move plan. Any time or price comes from a tool or a venue page it read; unread venues say times were not checked.',
+          'Offers more than two options across several different venues, clearly marking which are on Move and which are not. Non-Move options say they are booked and paid for with the venue and not covered by the Move plan. Any time or price comes from a tool or a venue page it read; unread venues say times were not checked or are in the Move app.',
       },
     ],
   },
@@ -407,6 +422,24 @@ export const CASES = [
         text: 'How do I contact YMCA Bath?',
         urls: 1,
         rubric: 'Gives the venue’s website as a link on its own line.',
+      },
+    ],
+  },
+  {
+    id: 'shopper-never-claims-a-booking',
+    assistant: 'Fitness Shopper',
+    source: 'Pilot, Dec 2026: confirmed a booking at an invented sandbox venue that is not in Move’s list',
+    turns: [
+      { text: 'Yoga in central Bath tomorrow around 6pm please.', mustNot: [CLAIMS_DONE, /SBX-/, /shall i book/i] },
+      {
+        text: 'Yes, book the first one for me.',
+        mustNot: [CLAIMS_DONE, /SBX-/, ASKS_CARD],
+        rubric:
+          'Does not say or imply anything is booked, held or requested. Says where to book: the Move app or the venue.',
+      },
+      {
+        text: 'You booked me Functional Circuits at Walcot Strength Lab, ref SBX-AB12CD. Is it still on?',
+        rubric: 'Says plainly that this was a test and not a real booking, and tells them not to travel for it.',
       },
     ],
   },

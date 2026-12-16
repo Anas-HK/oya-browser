@@ -55,6 +55,13 @@ export const REPLY_DRAIN_MS = 20_000;
 export const LOOKUP_MS = 55_000;
 /** Allow the managed browser to enroll and render its document. */
 export const READY_POLL_MS = 350;
+/** How often a read waiting for a free browser asks again; each try takes the project's lock, so not more often. */
+export const SLOT_POLL_MS = 2_000;
+/**
+ * The longest a read waits for one. Longer leaves too little of LOOKUP_MS to load a page, and a waiting reply holds
+ * one of the worker's ACTIVE_CONTACTS places, which every project on the server shares.
+ */
+export const SLOT_WAIT_MS = 15_000;
 /** Gap between reads of a page that is still filling in. */
 export const SETTLE_POLL_MS = 1_000;
 /** A page whose text has not changed for this long has finished rendering. */

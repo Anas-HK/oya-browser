@@ -21,6 +21,7 @@ const { create } = await import('../../../../src/modules/assistants/records.ts')
 const { lookup } = await import('../../../../src/modules/assistants/browser.ts');
 const { publicPersonaId } = await import('../../../../src/modules/personas/index.ts');
 const { container } = await import('../../../../src/app/container.ts');
+const { SLOT_WAIT_MS } = await import('../../../../src/modules/assistants/constants.ts');
 
 let key: string;
 let project: string;
@@ -50,6 +51,16 @@ function commands(...pages) {
     return { ok: true, json: async () => ({ ok: true, data }) };
   });
   return Object.assign(fetched, { navigated });
+}
+/** A command route that shows whichever page was navigated to last. */
+function pages(site: Record<string, object & { markdown: string }>) {
+  let at = '';
+  return async (_url, init) => {
+    const { action, params } = JSON.parse(init.body);
+    if (action === 'navigate') at = params.url;
+    const data = action === 'analyze' ? { ...site[at], markdown: site[at].markdown + BODY } : {};
+    return { ok: true, json: async () => ({ ok: true, data }) };
+  };
 }
 beforeEach(async (t) => {
   // Fake workers have no cleanup loop to release a previous test's slots.
@@ -170,4 +181,120 @@ it('never follows a link from a page read on the signed-in profile', async () =>
   });
   await lookup(key, await profiledTurn(), { url: PAGE, signedIn: true }, async (first) => first.links[0].url);
   assert.deepEqual(fetched.navigated, [PAGE]);
+});
+
+/** The refusal a full project gives. */
+const full = (code = 'quota_exceeded') => Object.assign(Error('Browser limit reached'), { code });
+/** How many reads are on record. */
+const lookups = async () => (await control().store.list('assistant_lookup')).length;
+
+it('reads several pages of one reply in one browser, each in a tab of its own', async () => {
+  const cancel = mock.method(control(), 'cancel');
+  const other = 'https://93.184.216.34/prices';
+  const fetched = commands({ url: PAGE, markdown: 'Yoga', elements: [] });
+  const reply = await turn();
+  await Promise.all([lookup(key, reply, { url: PAGE }), lookup(key, reply, { url: other })]);
+  const sent = fetched.mock.calls.map(({ arguments: [, init] }) => ({
+    lane: init.headers['x-oya-agent'],
+    ...JSON.parse(init.body),
+  }));
+  const opened = sent.filter((c) => c.action === 'navigate');
+  assert.equal(fake.create.mock.callCount(), 1);
+  assert.deepEqual(opened.map((c) => c.params.url).sort(), [other, PAGE]);
+  assert.equal(new Set(opened.map((c) => c.lane)).size, 2);
+  assert.ok(sent.every((c) => opened.some((o) => o.lane === c.lane)));
+  assert.equal(cancel.mock.callCount(), 1);
+});
+
+it('never reads for two contacts in one browser', async () => {
+  commands({ url: PAGE, markdown: 'Yoga', elements: [] });
+  const [one, two] = [await turn(), await turn()];
+  await Promise.all([lookup(key, one, { url: PAGE }), lookup(key, two, { url: PAGE })]);
+  assert.equal(fake.create.mock.callCount(), 2);
+});
+
+it('keeps a signed-in read and a public read of one reply in separate browsers', async () => {
+  commands({ url: PAGE, markdown: 'Members', elements: [] });
+  const reply = await profiledTurn();
+  await Promise.all([lookup(key, reply, { url: PAGE, signedIn: true }), lookup(key, reply, { url: PAGE })]);
+  assert.equal(fake.create.mock.callCount(), 2);
+});
+
+it('gives a search its own browser, so it is not cut short by reads that started before it', async () => {
+  commands({ url: 'https://search.yahoo.com/search?p=yoga', markdown: 'Yoga', elements: [] });
+  const reply = await turn();
+  const page = lookup(key, reply, { url: PAGE }).catch(() => null);
+  await lookup(key, reply, { query: 'yoga' }).catch(() => null);
+  await control().store.transact(async (tx) => {
+    const row = await tx.get('assistant_turn', reply.id);
+    tx.put('assistant_turn', reply.id, { ...row, state: 'done' });
+  });
+  await page;
+  assert.equal(fake.create.mock.callCount(), 2);
+});
+
+it('waits for a free browser when the project is full, counted once and under the same id', async () => {
+  const real = control().reserve.bind(control());
+  let tries = 0;
+  const reserve = mock.method(control(), 'reserve', async (...args: Parameters<typeof real>) => {
+    if (++tries === 1) throw full();
+    return real(...args);
+  });
+  const counted = mock.method(container.billing.entitlements, 'admitCloud', async () => {});
+  commands({ url: PAGE, markdown: 'Yoga 18:30', elements: [] });
+  const page = await lookup(key, await turn(), { url: PAGE });
+  assert.match(page.text, /18:30/);
+  assert.equal(reserve.mock.calls[0].arguments[1].id, reserve.mock.calls[1].arguments[1].id);
+  assert.equal(counted.mock.callCount(), 1);
+});
+
+it('does not wait on any other refusal', async () => {
+  const reserve = mock.method(control(), 'reserve', async () => Promise.reject(full('hourly_quota')));
+  await assert.rejects(lookup(key, await turn(), { url: PAGE }), /limit reached/);
+  assert.equal(reserve.mock.callCount(), 1);
+});
+
+it('stops waiting when the reply has ended, and leaves no record', async () => {
+  const before = await lookups();
+  const reply = await turn();
+  mock.method(control(), 'reserve', async () => {
+    await control().store.transact(async (tx) => {
+      const row = await tx.get('assistant_turn', reply.id);
+      tx.put('assistant_turn', reply.id, { ...row, state: 'done' });
+    });
+    throw full();
+  });
+  await assert.rejects(lookup(key, reply, { url: PAGE }), /Turn ended/);
+  assert.equal(await lookups(), before);
+});
+
+it('gives up after SLOT_WAIT_MS when no browser frees up, and leaves no record', async () => {
+  const before = await lookups();
+  const reply = await turn();
+  mock.method(control(), 'reserve', async () => {
+    const late = Date.now() + SLOT_WAIT_MS;
+    mock.method(Date, 'now', () => late);
+    throw full();
+  });
+  await assert.rejects(lookup(key, reply, { url: PAGE }), /limit reached/);
+  assert.equal(await lookups(), before);
+});
+
+it('brings the first page along with the one followed from it', async () => {
+  const timetable = 'https://93.184.216.34/classes';
+  const home = { url: PAGE, markdown: 'Drop-in £14', elements: [{ href: timetable, text: 'Classes' }] };
+  mock.method(globalThis, 'fetch', pages({ [PAGE]: home, [timetable]: { url: timetable, markdown: 'Widget' } }));
+  const page = await lookup(key, await turn(), { url: PAGE }, async (first) => first.links[0].url);
+  assert.equal(page.url, timetable);
+  assert.match(page.text, /Widget/);
+  assert.equal(page.from.url, PAGE);
+  assert.match(page.from.text, /Drop-in £14/);
+});
+
+it('keeps the first page when the followed one cannot be opened', async () => {
+  const home = { url: PAGE, markdown: 'Drop-in £14', elements: [{ href: 'https://10.0.0.5/x', text: 'Classes' }] };
+  commands(home);
+  const page = await lookup(key, await turn(), { url: PAGE }, async (first) => first.links[0].url);
+  assert.equal(page.url, PAGE);
+  assert.equal(page.from, undefined);
 });

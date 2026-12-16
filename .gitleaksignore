@@ -4,3 +4,5 @@
 fce7cba222e0d5d4ae651e2b2ee64ee87cdb670a:qa/login-rig/run-shapes.mjs:generic-api-key:70
 # RFC 6455 section 1.3 sample nonce in a loopback WebSocket handshake fixture.
 b70cd8a30d5daa02b313974d3171856e31b87ef8:k8s/scripts/worker-direct-probe.py:generic-api-key:14
+# The same RFC 6455 sample nonce, in the commit that deployed the worker ingress.
+5380d48d142c3f90c168b554b08bb86c358f32db:k8s/scripts/worker-direct-probe.py:generic-api-key:14

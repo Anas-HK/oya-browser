@@ -471,6 +471,28 @@ it('reads up to three distinct builder venues in one reply', async () => {
   await respond(key, 'Brief', [], 'Yoga in Bath', { ...job, program: venueDirectory }, f.services);
   assert.deepEqual(f.pages.map((p) => p.url).sort(), venues.slice(0, 3));
 });
+it('gives the model the home page as well as the page followed from it, even when two venues share that page', async () => {
+  const reads = venues.slice(0, 2).map((url) => ['read_public_web', { url }]);
+  const f = fake([batch(['find', {}]), batch(...reads), { content: 'Two options.' }]);
+  f.services.lookup = async (_key, _turn, { url }) => ({
+    url: 'https://booking.test/',
+    text: 'Shared widget',
+    from: { url, text: 'Home of ' + url },
+  });
+  await respond(key, 'Brief', [], 'Yoga in Bath', { ...job, program: venueDirectory }, f.services);
+  const sent = JSON.stringify(f.requests.at(-1).messages);
+  assert.match(sent, /Home of https:\/\/a\.test/);
+  assert.match(sent, /Home of https:\/\/b\.test/);
+  assert.equal(sent.split('Shared widget').length - 1, 1);
+  assert.match(sent, /Already read above: https:\/\/booking\.test/);
+});
+it('leaves the list of search results out of the evidence for a search', async () => {
+  const f = fake([browse({}), { content: 'bath weather' }, { content: 'Sunny.' }]);
+  const from = { url: 'https://search.test/', text: 'Ten results' };
+  f.services.lookup = async () => ({ url: 'https://weather.test/', text: 'Sunny', from });
+  await respond(key, 'Brief', [], 'Weather in Bath?', { ...job, program: directory }, f.services);
+  assert.doesNotMatch(JSON.stringify(f.requests.at(-1).messages), /Ten results/);
+});
 it('stops after TOOL_ROUNDS tool rounds and answers without tools', async () => {
   const round = () => batch(['find', {}]);
   const f = fake([...Array(TOOL_ROUNDS)].map(round).concat({ content: 'Done.' }));
@@ -558,7 +580,7 @@ it('never starts a read that cannot finish before the deadline', async (t) => {
   f.services.chatCompletion = async (r) => (t.mock.timers.tick(100_000), complete(r));
   await respond(key, 'Brief', [], 'Yoga', { ...job, program: venueDirectory }, f.services);
   assert.deepEqual(f.pages, []);
-  assert.match(f.requests[2].messages.at(-1).content, /Public source unavailable/);
+  assert.match(f.requests[2].messages.at(-1).content, /could not be read just now/);
 });
 it('a later-round unlisted URL plans one search from the current message only', async () => {
   const f = fake([
