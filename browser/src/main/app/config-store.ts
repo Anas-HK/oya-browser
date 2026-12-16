@@ -8,7 +8,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { SafeStorage } from 'electron';
-import { PRIVATE_FILE_MODE, JSON_INDENT, DEFAULT_SERVER_URL } from './constants.ts';
+import { JSON_INDENT, DEFAULT_SERVER_URL } from './constants.ts';
+import { replaceFile } from './replace-file.ts';
 
 /** The shell's own choices, kept with the settings. */
 export interface UiPreferences {
@@ -199,12 +200,17 @@ export class ConfigStore {
     this.values = { ...this.values, ...changes };
   }
 
-  /** Writes the settings, owner-only. A failed write keeps the running settings. */
+  /**
+   * Writes the settings owner-only, replacing config.json whole (replace-file.ts):
+   * a save that fails part-way keeps the last good file, never a cut-short one,
+   * and the replacement's own mode tightens a file an older version wrote 0644.
+   * A failed write keeps the running settings, which the next save that succeeds
+   * writes, a log out included.
+   */
   save(): void {
     try {
       if (!this.file) throw new Error('config.json is not loaded yet');
-      fs.writeFileSync(this.file, JSON.stringify(this.sealed(), null, JSON_INDENT), { mode: PRIVATE_FILE_MODE });
-      fs.chmodSync(this.file, PRIVATE_FILE_MODE); // a file written before this was 0644
+      replaceFile(this.file, JSON.stringify(this.sealed(), null, JSON_INDENT));
     } catch {}
   }
 }

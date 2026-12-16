@@ -1,7 +1,7 @@
 /**
  * Unit tests for ConfigStore: defaults, the saved file, environment
- * overrides, a broken file, the owner-only write, and the API key sealed
- * with a stand-in for Electron's safeStorage.
+ * overrides, a broken file, the owner-only write, a save that fails part-way,
+ * and the API key sealed with a stand-in for Electron's safeStorage.
  */
 import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
@@ -81,6 +81,79 @@ describe('ConfigStore', () => {
     const store = new ConfigStore({ dir: () => path.join(dir, 'missing'), env: {} });
     store.load();
     store.save();
+  });
+
+  describe('a save that fails', () => {
+    const file = () => path.join(dir, 'config.json');
+    const realWrite = fs.writeFileSync;
+    const diskFull = () => Object.assign(new Error('ENOSPC: no space left on device, write'), { code: 'ENOSPC' });
+    /** Every write stops half-way with the disk full, wherever the store writes it. */
+    const diskFillsHalfway = (t) =>
+      t.mock.method(fs, 'writeFileSync', (target, data, options) => {
+        realWrite(target, String(data).slice(0, String(data).length / 2), options);
+        throw diskFull();
+      });
+    /** Moving a finished file into place is refused, as Windows does while another program holds it. */
+    const renameRefused = (t) =>
+      t.mock.method(fs, 'renameSync', () => {
+        throw Object.assign(new Error('EPERM: operation not permitted, rename'), { code: 'EPERM' });
+      });
+    /** A signed-in browser with bookmarks and history in two profiles, saved once. */
+    const savedBrowser = () => {
+      const store = new ConfigStore({ dir: () => dir, env: {}, safe: fakeSafe() });
+      store.load();
+      const visit = { url: 'https://example.com/', title: 'Example', time: 1 };
+      const library = { history: [visit], bookmarks: [visit] };
+      store.merge({ apiKey: 'oya_secret', browsingLibrary: { work: library, personal: library } });
+      store.save();
+      return store;
+    };
+    const reopened = () => new ConfigStore({ dir: () => dir, env: {}, safe: fakeSafe() }).load();
+
+    it('keeps the last good file, sign-in and libraries when the disk fills part-way through a save', (t) => {
+      const store = savedBrowser();
+      const before = fs.readFileSync(file(), 'utf8');
+      diskFillsHalfway(t);
+      store.merge({ browserName: 'Desk' });
+      store.save();
+      t.mock.restoreAll();
+      assert.equal(fs.readFileSync(file(), 'utf8'), before);
+      const values = reopened();
+      assert.equal(values.apiKey, 'oya_secret');
+      assert.deepEqual(Object.keys(values.browsingLibrary), ['work', 'personal']);
+    });
+
+    it('keeps the last good file when the new one cannot be moved into place', (t) => {
+      const store = savedBrowser();
+      const before = fs.readFileSync(file(), 'utf8');
+      renameRefused(t);
+      store.merge({ browserName: 'Desk' });
+      store.save();
+      t.mock.restoreAll();
+      assert.equal(fs.readFileSync(file(), 'utf8'), before);
+    });
+
+    it('leaves nothing but config.json behind when a save fails', (t) => {
+      const store = savedBrowser();
+      diskFillsHalfway(t);
+      store.save();
+      t.mock.restoreAll();
+      renameRefused(t);
+      store.save();
+      t.mock.restoreAll();
+      assert.deepEqual(fs.readdirSync(dir), ['config.json']);
+    });
+
+    it('writes a log out whose save failed with the next save that succeeds', (t) => {
+      const store = savedBrowser();
+      store.merge({ apiKey: '', signedOut: true });
+      diskFillsHalfway(t);
+      store.save();
+      t.mock.restoreAll();
+      store.save();
+      assert.equal(reopened().signedOut, true);
+      assert.equal(new ConfigStore({ dir: () => dir, env: { OYA_API_KEY: 'k' }, safe: fakeSafe() }).load().apiKey, '');
+    });
   });
 
   describe('the API key on disk', () => {

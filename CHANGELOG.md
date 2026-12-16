@@ -6,6 +6,10 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Unreleased
 
+### Fixed
+
+- The desktop app no longer loses its sign-in, bookmarks, history and settings when a save is interrupted. A full disk, a crash or a forced restart during a save used to leave the settings file cut short, so the next launch started from scratch. The previous settings are now kept until the new ones are completely written.
+
 ## [1.0.384](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.384) · 2026-12-16
 
 ### Fixed
