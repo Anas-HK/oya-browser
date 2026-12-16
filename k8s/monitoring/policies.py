@@ -1,13 +1,27 @@
 """Reconcile only the hosted Oya Browser team's Google Cloud Monitoring resources."""
 import argparse
 import json
+import os
+import re
 import subprocess
 import urllib.error
 import urllib.request
 
-PROJECT = "hosted-project"
-NUMBER = "000000000000"
-CLUSTER = "operator-cluster"
+
+def setting(name, pattern):
+    """Reject invalid filter inputs before discovery without printing their contents."""
+    value = os.environ.get(name)
+    if not value:
+        raise SystemExit(f"Missing {name}. Load the monitoring secrets.")
+    if not re.fullmatch(pattern, value):
+        raise SystemExit(f"Invalid {name}. Check the monitoring secret.")
+    return value
+
+
+PROJECT = setting("OYA_GCP_PROJECT", r"[a-z][a-z0-9-]{4,28}[a-z0-9]")
+NUMBER = setting("OYA_GCP_PROJECT_NUMBER", r"[0-9]{6,20}")
+CLUSTER = setting("OYA_GKE_CLUSTER", r"[a-z][a-z0-9-]{0,38}[a-z0-9]")
+LOCATION = setting("OYA_GKE_LOCATION", r"[a-z]+-[a-z]+[0-9]+(?:-[a-z])?")
 NAMESPACE = "oya-browser"
 NAME = "oya-browser-incidents"
 CHANNEL = "Oya Browser · Slack via Pub/Sub"
@@ -15,7 +29,7 @@ HEALTH = "Oya Browser · public API health"
 METRIC = "oya_browser_provision_failure"
 OWNER = "oya-browser-hosted"
 CLUSTER_SCOPE = (f'resource.type="k8s_container" AND resource.labels.cluster_name="{CLUSTER}" '
-                 'AND resource.labels.location="us-central1"')
+                 f'AND resource.labels.location="{LOCATION}"')
 SCOPE = CLUSTER_SCOPE + f' AND resource.labels.namespace_name="{NAMESPACE}"'
 WORKER_ERROR = r"^\[sandbox\] (Inventory refresh failed:|delete failed:|Kubernetes worker maintenance failed)"
 START_ERROR = (r'^[^ ]+ - [^ ]+ \[[^]]+\] "POST /api/browsers/start([?][^ ]*)? HTTP/[0-9.]+" '
@@ -39,7 +53,7 @@ RELAY = {"project": PROJECT, "number": NUMBER, "subscription": f"projects/{PROJE
 def request(path, body=None, method=None, logging=False):
     """Use application operator access in memory, never in command arguments or a file."""
     host = "logging.googleapis.com/v2" if logging else "monitoring.googleapis.com/v3"
-    token = subprocess.check_output(["gcloud", "auth", "print-access-token"], text=True).strip()
+    token = subprocess.check_output(["gcloud", "auth", "print-access-token"], text=True, stderr=subprocess.DEVNULL, timeout=30).strip()
     headers = {"Authorization": "Bearer " + token, "Content-Type": "application/json", "X-Goog-User-Project": PROJECT}
     data = json.dumps(body).encode() if body else None
     req = urllib.request.Request(f"https://{host}/{path}", data, headers, method=method)
@@ -47,7 +61,7 @@ def request(path, body=None, method=None, logging=False):
         with urllib.request.urlopen(req, timeout=30) as result:
             return json.load(result)
     except urllib.error.HTTPError as error:
-        raise SystemExit(json.load(error)["error"]["message"][:450]) from None
+        raise SystemExit(f"Monitoring request failed (HTTP {error.code}). Check operator access.") from None
 
 
 def resources(kind, logging=False):
@@ -143,8 +157,16 @@ def prepare():
     return channel["name"], probe["name"].split("/")[-1]
 
 
+def store_config(ids):
+    """Write the relay allowlist directly to Secret Manager, without arguments or terminal output."""
+    payload = json.dumps({**RELAY, "policies": ids}, separators=(",", ":"))
+    subprocess.run(["gcloud", "secrets", "versions", "add", "oya-monitor-config", "--data-file=-"],
+                   input=payload, capture_output=True, text=True, check=True, timeout=30,
+                   env={**os.environ, "CLOUDSDK_CORE_PROJECT": PROJECT})
+
+
 def sync(enabled):
-    """Only change policies with our explicit owner label. Output the non-secret relay allowlist."""
+    """Only change policies with our explicit owner label. Publish the relay allowlist privately."""
     channel, check = prepare()
     owned = {p["userLabels"]["signal"]: p for p in resources("alertPolicies")
              if p.get("userLabels", {}).get("owner") == OWNER}
@@ -152,10 +174,14 @@ def sync(enabled):
     for key, condition in conditions(check).items():
         saved = policy(key, condition, channel, owned.get(key), enabled)
         ids[saved["name"].split("/")[-1]] = key
-    print(json.dumps({**RELAY, "policies": ids}, separators=(",", ":")))
+    store_config(ids)
+    print("Configured monitoring. Deploy the new relay Secret version.")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("mode", choices=["enable", "stage"])
-    sync(parser.parse_args().mode == "enable")
+    try:
+        sync(parser.parse_args().mode == "enable")
+    except (OSError, KeyError, TypeError, IndexError, ValueError, subprocess.SubprocessError):
+        raise SystemExit("Invalid monitoring configuration. Check operator access and retry.") from None

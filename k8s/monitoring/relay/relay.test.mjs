@@ -1,5 +1,7 @@
 /** Offline protocol checks with synthetic incidents and a fake Slack transport. */
 import test from 'node:test';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { message, deliver } from './relay.mjs';
 const config = { project: 'sample', number: '999', policies: { 42: 'health' }, subscription: 'sub' };
@@ -19,10 +21,10 @@ const hook = ['https://hooks.slack.com', 'services', 'T1', 'B1', 'synthetic'].jo
 test('open and recovery use only trusted fields', () => {
   assert.match(render({}), /^ALERT · Hosted browser API unavailable/);
   assert.match(render({ state: 'closed' }), /^RECOVERED/);
-  assert.doesNotMatch(render({}), /secret|evil/);
+  assert.doesNotMatch(render({}), /secret|evil|sample|project=/);
   assert.match(
     render({}),
-    /https:\/\/console.cloud.google.com\/monitoring\/alerting\/incidents\/0.test\?project=sample/,
+    /https:\/\/console.cloud.google.com\/monitoring\/alerting\/incidents\/0\.test\|View incident/,
   );
 });
 test('foreign policies, projects, subscriptions and forged links are refused', () => {
@@ -49,4 +51,18 @@ test('an acknowledgement requires Slack success and prohibits redirects', async 
   await assert.rejects(deliver('fixture', hook, async () => new Response('error')));
   await assert.rejects(deliver('fixture', hook, async () => new Response('ok', { status: 429 })));
   await assert.rejects(deliver('fixture', 'https://evil.invalid', async () => new Response('ok')));
+});
+
+test('malformed relay secrets fail closed without quoting input on either stream', () => {
+  const server = fileURLToPath(new URL('./server.mjs', import.meta.url));
+  for (const input of ['private-marker', '{"project":"private-marker"}', 'null', '']) {
+    const result = spawnSync(process.execPath, [server], {
+      env: { RELAY_CONFIG: input, PORT: '0' },
+      timeout: 5000,
+      encoding: 'utf8',
+    });
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, '');
+    assert.equal(result.stderr.trim(), 'Invalid RELAY_CONFIG. Restore the approved Secret version.');
+  }
 });

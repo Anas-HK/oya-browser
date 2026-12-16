@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Render both deployments and exercise runtime switching against a fake kubectl."""
+import base64
 import ipaddress
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -24,7 +26,9 @@ def check_server(environment):
     docs = render(ROOT / "overlays" / environment)
     spec = docs["Deployment", "server"]["spec"]["template"]["spec"]
     server = next(c for c in spec["containers"] if c["name"] == "server")
-    refs = [e["valueFrom"]["configMapKeyRef"] for e in server["env"] if "configMapKeyRef" in e.get("valueFrom", {})]
+    assert 'configMapKeyRef' not in json.dumps([e for e in server['env'] if 'oya-worker-runtime' in str(e)])
+    refs = [e["valueFrom"]["secretKeyRef"] for e in server["env"] if 'oya-worker-runtime' in str(e)]
+    assert 'worker.example' not in str(docs) and 'fixture-project' not in str(docs)
     if environment == "dev":
         assert spec.get("serviceAccountName") != ACCOUNT and not refs
         return
@@ -59,23 +63,74 @@ def check_network(policy):
         assert any(ipaddress.ip_address(ip) in net for net in excluded)
 
 
+def fake_kube(scratch):
+    """Capture arguments, private stdin and intentionally noisy errors separately."""
+    fake = scratch / "kubectl"
+    fake.write_text("""#!/bin/sh
+echo "$@" >> "$LOG"
+case "$*" in
+  "config current-context") echo fixture-context;;
+  *"apply --server-side --field-manager=oya-runtime -f -")
+    if [ -n "$FAIL" ]; then echo "$SERVICE $OYA_CLOUD_IMAGE" >&2; exit 4; fi
+    cat >> "$MARK"; echo >> "$MARK"; echo "$SERVICE";;
+  *) exit 3;;
+esac
+""")
+    fake.chmod(0o755)
+
+
+def fixture(scratch):
+    """Use synthetic markers to check both privilege boundaries and leak paths."""
+    repo = "test-docker.pkg.dev/fixture-project/oya/browser"
+    return dict(PATH=str(scratch) + os.pathsep + os.defpath,
+                LOG=str(scratch / "log"), MARK=str(scratch / "input"),
+                OYA_WORKER_REPOSITORY=repo, OYA_CLOUD_IMAGE=repo + "@sha256:" + "a" * 64,
+                OYA_GKE_CONTEXT="fixture-context")
+
+
+def invoke(env, mode, success):
+    """Sensitive values must appear only inside the appropriate Secret payload."""
+    mark = Path(env["MARK"])
+    mark.unlink(missing_ok=True)
+    result = subprocess.run([POOL / "configure.sh", mode], env=env, capture_output=True, text=True)
+    assert (result.returncode == 0) == success
+    log = Path(env["LOG"])
+    output = result.stdout + result.stderr + (log.read_text() if log.exists() else "")
+    for marker in ["fixture-context", "fixture-project", "Traceback"]:
+        assert marker not in output
+    if not success:
+        assert not mark.exists()
+        return []
+    docs = [json.loads(line) for line in mark.read_text().splitlines()]
+    for d in docs:
+        assert d["kind"] == "Secret"
+        d["data"] = {k: base64.b64decode(v).decode() for k, v in d["data"].items()}
+    return docs
+
+
+def check_modes(env):
+    """Retain the image and fallback on activation and drain."""
+    for mode, provider, size in [("activate", "k8s", "1"), ("drain", "daytona", "0")]:
+        [secret] = invoke(env, mode, True)
+        assert secret["data"] == dict(OYA_CLOUD_RUNTIME=provider, OYA_K8S_WARM_POOL_SIZE=size,
+                                      OYA_K8S_NAMESPACE=NAMESPACE, OYA_CLOUD_IMAGE=env["OYA_CLOUD_IMAGE"],
+                                      OYA_K8S_WARM_FALLBACK="daytona")
+
+
 def check_activation():
-    """A mutable tag must fail before a cluster call, and rollback retains the image."""
+    """Refuse missing secrets, mutable images, incorrect service routes and the wrong context."""
     with tempfile.TemporaryDirectory() as scratch:
-        fake = Path(scratch) / "kubectl"
-        fake.write_text('#!/bin/sh\ncase "$*" in *"apply -f -"*) cat;; *) echo "$@";; esac\n')
-        fake.chmod(0o755)
-        image = "us-central1-docker.pkg.dev/hosted-project/oya/browser@sha256:" + "a" * 64
-        env = {"PATH": scratch + os.pathsep + os.defpath}
-        for mode, runtime, size in [("activate", "k8s", 1), ("drain", "daytona", 0)]:
-            out = subprocess.check_output([POOL / "configure.sh", mode, image], env=env, text=True)
-            assert f"OYA_CLOUD_RUNTIME={runtime}" in out and f"OYA_K8S_WARM_POOL_SIZE={size}" in out
-            assert image in out and "OYA_K8S_WARM_FALLBACK=daytona" in out
-        assert subprocess.run([POOL / "configure.sh", "activate", "browser:latest"], env=env).returncode == 2
+        fake_kube(Path(scratch))
+        env = fixture(Path(scratch))
+        for key in ["OYA_GKE_CONTEXT", "OYA_CLOUD_IMAGE", "OYA_WORKER_REPOSITORY"]:
+            for value in ["", "wrong"]:
+                invoke({**env, key: value}, "activate", False)
+        invoke(dict(env, FAIL="yes"), "activate", False)
+        check_modes(env)
 
 
 check_server("dev")
 check_server("prod")
 check_network(check_boundary())
 check_activation()
-print("PASS worker namespace, production identity, isolation, activation and drain")
+print("PASS worker namespace, secret references, isolation and drain")

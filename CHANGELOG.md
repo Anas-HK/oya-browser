@@ -8,6 +8,7 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ### Changed
 
+- Hosted worker and monitoring settings now come from protected deployment inputs. Seed the runtime Secret before upgrading an existing pool.
 - Hosted assistants read several pages for one reply in tabs of a single cloud browser instead of starting one browser per page, so a reply uses fewer of a project's concurrent browsers. Each reply still has its own browser, so contacts and accounts never share one.
 - When every browser in a project is busy, an assistant's page read waits up to 15 seconds for one to free up instead of failing at once.
 

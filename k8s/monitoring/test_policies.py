@@ -2,7 +2,10 @@
 import re
 import unittest
 from unittest.mock import patch
-import policies
+FIXTURE = {"OYA_GCP_PROJECT": "sample-project", "OYA_GCP_PROJECT_NUMBER": "123456789",
+           "OYA_GKE_CLUSTER": "cluster-example", "OYA_GKE_LOCATION": "us-test1"}
+with patch.dict("os.environ", FIXTURE):
+    import policies
 
 
 class Policies(unittest.TestCase):
@@ -42,14 +45,30 @@ class Policies(unittest.TestCase):
         with patch.object(policies, "prepare", return_value=("channel", "check")), \
              patch.object(policies, "resources", return_value=existing), \
              patch.object(policies, "request", return_value={"name": "test/123"}) as req, \
-             patch("builtins.print"):
+             patch.object(policies, "store_config"), patch("builtins.print"):
             policies.sync(True)
         self.assertEqual(req.call_count, 5)
         for call in req.call_args_list:
             path, body = call.args
-            self.assertEqual(path, "projects/hosted-project/alertPolicies")
+            self.assertEqual(path, "projects/sample-project/alertPolicies")
             self.assertEqual(body["notificationChannels"], ["channel"])
             self.assertEqual(body["alertStrategy"]["notificationPrompts"], ["OPENED", "CLOSED"])
+
+    def test_config_uses_secret_stdin(self):
+        """Neither process arguments nor stdout may expose the project's identity."""
+        with patch.object(policies.subprocess, "run") as run, patch("builtins.print") as log:
+            policies.store_config({"123": "health"})
+        self.assertIn(policies.PROJECT, run.call_args.kwargs["input"])
+        self.assertNotIn(policies.PROJECT, str(run.call_args.args))
+        self.assertIn("--data-file=-", run.call_args.args[0])
+        log.assert_not_called()
+
+    def test_rejects_missing_and_malformed_inputs(self):
+        """A bad scope cannot select other clusters or leak its content."""
+        for raw in ["", 'fixture" OR "']:
+            with patch.dict("os.environ", {"INPUT": raw}), self.assertRaises(SystemExit) as failure:
+                policies.setting("INPUT", "[a-z]+")
+            self.assertNotIn("fixture", str(failure.exception))
 
     def test_existing_condition_keeps_identity(self):
         """Reconfiguring a signal should preserve incident correlation."""

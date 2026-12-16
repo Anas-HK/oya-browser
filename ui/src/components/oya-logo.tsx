@@ -3,7 +3,7 @@
  */
 import Link from 'next/link';
 
-/** Shared Oya identity, from hosted-project/frontend. */
+/** Shared Oya identity. */
 /** The mark's props. */
 interface LogoProps {
   /** Width and height in pixels. */

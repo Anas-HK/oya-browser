@@ -2,7 +2,27 @@
 import { createServer } from 'node:http';
 import { deliver, message } from './relay.mjs';
 
-const config = JSON.parse(process.env.RELAY_CONFIG);
+/** A parse error can quote the private input. Report only the setting name. */
+function configuration() {
+  try {
+    const value = JSON.parse(process.env.RELAY_CONFIG);
+    if (valid(value)) return value;
+  } catch {}
+  console.error('Invalid RELAY_CONFIG. Restore the approved Secret version.');
+  process.exit(1);
+}
+
+/** Accept only the allowlist shape emitted by the monitoring installer. */
+function valid(value) {
+  if (typeof value?.project !== 'string' || !/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(value.project)) return false;
+  if (typeof value.number !== 'string' || !/^\d{6,20}$/.test(value.number)) return false;
+  if (value.subscription !== `projects/${value.project}/subscriptions/oya-browser-incidents`) return false;
+  if (!value.policies || Array.isArray(value.policies) || typeof value.policies !== 'object') return false;
+  const entries = Object.entries(value.policies);
+  return entries.length > 0 && entries.every(([id, key]) => /^\d+$/.test(id) && typeof key === 'string');
+}
+
+const config = configuration();
 const limit = 256 * 1024;
 const status = { accepted: 204, invalid: 400, failed: 503 };
 

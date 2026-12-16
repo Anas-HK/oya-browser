@@ -1,4 +1,4 @@
-# The ConfigMap is published only after the isolated release probe has succeeded.
+# The Secret is published only after the isolated release probe has succeeded.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -12,16 +12,16 @@ spec:
         env:
         - name: OYA_CLOUD_RUNTIME
           valueFrom:
-            configMapKeyRef: {name: oya-worker-runtime, key: OYA_CLOUD_RUNTIME, optional: true}
+            secretKeyRef: {name: oya-worker-runtime, key: OYA_CLOUD_RUNTIME, optional: true}
         - name: OYA_CLOUD_IMAGE
           valueFrom:
-            configMapKeyRef: {name: oya-worker-runtime, key: OYA_CLOUD_IMAGE, optional: true}
+            secretKeyRef: {name: oya-worker-runtime, key: OYA_CLOUD_IMAGE, optional: true}
         - name: OYA_K8S_NAMESPACE
           valueFrom:
-            configMapKeyRef: {name: oya-worker-runtime, key: OYA_K8S_NAMESPACE, optional: true}
+            secretKeyRef: {name: oya-worker-runtime, key: OYA_K8S_NAMESPACE, optional: true}
         - name: OYA_K8S_WARM_POOL_SIZE
           valueFrom:
-            configMapKeyRef: {name: oya-worker-runtime, key: OYA_K8S_WARM_POOL_SIZE, optional: true}
+            secretKeyRef: {name: oya-worker-runtime, key: OYA_K8S_WARM_POOL_SIZE, optional: true}
         - name: OYA_K8S_WARM_FALLBACK
           valueFrom:
-            configMapKeyRef: {name: oya-worker-runtime, key: OYA_K8S_WARM_FALLBACK, optional: true}
+            secretKeyRef: {name: oya-worker-runtime, key: OYA_K8S_WARM_FALLBACK, optional: true}

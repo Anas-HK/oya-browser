@@ -11,7 +11,7 @@ const states = new Map([
   ['closed', 'RECOVERED'],
 ]);
 const timeoutMs = 6000;
-const scope = 'operator-cluster · oya-browser';
+const scope = 'Hosted browsers';
 const incidentRoot = 'https://console.cloud.google.com/monitoring/alerting/incidents/';
 const hookPattern = /^https:\/\/hooks\.slack\.com\/services\/[A-Z0-9]+\/[A-Z0-9]+\/[a-zA-Z0-9_-]+$/;
 
@@ -33,7 +33,7 @@ function render(event, config, now) {
   const state = states.get(i?.state);
   const id = i?.incident_id;
   if (!title || !state || typeof id !== 'string' || !/^[a-zA-Z0-9_.-]{1,100}$/.test(id) || id.startsWith('.')) return;
-  const link = incidentRoot + id + '?project=' + config.project;
+  const link = incidentRoot + id;
   return state + ' · ' + title + '\n' + stamp + ' · <' + link + '|View incident>';
 }
 
