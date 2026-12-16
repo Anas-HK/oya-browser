@@ -74,7 +74,7 @@ export function developmentExecutable(): string {
   const electron = require('electron') as string;
   if (process.platform !== 'darwin') return electron;
   const { version } = require('electron/package.json') as ElectronPackage;
-  const cache = path.join(BROWSER_DIR, 'node_modules', '.cache', 'oya-runtime', `${version}-v1`);
+  const cache = path.join(BROWSER_DIR, 'node_modules', '.cache', 'oya-runtime', `${version}-v2`);
   const bundle = path.join(cache, 'Oya Browser.app');
   const ready = path.join(cache, 'ready');
   if (!fs.existsSync(ready)) buildBrandedBundle(path.resolve(electron, '../../..'), cache, bundle, ready);

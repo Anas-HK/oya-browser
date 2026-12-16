@@ -1,0 +1,8 @@
+<!-- Desktop mark. The centers are less than a stroke apart so the two bands touch at both joins. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <rect width="64" height="64" rx="15" fill="#1a1a1a"/>
+  <g fill="none" stroke-width="8">
+    <circle cx="34.75" cy="34.75" r="17" stroke="#cdf01e"/>
+    <circle cx="29.25" cy="29.25" r="17" stroke="#f7f5f0"/>
+  </g>
+</svg>
