@@ -6,9 +6,7 @@
 
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { mkdtemp, writeFile, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { withPrivateFile } from './private-file.ts';
 import { prepareSession, hash, fault } from './common.ts';
 import { Status } from '../../../platform/http-status.ts';
 import { CAPABILITIES, CLI_TIMEOUT_MS, MAX_DOCKER_OUTPUT } from './constants.ts';
@@ -109,14 +107,7 @@ export async function create({ apiKey, browserId, persona, name, policies = [] }
 
 /** Credentials go to docker create through an env file, never command-line arguments; the file is removed afterwards. */
 export async function withEnvFile(environment, use) {
-  const dir = await mkdtemp(join(tmpdir(), 'oya-runtime-'));
-  try {
-    const file = join(dir, 'env');
-    await writeFile(file, envFile(environment), { mode: 0o600 });
-    await use(file);
-  } finally {
-    await rm(dir, { recursive: true, force: true });
-  }
+  await withPrivateFile(envFile(environment), use);
 }
 
 /** KEY=value lines. */

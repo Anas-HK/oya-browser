@@ -1,5 +1,5 @@
 /** Kubernetes operations for the pool. Every destructive transition is fenced by object version. */
-import { kubectl } from '../../../../modules/control/managed.ts';
+import { kubectl, withPrivateFile } from '../../../../modules/control/managed.ts';
 import { POOL, DELIVERY } from './constants.ts';
 
 /** List only objects allocated by the pool in the dedicated operator namespace. */
@@ -29,9 +29,11 @@ export async function change(config, pod, labels, annotations = undefined, activ
 
 /** Only confirmed version conflicts are safe to retry. */
 async function patchPod(config, name, patch) {
-  const args = ['patch', 'pod', name, '-n', config.namespace, '--type=merge', '--patch-file=/dev/stdin', '-o', 'json'];
+  const args = ['patch', 'pod', name, '-n', config.namespace, '--type=merge', '-o', 'json'];
   try {
-    return JSON.parse(await kubectl(args, JSON.stringify(patch)));
+    // On Linux a Node child receives a socket, which kubectl cannot reopen as /dev/stdin.
+    const output = await withPrivateFile(JSON.stringify(patch), (path) => kubectl([...args, '--patch-file', path]));
+    return JSON.parse(output);
   } catch (error) {
     if (/\(Conflict\)|\(NotFound\)/.test(error.stderr)) return null;
     throw error;

@@ -19,6 +19,7 @@ import { Status } from '../../platform/http-status.ts';
 // the plain cloud-browser runtimes in drivers/sandbox/backends/, so a browser
 // container is locked down, and its credentials kept off argv, the same way.
 export { HARDENING, withEnvFile } from './fleet/docker.ts';
+export { withPrivateFile } from './fleet/private-file.ts';
 export { kubectl } from './fleet/kubectl.ts';
 
 /** The runtimes OYA_FLEET_RUNTIME can name. */

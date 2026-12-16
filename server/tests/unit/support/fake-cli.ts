@@ -16,7 +16,7 @@ export type FakeCall = { args: string[]; stdin: string; files: Record<string, st
 /**
  * Puts a fake `name` on PATH that logs each call and then runs `body`, a Node
  * script fragment with `args` (argv) and `reply(out)` / `fail(err)` in scope.
- * The contents of any file named after `--env-file` are logged too, since the
+ * The contents of any file named after `--env-file` or `--patch-file` are logged too, since the
  * real caller deletes that file as soon as the tool returns.
  */
 export function fakeCli(name: string, body: string) {
@@ -49,10 +49,12 @@ const fs = require('node:fs');
 const args = process.argv.slice(2);
 let stdin = '';
 // Read only commands with an explicit stdin channel.
-if (args.includes('-') || args.includes('--patch-file=/dev/stdin') || args.includes('-i') && args[0] === 'exec') stdin = fs.readFileSync(0, 'utf8');
+if (args.includes('-') || args.includes('-i') && args[0] === 'exec') stdin = fs.readFileSync(0, 'utf8');
 const files = {};
-const at = args.indexOf('--env-file');
-if (at >= 0) files[args[at + 1]] = fs.readFileSync(args[at + 1], 'utf8');
+for (const flag of ['--env-file','--patch-file']) {
+  const at = args.indexOf(flag);
+  if (at >= 0) files[args[at + 1]] = fs.readFileSync(args[at + 1], 'utf8');
+}
 fs.appendFileSync(${JSON.stringify(log)}, JSON.stringify({ args, stdin, files }) + '\\n');
 const reply = (out) => { process.stdout.write(typeof out === 'string' ? out : JSON.stringify(out)); process.exit(0); };
 const fail = (err) => { process.stderr.write(err); process.exit(1); };

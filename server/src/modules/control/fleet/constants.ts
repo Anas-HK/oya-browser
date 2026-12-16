@@ -25,3 +25,6 @@ export const DEFAULT_NAMESPACE = 'oya-browsers';
 
 /** What a verified managed runtime can do. */
 export const CAPABILITIES = ['egress', 'persona', 'terminate', 'takeover'];
+
+/** CLI input can contain credentials or customer metadata. Only the launching user may read it. */
+export const PRIVATE_FILE_MODE = 0o600;

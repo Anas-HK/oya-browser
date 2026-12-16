@@ -1,7 +1,7 @@
 /** Exercise concurrent admission and recovery through the real kubectl adapter with a private fake binary. */
 import { it, beforeEach, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fakeCli } from '../../../../support/fake-cli.ts';
@@ -42,9 +42,12 @@ if(args[0]==='get'&&args[1]==='configmap')reply({metadata:{resourceVersion:'11'}
 if(args[0]==='get'&&args[1]==='pods')reply({items:['other-filling','empty'].includes(mode)?[]:[pod]});
 if(args[0]==='get'&&args[1]==='pod')fail('(NotFound)');
 if(args[0]==='patch'){
+ const path=args[args.indexOf('--patch-file')+1];
+ if(!files[path] || (fs.statSync(path).mode & 0o777)!==0o600)fail('expected private patch file');
+ if(mode==='gone')fail('(NotFound)');
  if(mode==='timeout')fail('timed out');
  if(mode==='race')try{fs.writeFileSync(${JSON.stringify(lock)},'',{flag:'wx'});}catch{fail('(Conflict)');}
- const {metadata}=JSON.parse(stdin);Object.assign(pod.metadata.labels,metadata.labels);reply(pod);
+ const {metadata}=JSON.parse(files[path]);Object.assign(pod.metadata.labels,metadata.labels);reply(pod);
 }
 if(args[0]==='exec')reply(mode==='lost'?'uncertain':'accepted');
 if(args[0]==='create'||args[0]==='replace')reply(pod);
@@ -61,6 +64,8 @@ after(() => {
   rmSync(dir, { recursive: true, force: true });
 });
 const calls = (verb) => cli.calls().filter((c) => c.args[0] === verb);
+const patchPath = (call) => call.args[call.args.indexOf('--patch-file') + 1];
+const patchBody = (call) => JSON.parse(call.files[patchPath(call)]);
 it('keeps the existing runtime disabled unless explicitly configured', async () => {
   assert.equal(k8s.settings({ OYA_CLOUD_IMAGE: 'i' }).warmSize, undefined);
   for (const size of ['-1', '2.5', '21', 'bad'])
@@ -71,7 +76,7 @@ it('only a winning replica delivers credentials after simultaneous claims', asyn
   const result = await Promise.all([claim(config, spec, service), claim(config, spec, service)]);
   assert.equal(result.filter(Boolean).length, 1);
   assert.equal(calls('exec').length, 1);
-  const patch = JSON.parse(calls('patch')[0].stdin);
+  const patch = patchBody(calls('patch')[0]);
   assert.equal(patch.metadata.uid, 'pod-1');
   assert.equal(patch.metadata.resourceVersion, '14');
   assert.equal(patch.metadata.labels['oya-warm'], 'claimed');
@@ -79,7 +84,12 @@ it('only a winning replica delivers credentials after simultaneous claims', asyn
   assert.ok(patch.spec.activeDeadlineSeconds >= 4200 && patch.spec.activeDeadlineSeconds < 5100);
   assert.deepEqual(JSON.parse(calls('exec')[0].stdin), { uid: 'pod-1', env: spec.env });
   assert.ok(cli.calls().every((c) => !c.args.join(' ').includes('synthetic-secret')));
-  assert.ok(calls('patch').every((c) => !c.stdin.includes('synthetic-secret')));
+  for (const call of calls('patch')) {
+    assert.equal(call.stdin, '');
+    assert.ok(!call.files[patchPath(call)].includes('synthetic-secret'));
+    assert.ok(!call.args.join(' ').includes('oya-owner'));
+    assert.ok(!existsSync(patchPath(call)));
+  }
 });
 it('falls back to cold only when no ready worker exists', async () => {
   process.env.FAKE_WARM = 'pending';
@@ -90,9 +100,16 @@ it('falls back to cold only when no ready worker exists', async () => {
   );
   assert.equal(calls('exec').length, 0);
 });
+it('treats a vanished pod as a definite miss without delivering credentials', async () => {
+  process.env.FAKE_WARM = 'gone';
+  assert.equal(await claim(config, spec, service), null);
+  assert.equal(calls('exec').length, 0);
+  assert.ok(!existsSync(patchPath(calls('patch')[0])));
+});
 it('does not launch a duplicate after a lost Kubernetes response', async () => {
   process.env.FAKE_WARM = 'timeout';
   await assert.rejects(k8s.create(config, spec), /timed out/);
+  assert.ok(!existsSync(patchPath(calls('patch')[0])));
   assert.equal(calls('create').length, 0);
 });
 it('retires a cancelled claim before forwarding credentials', async () => {
@@ -136,7 +153,7 @@ it('reserves only missing capacity and creates no customer credentials', async (
 });
 it('drains an unclaimed pod only after a versioned transition', async () => {
   await reconcile({ ...config, warmSize: 0 });
-  assert.equal(JSON.parse(calls('patch')[0].stdin).metadata.labels['oya-warm'], 'draining');
+  assert.equal(patchBody(calls('patch')[0]).metadata.labels['oya-warm'], 'draining');
   assert.equal(calls('delete').length, 1);
 });
 it('respects active sessions while disabled and reaps orphaned claims', async () => {
