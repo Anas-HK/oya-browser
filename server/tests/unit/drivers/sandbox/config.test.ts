@@ -11,12 +11,51 @@ import {
   ownerTag,
   settings,
   unconfigured,
+  workerSocket,
 } from '../../../../src/drivers/sandbox/config.ts';
 import { MIN_SANDBOX_TTL_MINUTES, DEFAULT_SANDBOX_TTL_MINUTES } from '../../../../src/drivers/constants.ts';
 import { Status } from '../../../../src/platform/http-status.ts';
 
 /** A complete configuration. */
 const ENV = { OYA_CLOUD_API_KEY: 'k', OYA_CLOUD_SNAPSHOT: 'snap', OYA_PUBLIC_WS_URL: 'wss://oya.example/ws' };
+
+describe('workerSocket', () => {
+  it('keeps the public fallback and ignores unrelated runtimes', () => {
+    assert.equal(workerSocket('daytona', {}), undefined);
+    assert.equal(workerSocket('daytona', { OYA_WORKER_WS_URL: '' }), undefined);
+    for (const runtime of ['k8s', 'docker', 'ecs'])
+      assert.equal(workerSocket(runtime, { OYA_WORKER_WS_URL: 'invalid' }), undefined);
+  });
+
+  it('accepts a secure endpoint with an optional port', () => {
+    for (const value of ['wss://worker.test/ws', 'wss://worker.test:8443/ws', 'wss://[::1]:443/ws'])
+      assert.equal(workerSocket('daytona', { OYA_WORKER_WS_URL: value }), value);
+  });
+
+  it('refuses ambiguous addresses without disclosing their contents', () => {
+    for (const value of [
+      'ws://worker.test/ws',
+      'https://worker.test/ws',
+      'wss://a:b@worker.test/ws',
+      'wss://worker.test/ws?secret',
+      'wss://worker.test/ws#secret',
+      'wss://worker.test/../ws',
+      'wss://worker.test/WS',
+      'wss://worker.test/ws/',
+      'wss://worker.test:99999/ws',
+      'wss://worker.test:0/ws',
+      'wss://worker.test/\nws',
+      'wss://worker.test/ws ',
+      'wss://worker.test\\x/ws',
+      'wss:///ws',
+      'wss://worker.test/connect',
+    ])
+      assert.throws(() => workerSocket('daytona', { OYA_WORKER_WS_URL: value }), {
+        status: Status.CONFLICT,
+        message: 'Invalid OYA_WORKER_WS_URL. Use a secure WebSocket URL ending in /ws or remove the setting.',
+      });
+  });
+});
 
 describe('settings', () => {
   it('reads a complete configuration with its defaults', () => {

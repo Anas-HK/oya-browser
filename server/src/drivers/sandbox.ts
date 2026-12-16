@@ -39,6 +39,12 @@ export { ecsExternalId } from './sandbox/names.ts';
 const envOf = (keyOrEnv?: string | Record<string, string>) =>
   keyOrEnv && typeof keyOrEnv === 'object' ? keyOrEnv : sandboxEnv(keyOrEnv);
 
+/** Check the selected runtime before HTTP admission charges quota, even for a queued start. */
+export function checkSandboxLaunch(apiKey: string) {
+  const runtime = config.settings(sandboxEnv(apiKey))?.runtime;
+  if (runtime) config.workerSocket(runtime);
+}
+
 /** True when the key (or env, or deployment) can provision cloud browsers. */
 export const isConfigured = (keyOrEnv?: string | Record<string, string>) => config.isConfigured(envOf(keyOrEnv));
 
@@ -70,14 +76,21 @@ function runtimeFor(apiKey, runtime?) {
  */
 export async function createSandbox({ apiKey, name, persona, browserId }: any = {}) {
   const { worker, settings } = runtimeFor(apiKey);
+  const launch = { ...settings, workerWsUrl: config.workerSocket(worker.id) };
   browserId ||= await reserveBrowser(apiKey, persona);
-  // Cleanup follows the runtime the sandbox was made on, not whatever is configured later.
-  const enrollment = randomUUID();
-  const cleanup = { kind: 'sandbox', browserId, runtime: worker.id };
-  await control().update(apiKey, browserId, { cleanup, enrollmentHash: hash(enrollment) });
-  const made = await worker.create(settings, specFor(settings, { apiKey, name, persona, browserId, enrollment }));
+  const enrollment = await registerLaunch(apiKey, browserId, worker.id);
+  const spec = specFor(launch, { apiKey, name, persona, browserId, enrollment });
+  const made = await worker.create(settings, spec);
   await markProvisioned(apiKey, browserId);
   return { browserId, sandboxId: made.id, sandboxName: PREFIX + browserId, runtime: worker.id };
+}
+
+/** Pin cleanup to the original runtime before issuing the one-time enrollment token. */
+async function registerLaunch(apiKey, browserId, runtime) {
+  const enrollment = randomUUID();
+  const cleanup = { kind: 'sandbox', browserId, runtime };
+  await control().update(apiKey, browserId, { cleanup, enrollmentHash: hash(enrollment) });
+  return enrollment;
 }
 
 /** The browser is starting: note it here and in the control plane, and refresh the key's inventory. */

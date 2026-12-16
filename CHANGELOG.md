@@ -6,6 +6,11 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Unreleased
 
+### Added
+
+- Operators can set a separate secure WebSocket endpoint for new Daytona browsers. Existing browser sessions, SDK URLs and HTTP requests keep their original address. The option defaults to off.
+- Hosted deployments include an optional proxied Cloudflare DNS record and a separate Kubernetes patch for switching the worker connection.
+
 ## [1.0.375](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.375) · 2026-12-15
 
 ### Changed

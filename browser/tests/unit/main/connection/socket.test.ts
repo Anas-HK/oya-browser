@@ -6,6 +6,8 @@
 import { describe, it, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
+import { WORKER_HANDSHAKE_TIMEOUT_MS } from '../../../../src/main/connection/constants.ts';
+import { ServerApi } from '../../../../src/main/connection/server-api.ts';
 import { OYA_ACTIONS } from '../../../../src/main/actions/vocabulary.ts';
 import { ControlSocket, reconnectDelay, randomId, authMessage } from '../../../../src/main/connection/socket.ts';
 import { mainCtx } from '../../support/main-ctx.cjs';
@@ -19,6 +21,8 @@ class FakeWs extends EventEmitter {
   static made: FakeWs[] = [];
   /** The address it was opened to. */
   url: string;
+  /** The bound passed to the WebSocket client's upgrade request. */
+  handshakeTimeout?: number;
   /** ws's readyState. */
   readyState: number;
   /** Frames sent, parsed. */
@@ -28,9 +32,10 @@ class FakeWs extends EventEmitter {
   /** Makes send() throw, as a dropped socket does. */
   failSend?: boolean;
   /** Opens (in name) to `url`. */
-  constructor(url) {
+  constructor(url, options?: Pick<FakeWs, 'handshakeTimeout'>) {
     super();
     this.url = url;
+    this.handshakeTimeout = options?.handshakeTimeout;
     this.readyState = FakeWs.OPEN;
     this.sent = [];
     this.closes = [];
@@ -63,6 +68,89 @@ describe('ControlSocket', () => {
     ctx.socket = new ControlSocket(ctx, { WebSocketImpl: FakeWs, takeBytes: () => bytes.shift() || 0 });
   });
   afterEach(() => mock.timers.reset());
+
+  describe('managed control socket', () => {
+    const env = {
+      OYA_WORKER_WS_URL: 'wss://worker.test/ws',
+      OYA_SERVER_URL: 'wss://oya.test/ws',
+      OYA_ENROLLMENT_TOKEN: 'claim',
+      OYA_PROVIDER: 'oya-cloud',
+      OYA_API_KEY: 'k',
+      OYA_BROWSER_ID: 'managed',
+    };
+    const saved = Object.fromEntries(Object.keys(env).map((key) => [key, process.env[key]]));
+    beforeEach(() => {
+      Object.assign(process.env, env);
+      Object.assign(ctx.config.values, { serverUrl: env.OYA_SERVER_URL, provider: env.OYA_PROVIDER });
+      ctx.socket.browserId = env.OYA_BROWSER_ID;
+    });
+    afterEach(() => {
+      for (const [key, value] of Object.entries(saved)) {
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      }
+    });
+
+    it('enrolls and reconnects through the worker address', (t) => {
+      t.mock.method(Math, 'random', () => 0);
+      ctx.socket.connect();
+      FakeWs.made[0].emit('open');
+      assert.equal(FakeWs.made[0].sent[0].enrollment_token, 'claim');
+      FakeWs.made[0].emit('close', 1006);
+      mock.timers.tick(reconnectDelay(1));
+      assert.deepEqual(
+        FakeWs.made.map((ws) => ws.url),
+        [env.OYA_WORKER_WS_URL, env.OYA_WORKER_WS_URL],
+      );
+    });
+
+    it('bounds a stalled upgrade and backs off on the same route when the transport times out', (t) => {
+      t.mock.method(Math, 'random', () => 0);
+      ctx.socket.connect();
+      const first = FakeWs.made[0];
+      assert.equal(first.handshakeTimeout, WORKER_HANDSHAKE_TIMEOUT_MS);
+      first.emit('error', new Error('Opening handshake has timed out'));
+      first.emit('close', 1006);
+      assert.equal(FakeWs.made.length, 1);
+      mock.timers.tick(reconnectDelay(1));
+      assert.equal(FakeWs.made[1].url, env.OYA_WORKER_WS_URL);
+      assert.equal(FakeWs.made[1].handshakeTimeout, WORKER_HANDSHAKE_TIMEOUT_MS);
+    });
+
+    it('keeps authenticated HTTP calls on the public origin', async (t) => {
+      const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json({}));
+      ctx.socket.connect();
+      await new ServerApi(ctx).get('runs');
+      assert.equal(fetch.mock.calls[0].arguments[0], 'https://oya.test/api/runs');
+    });
+
+    it('does not send a replacement account to a pending worker socket', () => {
+      ctx.socket.connect();
+      ctx.config.values.apiKey = 'other';
+      FakeWs.made[0].emit('open');
+      assert.equal(FakeWs.made[0].sent.length, 0);
+      assert.equal(FakeWs.made[0].closes.length, 1);
+    });
+
+    it('keeps a paired account on its own endpoint', () => {
+      ctx.config.values.keyFromApp = true;
+      ctx.socket.connect();
+      assert.equal(FakeWs.made[0].handshakeTimeout, undefined);
+      assert.equal(FakeWs.made[0].url, env.OYA_SERVER_URL);
+    });
+
+    it('ignores a worker setting outside managed enrollment', () => {
+      delete process.env.OYA_ENROLLMENT_TOKEN;
+      ctx.socket.connect();
+      assert.equal(FakeWs.made[0].url, env.OYA_SERVER_URL);
+    });
+
+    it('never sends credentials to an insecure override', () => {
+      process.env.OYA_WORKER_WS_URL = 'ws://worker.test/ws';
+      ctx.socket.connect();
+      assert.equal(FakeWs.made[0].url, env.OYA_SERVER_URL);
+    });
+  });
 
   it('does not connect without a key', () => {
     ctx.config.values.apiKey = '';

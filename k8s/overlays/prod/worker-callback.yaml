@@ -1,0 +1,13 @@
+# Opt in only after verifying the hosted route. Existing workers keep their launch configuration.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: server
+spec:
+  template:
+    spec:
+      containers:
+      - name: server
+        env:
+        - name: OYA_WORKER_WS_URL
+          value: wss://worker.oyabrowser.com/ws

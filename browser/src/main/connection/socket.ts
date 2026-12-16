@@ -35,7 +35,7 @@ export interface SocketLike {
 /** A socket class: opens a socket to a URL, and names the OPEN state. */
 export interface SocketClass {
   /** Opens a socket to `url`. */
-  new (url: string): SocketLike;
+  new (url: string, options?: Pick<WebSocket.ClientOptions, 'handshakeTimeout'>): SocketLike;
   /** The readyState of an open socket. */
   readonly OPEN: number;
 }
@@ -145,6 +145,25 @@ function orderedConnectionMessages(owner: ControlSocket, deps: Deps): Connection
   });
 }
 
+/**
+ * Only the managed browser that received this enrollment may dial the alternate
+ * socket. Saved accounts and the HTTP origin keep their original server URL.
+ */
+function controlAddress(config: Deps['config']['values'], id: string | null): string {
+  const env = process.env;
+  const worker = env.OYA_WORKER_WS_URL;
+  if (!worker || !env.OYA_ENROLLMENT_TOKEN || !id || id !== env.OYA_BROWSER_ID) return config.serverUrl;
+  if (config.keyFromApp || config.provider !== 'oya-cloud' || env.OYA_PROVIDER !== 'oya-cloud') return config.serverUrl;
+  if (config.serverUrl !== env.OYA_SERVER_URL || config.apiKey !== env.OYA_API_KEY) return config.serverUrl;
+  const url = URL.parse(worker);
+  return url && url.port !== '0' && /^wss:\/\/[^\s/?#@\\]+\/ws$/.test(worker) ? worker : config.serverUrl;
+}
+
+/** Bound the dedicated worker upgrade without changing the public connection defaults. */
+function workerOptions(address: string, publicAddress: string) {
+  if (address !== publicAddress) return { handshakeTimeout: constants.WORKER_HANDSHAKE_TIMEOUT_MS };
+}
+
 /** The connection, its heartbeat and its reconnects. */
 export class ControlSocket {
   /** The open (or opening) socket; the live view reads it to pace frames. */
@@ -210,16 +229,16 @@ export class ControlSocket {
     if (this.ws) this.disconnect();
     beginConnection(this);
     try {
-      this.ws = this.open();
+      this.ws = this.open(controlAddress(this.deps.config.values, this.browserId));
     } catch {
       this.scheduleReconnect();
     }
   }
 
   /** A new socket with its handlers; messages are handled one at a time, in order. */
-  private open(): SocketLike {
-    const socket = new this.WebSocket(this.deps.config.values.serverUrl);
-    socket.on('open', () => this.authenticate(socket));
+  private open(address: string): SocketLike {
+    const socket = new this.WebSocket(address, workerOptions(address, this.deps.config.values.serverUrl));
+    socket.on('open', () => this.authenticate(socket, address));
     socket.on('message', (raw: Buffer) => this.enqueue(socket, raw));
     socket.on('close', (code: number) => {
       if (this.ws === socket) this.closed(code);
@@ -237,9 +256,10 @@ export class ControlSocket {
   }
 
   /** The auth message. */
-  private authenticate(socket: SocketLike): void {
+  private authenticate(socket: SocketLike, address: string): void {
     if (this.ws !== socket) return;
     const config = this.deps.config.values;
+    if (address !== controlAddress(config, this.browserId)) return socket.close();
     this.deps.shell.devLog('out', 'auth', { browser_id: this.browserId, browser_name: config.browserName });
     const version = this.deps.electron.app.getVersion();
     const message = authMessage(config, this.browserId, !!this.deps.nativeBrowsing, version);

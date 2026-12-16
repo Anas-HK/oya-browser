@@ -11,6 +11,7 @@ import { ownDataDir, restoreEnv } from '../support/data-dir.ts';
 ownDataDir('oya-sandbox-');
 /** The settings a configured deployment has. */
 const CLOUD = {
+  OYA_WORKER_WS_URL: '',
   OYA_CLOUD_API_KEY: 'cloud-key',
   OYA_CLOUD_SNAPSHOT: 'oya-browser:1',
   OYA_PUBLIC_WS_URL: 'wss://oya.example/ws',
@@ -68,6 +69,7 @@ describe('createSandbox', () => {
     const reservation = await control().store.get('session', made.browserId);
     assert.equal(reservation.enrollmentHash, hash(spec.envVars.OYA_ENROLLMENT_TOKEN));
     assert.equal(spec.envVars.OYA_SERVER_URL, 'wss://oya.example/ws');
+    assert.equal(spec.envVars.OYA_WORKER_WS_URL, undefined);
     assert.equal(spec.envVars.OYA_PERSONA, 'p-1');
     assert.equal(spec.envVars.OYA_REMOTE_DEBUGGING_HOST, undefined, 'native relay needs no local listener');
     assert.equal(spec.envVars.OYA_REMOTE_DEBUGGING_PORT, undefined, 'native relay needs no debugging port');
@@ -143,6 +145,54 @@ describe('createSandbox', () => {
 
   it('requires an API key', async () => {
     await assert.rejects(sandbox.createSandbox({}), { status: Status.BAD_REQUEST, message: 'An API key is required' });
+  });
+});
+
+describe('Daytona control socket', () => {
+  const callback = 'wss://worker.example/ws';
+  beforeEach(() => {
+    process.env.OYA_WORKER_WS_URL = callback;
+  });
+  afterEach(() => {
+    process.env.OYA_WORKER_WS_URL = '';
+  });
+
+  it('passes both endpoints to the snapshot without changing the public origin', async () => {
+    const create = mock.method(daytona, 'create', async () => fakeSandbox());
+    await sandbox.createSandbox({ apiKey: 'worker-key' });
+    const [spec] = create.mock.calls[0].arguments as any[];
+    assert.equal(spec.envVars.OYA_WORKER_WS_URL, callback);
+    assert.equal(spec.envVars.OYA_SERVER_URL, CLOUD.OYA_PUBLIC_WS_URL);
+  });
+
+  it('uses the operator callback even when the tenant supplies its own Daytona account', async () => {
+    const keyConfig = await import('../../../src/modules/config/service.ts');
+    const apiKey = 'customer-key';
+    await keyConfig.set(apiKey, { daytona_api_key: 'customer', daytona_snapshot: 'custom' });
+    const create = mock.fn(async () => ({ id: 'customer-box' }));
+    const original = WORKERS.daytona;
+    WORKERS.daytona = { ...original, create };
+    try {
+      await sandbox.createSandbox({ apiKey, workerWsUrl: 'wss://other.example/ws' });
+    } finally {
+      WORKERS.daytona = original;
+    }
+    const [config, spec] = create.mock.calls[0].arguments as any[];
+    assert.equal(config.apiKey, 'customer');
+    assert.equal(spec.env.OYA_WORKER_WS_URL, callback);
+    assert.equal(spec.env.OYA_SERVER_URL, CLOUD.OYA_PUBLIC_WS_URL);
+  });
+
+  it('rejects invalid launch settings before reservation but still removes owned workers', async () => {
+    process.env.OYA_WORKER_WS_URL = 'ws://worker.example/ws';
+    const reserve = mock.method(control(), 'reserve');
+    const create = mock.method(daytona, 'create', async () => fakeSandbox());
+    await assert.rejects(sandbox.createSandbox({ apiKey: 'user-key' }), { status: Status.CONFLICT });
+    assert.equal(reserve.mock.callCount(), 0);
+    assert.equal(create.mock.callCount(), 0);
+    const box = fakeSandbox({ labels: { 'oya-browser-id': 'old', 'oya-owner': ownerTag('user-key') } });
+    mock.method(daytona, 'get', async () => box);
+    assert.equal(await sandbox.removeSandbox('old', 'user-key', 'daytona'), true);
   });
 });
 

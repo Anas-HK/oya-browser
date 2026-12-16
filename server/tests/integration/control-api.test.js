@@ -20,7 +20,7 @@ Object.assign(process.env, {
 delete process.env.SUPABASE_URL;
 delete process.env.SUPABASE_SERVICE_KEY;
 const { router } = await import('../../src/app/api.ts');
-const { control } = await import('../../src/modules/control/service.ts');
+const { control, projectId } = await import('../../src/modules/control/service.ts');
 const { registry } = await import('../../src/modules/browsers/registry.ts');
 const { handleJsonList, handleUpgrade } = await import('../../src/modules/gateway/service.ts');
 const app = express();
@@ -32,14 +32,37 @@ const server = await new Promise((resolve) => {
 });
 server.on('upgrade', (req, socket, head) => void handleUpgrade(req, socket, head).catch(() => socket.destroy()));
 const base = `http://127.0.0.1:${server.address().port}`;
-async function call(path, method = 'GET', body, key = 'owner') {
+async function call(path, method = 'GET', body, key = 'owner', headers = {}) {
   const r = await fetch(base + path, {
     method,
-    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', ...headers },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
   return { status: r.status, body: await r.json() };
 }
+// Capacity is full throughout. No real sandbox can launch during this queue check.
+async function checkWorkerAdmission() {
+  const body = { provider: 'oya-cloud', queueMs: 30000 };
+  const headers = { 'Idempotency-Key': randomUUID() };
+  const start = () => call('/api/browsers/start', 'POST', body, 'owner', headers);
+  const starts = async () => (await control().store.get('project', projectId('owner'))).recentCloud?.length ?? 0;
+  const before = await starts();
+  process.env.OYA_WORKER_WS_URL = 'ws://worker.test/ws';
+  const denied = await start();
+  assert.equal(denied.status, 409);
+  assert.match(denied.body.error, /Invalid OYA_WORKER_WS_URL/);
+  assert.equal(await starts(), before);
+  process.env.OYA_WORKER_WS_URL = 'wss://worker.test/ws';
+  const queued = await start();
+  assert.equal(queued.status, 202);
+  assert.equal(queued.body.state, 'queued');
+  assert.equal(await starts(), before + 1);
+  process.env.OYA_WORKER_WS_URL = 'ws://worker.test/ws';
+  assert.equal((await start()).body.id, queued.body.id);
+  assert.equal(await starts(), before + 1);
+  assert.equal((await call(`/api/control/sessions/${queued.body.id}/cancel`, 'POST', {})).body.state, 'stopped');
+}
+
 try {
   assert.equal((await fetch(base + '/json/list')).status, 401);
   const id = randomUUID();
@@ -102,6 +125,19 @@ try {
     assert.equal((await call(path, 'POST', {})).status, 503);
   await call('/api/operator/drain', 'POST', { draining: false }, 'operator');
   await call('/api/control/project', 'PATCH', { maxConcurrent: 1 });
+  const saved = process.env;
+  try {
+    process.env = {
+      ...saved,
+      OYA_CLOUD_RUNTIME: 'daytona',
+      OYA_CLOUD_SNAPSHOT: 'fixture',
+      OYA_CLOUD_API_KEY: 'fixture',
+      OYA_PUBLIC_WS_URL: 'wss://public.test/ws',
+    };
+    await checkWorkerAdmission();
+  } finally {
+    process.env = saved;
+  }
   const queued = await call('/api/browsers/start', 'POST', { provider: 'cdp', queueMs: 30000 });
   assert.equal(queued.status, 202);
   assert.equal(queued.body.state, 'queued');

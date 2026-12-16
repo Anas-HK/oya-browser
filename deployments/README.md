@@ -1,5 +1,9 @@
 # Deploying Oya
 
+**Hosted operators** — [Hosted Daytona worker DNS](hosted-worker-dns/) covers the optional Cloudflare record and server rollout for oyabrowser.com.
+
+## Self-hosted deployments
+
 Production deployments of the Oya server (the **control plane**), where every browser runs as its own container, task or pod next to it. Each folder has a `deploy.sh` that builds the image from this checkout, deploys, and runs a smoke test.
 
 | Deployment | Runs on | Browsers run as | Database | HTTPS | Access control |

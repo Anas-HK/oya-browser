@@ -15,3 +15,5 @@
 extension
 .claude
 README.md
+# Hosted DNS state, plans, local variables and provider binaries never belong in the server image context.
+deployments/hosted-worker-dns

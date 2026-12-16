@@ -6,6 +6,7 @@ namespace: oya-browser
 resources:
 - ../../base
 - ingress.yaml
+- worker.yaml
 - cert.yaml
 - portal-mocks.yaml
 
@@ -58,3 +59,5 @@ patches:
               value: "1"
             - name: OYA_AGENT_OPENING_READ
               value: "1"
+# After the checks in deployments/hosted-worker-dns/README.md, uncomment to activate.
+# - path: worker-callback.yaml

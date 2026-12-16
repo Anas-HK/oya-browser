@@ -2,6 +2,8 @@
  * The steps of control-plane admission: reserve the session, answer replays
  * and queued starts, and persist the outcome of the start that goes ahead.
  */
+import { checkSandboxLaunch } from '../../../drivers/sandbox.ts';
+import { managedConfigured } from '../managed.ts';
 import { control } from '../service.ts';
 import { QUOTAS } from '../../../platform/limits.ts';
 import { Status } from '../../../platform/http-status.ts';
@@ -9,15 +11,28 @@ import { Status } from '../../../platform/http-status.ts';
 /** Providers whose browsers this server runs itself. */
 const MANAGED = ['oya-cloud', 'oya-selfhosted'];
 
+/** The managed self-hosted fleet and external CDP providers never launch a sandbox. */
+function launchCheck(key, provider) {
+  if (provider === 'oya-cloud') return () => checkSandboxLaunch(key);
+  if (provider === 'oya-selfhosted')
+    return (governed) => {
+      if (!governed && !managedConfigured()) checkSandboxLaunch(key);
+    };
+}
+
+/** Only a server-run browser requires a launch check. */
+function providerOptions(key, provider) {
+  return { provider, managed: MANAGED.includes(provider), checkLaunch: launchCheck(key, provider) };
+}
+
 /** Persists the reservation for this request. */
 export function reserve(key, req, provider, target: StartTarget = {}) {
   return control().reserve(key, {
-    provider,
+    ...providerOptions(key, provider),
     inheritedPolicies: req.recoveryPolicies || [],
     ...limits(target),
     request: req.body || {},
     idempotencyKey: req.get('Idempotency-Key'),
-    managed: MANAGED.includes(provider),
   });
 }
 

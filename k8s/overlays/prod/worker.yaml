@@ -1,0 +1,42 @@
+# Independent worker TLS and control socket. Existing hosts keep their own routes and certificate.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: oya-worker-cert
+  namespace: oya-browser
+spec:
+  secretName: oya-worker-cert
+  issuerRef:
+    name: letsencrypt-prod
+    kind: ClusterIssuer
+  dnsNames:
+  - worker.oyabrowser.com
+---
+# Serve only the authenticated browser control path. No customer API or CDP endpoints here.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: oya-worker
+  namespace: oya-browser
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/proxy-http-version: "1.1"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+spec:
+  ingressClassName: nginx
+  tls:
+  - hosts:
+    - worker.oyabrowser.com
+    secretName: oya-worker-cert
+  rules:
+  - host: worker.oyabrowser.com
+    http:
+      paths:
+      - path: /ws
+        pathType: Exact
+        backend:
+          service:
+            name: server
+            port:
+              number: 3100
