@@ -21,8 +21,8 @@ function send<K extends EventName>(name: K, who: Who, props: EventProps[K], samp
   // The person is known by their user id; their email never goes to PostHog.
   analytics.capture(who.id, name, { ...props, $process_person_profile: profile }, sampledAt);
   const line = Object.hasOwn(SLACK_LINES, name) ? SLACK_LINES[name](who, props) : null;
-  if (line) slack.post(CHANNEL[name], line);
   const text = businessEvent(name) && slack.enabled('product') ? card(name, who, props) : null;
+  if (line && !(text && slack.preferBusinessCard())) slack.post(CHANNEL[name], line);
   if (text) slack.post('product', text, CARD_MAX_CHARS);
 }
 

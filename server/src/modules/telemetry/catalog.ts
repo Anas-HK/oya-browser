@@ -231,46 +231,62 @@ export const money = (cents: number, currency: string) =>
 
 /** How a payment's reason reads in Slack. */
 const REASONS: Record<string, string> = {
-  subscription_create: 'New plan',
-  subscription_cycle: 'Renewal',
-  subscription_update: 'Plan change',
+  subscription_create: 'new plan',
+  subscription_cycle: 'renewal',
+  subscription_update: 'plan change',
 };
 
 /** A payment reason shared by lines and cards, with unknown Stripe reasons preserved. */
 export const paymentReason = (reason: string) => (Object.hasOwn(REASONS, reason) ? REASONS[reason] : reason);
 
-/** Keep actionable payment details and project references consistent in both presentations. */
+/** Only display the short project reference, even when the full ID is available. */
+const project = (id: string) => row(id.slice(0, PROJECT_ID_CHARS));
+
+/** Only these business events get detailed cards alongside their dedicated short lines. */
 export const BUSINESS_DETAILS = {
-  account_signed_up: (p: EventProps['account_signed_up']) => [method(p.method)],
-  agent_signed_up: () => [],
-  agent_key_claimed: () => [],
-  api_key_created: (p: EventProps['api_key_created']) => [field('Project ', p.project_id.slice(0, PROJECT_ID_CHARS))],
-  payment_received: (p: EventProps['payment_received']) => [money(p.amount_cents, p.currency), paymentReason(p.reason)],
+  account_signed_up: (p: EventProps['account_signed_up']) => [field('🔐 Method: ', method(p.method))],
+  agent_signed_up: () => ['🤖 An AI agent signed up for its person'],
+  agent_key_claimed: () => ['🤝 Claimed the key an agent signed up for'],
+  api_key_created: (p: EventProps['api_key_created']) => [field('📁 Project: ', project(p.project_id))],
+  payment_received: (p: EventProps['payment_received']) => [
+    field('💰 Amount: ', money(p.amount_cents, p.currency)),
+    field('🧾 Reason: ', paymentReason(p.reason)),
+  ],
   payment_failed: (p: EventProps['payment_failed']) => [
-    money(p.amount_cents, p.currency),
-    field('Attempt ', p.attempt),
+    field('⚠️ Amount: ', money(p.amount_cents, p.currency)),
+    field('🔁 Attempt: ', p.attempt),
   ],
 };
 
-/** Keep the amount next to the outcome, ahead of a potentially long account label. */
-function payment(title: string, who: Who, [amount, detail]: string[]) {
-  return row(title, amount, who.label, detail);
+/** Keep business lines compact and prevent untrusted fields from adding rows. */
+function businessLine(title: string, who: Who, detail = '') {
+  return `${title} ${row(who.label) || 'anonymous visitor'}${detail ? ` (${detail})` : ''}`;
 }
 
 /** The Slack line for each routed event. A suppressed event still reaches analytics. */
 export const SLACK_LINES: { [K in EventName]?: (who: Who, props: EventProps[K]) => string | null } = {
-  account_signed_up: (who, p) => row(H.account_signed_up, who.label, ...BUSINESS_DETAILS.account_signed_up(p)),
-  agent_signed_up: (who) => row(H.agent_signed_up, who.label),
-  agent_key_claimed: (who) => row(H.agent_key_claimed, who.label),
-  api_key_created: (who, p) => row(H.api_key_created, who.label, ...BUSINESS_DETAILS.api_key_created(p)),
+  account_signed_up: (who) => businessLine(H.account_signed_up, who),
+  agent_signed_up: (who) => businessLine(H.agent_signed_up, who),
+  agent_key_claimed: (who) => businessLine(H.agent_key_claimed, who),
+  api_key_created: (who, p) => businessLine(H.api_key_created, who, field('project ', project(p.project_id))),
   desktop_connected: (who, p) =>
     p.first ? row(H.desktop_connected, who.label, platform(p.platform), p.version) : null,
   download_served: (_who, p) =>
     p.via === 'web' && p.file_type === 'installer'
       ? row(H.download_served, platform(p.platform), p.version, field('From ', p.source), field('Client ', p.client))
       : null,
-  payment_received: (who, p) => payment(H.payment_received, who, BUSINESS_DETAILS.payment_received(p)),
-  payment_failed: (who, p) => payment(H.payment_failed, who, BUSINESS_DETAILS.payment_failed(p)),
+  payment_received: (who, p) =>
+    businessLine(
+      `${H.payment_received} ${row(money(p.amount_cents, p.currency))} from`,
+      who,
+      row(paymentReason(p.reason)),
+    ),
+  payment_failed: (who, p) =>
+    businessLine(
+      `${H.payment_failed} ${row(money(p.amount_cents, p.currency))} from`,
+      who,
+      field('attempt ', p.attempt),
+    ),
   install_pinged: (who, p) =>
     !p.licensed && p.peak_cloud > SELF_HOST_FREE_CAP
       ? row(

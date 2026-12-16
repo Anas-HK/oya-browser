@@ -76,6 +76,10 @@ jobs:
         API_KEYS: ${{ secrets.API_KEYS }}
         SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
         SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        # Rebuilding the app secret must retain the business alert routes and their precedence.
+        SLACK_OPS_PREFER_PRODUCT: ${{ vars.SLACK_OPS_SEPARATE_SIGNUPS != 'true' }}
+        SLACK_OPS_WEBHOOK_SIGNUPS: ${{ secrets.SLACK_OPS_WEBHOOK_SIGNUPS }}
+        SLACK_OPS_WEBHOOK_PRODUCT: ${{ secrets.SLACK_OPS_WEBHOOK_PRODUCT }}
         OYA_REVIEWER_USER_ID: ${{ secrets.OYA_REVIEWER_USER_ID }}
         OYA_REVIEWER_PROJECT_ID: ${{ secrets.OYA_REVIEWER_PROJECT_ID }}
         # Every table lives in Postgres (the Supabase project's own); Supabase itself is sign-in only.
@@ -103,6 +107,9 @@ jobs:
           --from-literal=API_KEYS="${API_KEYS}" \
           --from-literal=SUPABASE_URL="${SUPABASE_URL}" \
           --from-literal=SUPABASE_SERVICE_KEY="${SUPABASE_SERVICE_KEY}" \
+          --from-literal=SLACK_OPS_PREFER_PRODUCT="${SLACK_OPS_PREFER_PRODUCT}" \
+          --from-literal=SLACK_OPS_WEBHOOK_SIGNUPS="${SLACK_OPS_WEBHOOK_SIGNUPS}" \
+          --from-literal=SLACK_OPS_WEBHOOK_PRODUCT="${SLACK_OPS_WEBHOOK_PRODUCT}" \
           --from-literal=OYA_REVIEWER_USER_ID="${OYA_REVIEWER_USER_ID}" \
           --from-literal=OYA_REVIEWER_PROJECT_ID="${OYA_REVIEWER_PROJECT_ID}" \
           --from-literal=OYA_STORAGE=postgres \

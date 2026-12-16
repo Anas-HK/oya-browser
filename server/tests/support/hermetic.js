@@ -18,6 +18,7 @@ if (!process.env.OYA_TEST_LIVE)
     'SLACK_OPS_WEBHOOK_SIGNUPS',
     'SLACK_OPS_WEBHOOK_EVENTS',
     'SLACK_OPS_WEBHOOK_PRODUCT',
+    'SLACK_OPS_PREFER_PRODUCT',
   ])
     delete process.env[name];
 // No test fetches OpenRouter's live model list: the catalog serves its built-in one.

@@ -1,5 +1,5 @@
 /**
- * One-line ops messages to Slack incoming webhooks: best effort, never awaited,
+ * Ops lines and business cards sent to Slack incoming webhooks: best effort, never awaited,
  * never retried, dropped on any failure (a refused webhook is logged once), and a
  * no-op without a webhook. Not
  * evidence and not alerting; nothing here is recorded. Each channel is one
@@ -18,7 +18,13 @@ const WEBHOOKS: Record<Channel, string> = {
 };
 
 /** The channel's webhook URL, read at call time; undefined when the operator set none. */
-const webhookFor = (channel: Channel) => process.env[WEBHOOKS[channel]] || undefined;
+const webhookFor = (channel: Channel) => process.env[WEBHOOKS[channel]]?.trim() || undefined;
+
+/** Keep webhook secrets private. Hosted deployments may route two different URLs to the same channel. */
+export function preferBusinessCard() {
+  const product = webhookFor('product');
+  return !!product && (process.env.SLACK_OPS_PREFER_PRODUCT === 'true' || product === webhookFor('signups'));
+}
 
 /** Whether the channel is configured. */
 export const enabled = (channel: Channel) => webhookFor(channel) !== undefined;

@@ -1,15 +1,15 @@
 /** Shared Slack copy. Each input is one field, so only the formatter can create a new row. */
 import type { EventName, SignupMethod } from './catalog.ts';
 
-/** Use the same headline for a line and its expanded card. */
+/** Operational headlines and the original short business alert labels. */
 export const HEADLINES = {
-  account_signed_up: 'Account created',
-  agent_signed_up: 'Agent signed up',
-  agent_key_claimed: 'Agent key claimed',
+  account_signed_up: '🎉 New signup:',
+  agent_signed_up: '🤖 Agent signed up for:',
+  agent_key_claimed: '🤝 Agent key claimed by:',
   agent_cloud_refused: 'Agent cloud access declined',
-  api_key_created: 'API key created',
-  payment_received: 'Payment received',
-  payment_failed: 'Payment failed',
+  api_key_created: '🔑 API key created:',
+  payment_received: '💰 Payment received:',
+  payment_failed: '⚠️ Payment failed:',
   browser_started: 'First browser started',
   browser_stopped: 'Browser stopped',
   playbook_saved: 'Playbook saved',
@@ -41,11 +41,11 @@ export function field(label: string, value: Parameters<typeof clean>[0]) {
 /** Empty values should leave neither a blank row nor a stray separator. */
 export const row = (...values: string[]) => values.map(clean).filter(Boolean).join(' · ');
 
-/** One name for each supported account provider. */
-const METHODS: Record<SignupMethod, string> = { google: 'Google', github: 'GitHub', email: 'Email' };
+/** Preserve the method code shown in the original signup cards. */
+const METHODS = new Set<SignupMethod>(['google', 'github', 'email']);
 
-/** Keep a new or unknown method from becoming a lookup on the object prototype. */
-export const method = (name: SignupMethod) => (Object.hasOwn(METHODS, name) ? METHODS[name] : '');
+/** Suppress unexpected values instead of echoing arbitrary text into Slack. */
+export const method = (name: SignupMethod) => (METHODS.has(name) ? name : '');
 
 /** Use the platform names familiar to people downloading or running the desktop. */
 const SYSTEMS: Record<string, string> = {
