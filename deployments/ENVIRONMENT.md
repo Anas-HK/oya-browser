@@ -201,7 +201,7 @@ Keep `OYA_PUBLIC_WS_URL` set and reachable. Every worker still receives it as `O
 
 **Provision DNS** — The [hosted Terraform configuration](hosted-worker-dns/) defaults to zero records. Shared ingress requires Cloudflare proxying. Direct DNS requires an isolated worker origin.
 
-**Activate the callback** — The [server patch](../k8s/overlays/prod/worker-callback.yaml) is disabled by default. Follow the [verification and activation steps](hosted-worker-dns/#verify-and-activate) before adding it to production. Docker, ECS, Kubernetes and GKE deployments keep their private callbacks.
+**Hosted callback** — The [production server patch](../k8s/overlays/prod/worker-callback.yaml) directs new Daytona workers to `wss://worker.oyabrowser.com/ws`. Follow the [verification and rollback steps](hosted-worker-dns/#verify-and-activate) when changing that route. Docker, ECS, Kubernetes and GKE deployments keep their private callbacks.
 
 **Roll back** — Remove the patch reference first. Verify legacy enrollment and retain DNS, ingress and certificates until all affected browsers stop. See [rollback](hosted-worker-dns/#rollback).
 

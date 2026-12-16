@@ -6,6 +6,10 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Unreleased
 
+### Added
+
+- Added an optional isolated GKE endpoint for Daytona worker connections. Operators can switch worker DNS back to Cloudflare without changing customer URLs.
+
 ## [1.0.376](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.376) · 2026-12-16
 
 ### Added

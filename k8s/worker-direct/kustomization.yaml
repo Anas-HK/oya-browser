@@ -1,0 +1,12 @@
+# Separate opt-in deployment. Never include the public listener in the normal release overlays.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: oya-browser
+resources:
+- deployment.yaml
+- service.yaml
+configMapGenerator:
+- name: worker-direct-config
+  files:
+  - nginx.conf
+  - start.sh
