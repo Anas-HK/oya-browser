@@ -12,13 +12,14 @@ const { control, hash } = await import('../../../../../src/modules/control/servi
 const { transferControl } = await import('../../../../../src/modules/control/http/takeover.ts');
 const { registry } = await import('../../../../../src/modules/browsers/registry.ts');
 const { connectBrowser, disconnectBrowser } = await import('../../../support/fakes.ts');
-const { readySession } = await import('../../../support/control.ts');
+const { patchRow, readySession } = await import('../../../support/control.ts');
 
 let n = 0,
   id;
-beforeEach(async () => {
+beforeEach(async (t) => {
   id = `t-${n++}`;
   await readySession(control(), 'key-a', id);
+  t.after(() => patchRow(control(), 'session', id, { state: 'stopped' }));
   connectBrowser(id);
 });
 afterEach(() => disconnectBrowser(id));

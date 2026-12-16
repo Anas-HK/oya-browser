@@ -37,7 +37,6 @@ import {
   ACTIVITY_BATCHES_PER_MINUTE,
   DEFAULT_CONNECT_BURST,
   DEFAULT_CONNECT_PER_MIN,
-  DEFAULT_MAX_BROWSERS,
   DEFAULT_PROVISION_BURST,
   DEFAULT_PROVISION_PER_MIN,
   DEFAULT_REQUESTS_PER_ADDRESS_PER_MIN,
@@ -48,12 +47,7 @@ import {
   SECONDS_PER_MINUTE,
 } from './constants.ts';
 
-/** A non-negative number from the environment; `false` means 0 (disabled), anything unparseable means the fallback. */
-const num = (name, fallback) => {
-  if (process.env[name] === 'false') return 0;
-  const v = Number(process.env[name]);
-  return Number.isFinite(v) && v >= 0 ? v : fallback;
-};
+import { BROWSER_QUOTA, configuredLimit as num } from './quota.ts';
 
 /** A fractional rate still needs room for one whole challenge. */
 const challengesPerMinute = num('OYA_LIMIT_AGENT_CHALLENGES_PER_MIN', DEFAULT_AGENT_CHALLENGES_PER_MIN);
@@ -125,7 +119,7 @@ export const LIMITS = {
 
 /** Point-in-time ceilings per key; 0 disables one. */
 export const QUOTAS = {
-  browsers: num('OYA_QUOTA_MAX_BROWSERS', DEFAULT_MAX_BROWSERS),
+  browsers: BROWSER_QUOTA,
   chatTokensPerHour: num('OYA_QUOTA_CHAT_TOKENS_HOUR', DEFAULT_CHAT_TOKENS_PER_HOUR),
   sandboxesPerHour: num('OYA_QUOTA_SANDBOXES_HOUR', DEFAULT_SANDBOXES_PER_HOUR),
 };

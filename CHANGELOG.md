@@ -8,7 +8,12 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ### Added
 
+- Kubernetes operators can keep up to 20 single-use browsers ready for new sessions. The reserve is off by default. Operators can route new hosted starts to Daytona when all ready workers are taken.
 - Added an optional isolated GKE endpoint for Daytona worker connections. Operators can switch worker DNS back to Cloudflare without changing customer URLs.
+
+### Changed
+
+- The default limit drops from 5,000 to 5 concurrent browsers per project, shared across credentials. For larger projects, set `OYA_QUOTA_MAX_BROWSERS` on every server replica before upgrading. Active sessions keep their slots. At capacity, new starts queue when a wait is requested or return HTTP 429.
 
 ## [1.0.376](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.376) · 2026-12-16
 

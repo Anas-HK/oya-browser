@@ -2,7 +2,9 @@
  * Starting Oya browsers: a governed one in the managed runtime, or one in an
  * Oya Cloud sandbox. Either dials in on its own once it is up.
  */
-import { createSandbox, isConfigured as sandboxConfigured } from '../../../drivers/sandbox.ts';
+import { whenConnected } from '../socket.ts';
+import { WARM_CONNECT_MS } from '../constants.ts';
+import { prestarted, createSandbox, isConfigured as sandboxConfigured } from '../../../drivers/sandbox.ts';
 import { createManaged } from '../../control/managed.ts';
 import { sandboxMissing } from './sandbox-settings.ts';
 import { started, starting, type Start } from './start-reply.ts';
@@ -37,5 +39,6 @@ const sandboxSpec = ({ req, key, persona }: Start) => ({
 export async function launchSandbox(start: Start) {
   if (!sandboxConfigured(start.key)) return sandboxMissing(start.res, start.key);
   const created = await createSandbox(sandboxSpec(start));
+  if (prestarted(created)) await whenConnected(created.browserId, start.key, WARM_CONNECT_MS);
   started(start, starting(start, created.browserId, { note: JOIN_NOTE }));
 }

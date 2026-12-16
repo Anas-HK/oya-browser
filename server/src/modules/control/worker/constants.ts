@@ -82,3 +82,6 @@ export const CloseCode = {
   /** The control plane stopped the browser. */
   STOPPED: 4008,
 } as const;
+
+/** Allow one 10s reconnect backoff plus jitter and a control sweep after old ownership expires. */
+export const WARM_RECONNECT_MS = 15000;

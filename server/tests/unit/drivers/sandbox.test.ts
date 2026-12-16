@@ -84,7 +84,7 @@ describe('createSandbox', () => {
   it('starts the browser in a legacy image whose entrypoint is not running', async () => {
     const box = fakeSandbox({ running: false });
     mock.method(daytona, 'create', async () => box);
-    await sandbox.createSandbox({ apiKey: 'user-key' });
+    await sandbox.createSandbox({ apiKey: 'legacy-key' });
     assert.equal(box.process.createSession.mock.callCount(), 1);
     assert.match((box.process.executeSessionCommand.mock.calls[0].arguments as any[])[1].command, /docker-entrypoint/);
   });
@@ -92,7 +92,7 @@ describe('createSandbox', () => {
   it('deletes a sandbox whose snapshot is not an Oya browser image, and says so', async () => {
     const box = fakeSandbox({ image: '' });
     mock.method(daytona, 'create', async () => box);
-    await assert.rejects(sandbox.createSandbox({ apiKey: 'user-key' }), {
+    await assert.rejects(sandbox.createSandbox({ apiKey: 'wrong-image-key' }), {
       status: Status.CONFLICT,
       message: /OYA_CLOUD_SNAPSHOT "oya-browser:1" has no \/docker-entrypoint\.sh/,
     });
@@ -104,7 +104,7 @@ describe('createSandbox', () => {
     const box: any = fakeSandbox();
     box.setTtl = mock.fn(() => new Promise((resolve) => (setTtl = resolve)));
     mock.method(daytona, 'create', async () => box);
-    const made = sandbox.createSandbox({ apiKey: 'user-key' });
+    const made = sandbox.createSandbox({ apiKey: 'parallel-create-key' });
     await new Promise((resolve) => setImmediate(resolve));
     assert.equal(box.process.executeCommand.mock.callCount(), 1, 'browser probe ran before the TTL answered');
     setTtl();
@@ -117,7 +117,7 @@ describe('createSandbox', () => {
       throw new Error('ttl refused');
     });
     mock.method(daytona, 'create', async () => box);
-    await assert.rejects(sandbox.createSandbox({ apiKey: 'user-key' }), /ttl refused/);
+    await assert.rejects(sandbox.createSandbox({ apiKey: 'ttl-failure-key' }), /ttl refused/);
     assert.equal(box.delete.mock.callCount(), 1);
   });
 
@@ -127,7 +127,7 @@ describe('createSandbox', () => {
       throw new Error('sandbox gone');
     });
     mock.method(daytona, 'create', async () => box);
-    await assert.rejects(sandbox.createSandbox({ apiKey: 'user-key' }), { status: Status.CONFLICT });
+    await assert.rejects(sandbox.createSandbox({ apiKey: 'snapshot-failure-key' }), { status: Status.CONFLICT });
   });
 
   it('deletes a sandbox with no hard TTL even when its browser also failed to start', async () => {
@@ -139,7 +139,7 @@ describe('createSandbox', () => {
       throw new Error('no session');
     });
     mock.method(daytona, 'create', async () => box);
-    await assert.rejects(sandbox.createSandbox({ apiKey: 'user-key' }), /no session/);
+    await assert.rejects(sandbox.createSandbox({ apiKey: 'session-failure-key' }), /no session/);
     assert.equal(box.delete.mock.callCount(), 1);
   });
 
@@ -353,4 +353,41 @@ describe('runtime selection', () => {
       'OYA_PUBLIC_WS_URL',
     ]);
   });
+});
+
+it('returns only public provisioning fields with the real assigned pod name', async () => {
+  const prev = WORKERS.k8s;
+  const runtime = process.env.OYA_CLOUD_RUNTIME;
+  const image = process.env.OYA_CLOUD_IMAGE;
+  process.env.OYA_CLOUD_RUNTIME = 'k8s';
+  process.env.OYA_CLOUD_IMAGE = 'oya:test';
+  WORKERS.k8s = { ...prev, create: async () => ({ id: 'unique', warmPod: 'oya-warm-slot' }) };
+  try {
+    const { createMany } = await import('../../../src/modules/browsers/lifecycle/provision.ts');
+    const { created, failed } = await createMany('warm-operator', 'test', 1);
+    assert.deepEqual(failed, []);
+    const { browserId } = created[0];
+    assert.deepEqual(created, [{ browserId, sandboxId: 'unique', sandboxName: 'oya-warm-slot', runtime: 'k8s' }]);
+    assert.equal((await control().store.get('session', browserId)).cleanup.warmPod, 'oya-warm-slot');
+  } finally {
+    WORKERS.k8s = prev;
+    restoreEnv('OYA_CLOUD_RUNTIME', runtime);
+    restoreEnv('OYA_CLOUD_IMAGE', image);
+  }
+});
+
+it('rejects invalid pool sizing before HTTP admission or direct provisioning charges quota', async () => {
+  const changed = { OYA_CLOUD_RUNTIME: 'k8s', OYA_CLOUD_IMAGE: 'i', OYA_K8S_WARM_POOL_SIZE: 'oops' };
+  const prior = Object.entries(changed).map(([name]) => [name, process.env[name]]);
+  const reserve = mock.method(control(), 'reserve', async () => {
+    throw Error('reserved');
+  });
+  try {
+    Object.assign(process.env, changed);
+    assert.throws(() => sandbox.checkSandboxLaunch('bad-size'), /Invalid OYA_K8S/);
+    await assert.rejects(sandbox.createSandbox({ apiKey: 'bad-size' }), /Invalid OYA_K8S/);
+    assert.equal(reserve.mock.callCount(), 0);
+  } finally {
+    for (const [name, value] of prior) restoreEnv(name, value);
+  }
 });

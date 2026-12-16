@@ -97,10 +97,11 @@ describe('forwardHttp, served locally', () => {
 describe('forwardHttp, clustered', () => {
   let n = 0,
     id;
-  beforeEach(async () => {
+  beforeEach(async (t) => {
     process.env.OYA_INSTANCE_URL = 'https://replica-1';
     id = `remote-${n++}`;
     await readySession(control(), 'key-a', id);
+    t.after(() => patchRow(control(), 'session', id, { state: 'stopped' }));
     await patchRow(control(), 'session', id, { instance: 'replica-2', leaseUntil: Date.now() + 60_000 });
     await putRow(control(), 'instance', 'replica-2', {
       id: 'replica-2',

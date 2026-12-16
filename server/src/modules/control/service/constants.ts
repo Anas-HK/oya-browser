@@ -59,7 +59,7 @@ export const MAX_QUEUE_MS = 300_000;
 /** Sessions one project may have queued. */
 export const MAX_QUEUED = 1000;
 /** Browsers per project when the caller sets no cap. */
-export const DEFAULT_MAX_CONCURRENT = 5000;
+export { BROWSER_QUOTA as DEFAULT_MAX_CONCURRENT } from '../../../platform/quota.ts';
 
 /** A provider slot hold lasts this long. */
 export const PROVIDER_HOLD_MS = 180_000;

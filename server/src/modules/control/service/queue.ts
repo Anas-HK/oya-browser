@@ -5,7 +5,7 @@
 import { openText } from '../../../platform/secrets.ts';
 import { instanceId, live, stamp } from './model.ts';
 import { atCapacity, projectsOf, spentUsd } from './capacity.ts';
-import { MINUTES_PER_HOUR, PROVISIONING_LEASE_MS } from './constants.ts';
+import { DEFAULT_MAX_CONCURRENT, MINUTES_PER_HOUR, PROVISIONING_LEASE_MS } from './constants.ts';
 
 /** Priority order: lower runs first. */
 const RANK = { high: 0, normal: 1, low: 2 };
@@ -24,13 +24,23 @@ function expire(tx, x, p) {
     failQueued(tx, x, 'unsupported_policy', 'Managed runtime required by current project settings');
 }
 
+/**
+ * A queue entry can outlive a host configuration change. Honor both enabled
+ * ceilings so an old reservation cannot bypass a lower cap after a restart.
+ */
+function queuedCap(saved) {
+  if (!saved || !DEFAULT_MAX_CONCURRENT) return saved || DEFAULT_MAX_CONCURRENT;
+  return Math.min(saved, DEFAULT_MAX_CONCURRENT);
+}
+
 /** Whether a queued session fits now: its budget has a rate, the project's budget has room, and a slot is free. */
 function fits(x, p, sessions) {
   const rate = p.settings.rates[x.provider];
   if (x.budgetUsd != null && rate === undefined) return false;
   const budget = p.settings.budgetUsd;
   if (budget != null && (rate === undefined || spentUsd(sessions, p) + rate / MINUTES_PER_HOUR > budget)) return false;
-  return !atCapacity(sessions, p, { maxConcurrent: x.hostCap, persona: x.persona, personaLimit: x.personaLimit });
+  const { hostCap, persona, personaLimit } = x;
+  return !atCapacity(sessions, p, { maxConcurrent: queuedCap(hostCap), persona, personaLimit });
 }
 
 /** Still-queued sessions, highest priority first, FIFO within one. */

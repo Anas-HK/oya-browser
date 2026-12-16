@@ -16,10 +16,11 @@ const { patchRow, readySession } = await import('../../../support/control.ts');
 const NOW = 1_700_000_000_000;
 let n = 0,
   id;
-beforeEach(async () => {
+beforeEach(async (t) => {
   mock.timers.enable({ apis: ['Date'], now: NOW });
   id = `s${n++}`;
   await readySession(control(), 'key-a', id);
+  t.after(() => patchRow(control(), 'session', id, { state: 'stopped' }));
 });
 afterEach(() => {
   disconnectBrowser(id);

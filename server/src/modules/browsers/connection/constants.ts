@@ -40,10 +40,8 @@ export const NAVIGATE_TIMEOUT_MS = 90_000;
 const DEFAULT_COMMAND_TIMEOUT_MS = 60_000;
 /** OYA_COMMAND_TIMEOUT_MS, or the default. */
 export const COMMAND_TIMEOUT_MS = Number(process.env.OYA_COMMAND_TIMEOUT_MS) || DEFAULT_COMMAND_TIMEOUT_MS;
-/** Browsers one key may hold in the control plane, unless OYA_QUOTA_MAX_BROWSERS says otherwise. */
-const DEFAULT_MAX_BROWSERS_PER_KEY = 5000;
-/** OYA_QUOTA_MAX_BROWSERS, or the default. */
-export const MAX_BROWSERS_PER_KEY = Number(process.env.OYA_QUOTA_MAX_BROWSERS) || DEFAULT_MAX_BROWSERS_PER_KEY;
+/** Registration shares its host ceiling with API and gateway admission. */
+export { BROWSER_QUOTA as MAX_BROWSERS_PER_KEY } from '../../../platform/quota.ts';
 
 /** Local commands the desktop may hold open at once; beyond that it is misbehaving. */
 export const MAX_LOCAL_COMMANDS = 1024;

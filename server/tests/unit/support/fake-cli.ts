@@ -48,8 +48,8 @@ const script = (log: string, body: string) => `#!/usr/bin/env node
 const fs = require('node:fs');
 const args = process.argv.slice(2);
 let stdin = '';
-// Only '-f -' writes stdin; execFile leaves it open, so reading otherwise would hang.
-if (args.includes('-')) stdin = fs.readFileSync(0, 'utf8');
+// Read only commands with an explicit stdin channel.
+if (args.includes('-') || args.includes('--patch-file=/dev/stdin') || args.includes('-i') && args[0] === 'exec') stdin = fs.readFileSync(0, 'utf8');
 const files = {};
 const at = args.indexOf('--env-file');
 if (at >= 0) files[args[at + 1]] = fs.readFileSync(args[at + 1], 'utf8');

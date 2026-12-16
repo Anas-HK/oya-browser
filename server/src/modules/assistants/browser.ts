@@ -10,7 +10,7 @@ import { assertSafeTarget, isPrivateAddress } from '../../platform/net-guard.ts'
 import { QUOTAS } from '../../platform/limits.ts';
 import { Status } from '../../platform/http-status.ts';
 import { control, terminal } from '../control/service.ts';
-import { createSandbox, isConfigured as sandboxConfigured } from '../../drivers/sandbox.ts';
+import { checkSandboxLaunch, createSandbox, isConfigured as sandboxConfigured } from '../../drivers/sandbox.ts';
 import { isUnclaimedAgentKey } from '../auth/service.ts';
 import { analysisText } from '../agent/element-index.ts';
 import { ROUTINE_SELF_URL } from '../routines/constants.ts';
@@ -56,6 +56,7 @@ async function remember(turn, id, persona, settings) {
 }
 /** Admit under the project's own browser quotas, exactly as a start through the API is, then launch the sandbox. */
 async function launch(key, row) {
+  checkSandboxLaunch(key);
   await control().reserve(key, reservation(key, row));
   await control().assertProvisioning(key, row.id);
   const made = await createSandbox({ apiKey: key, browserId: row.id, persona: row.persona, name: LOOKUP_NAME });

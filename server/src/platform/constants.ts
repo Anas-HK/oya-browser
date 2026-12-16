@@ -160,8 +160,8 @@ export const DEFAULT_CONSOLE_ACCESS_PER_MIN = 10;
 export const MINUTES_PER_HOUR = 60;
 /** Minutes in a day, for limits counted per day on a per-minute bucket. */
 export const MINUTES_PER_DAY = 1440;
-/** Browsers one key may hold at once. */
-export const DEFAULT_MAX_BROWSERS = 5000;
+/** Concurrent browser slots shared by every credential in a project unless the host overrides the limit. */
+export const DEFAULT_MAX_BROWSERS = 5;
 /** Chat tokens one key may spend in an hour. */
 export const DEFAULT_CHAT_TOKENS_PER_HOUR = 2_000_000;
 /** Sandboxes one key may create in an hour. */
