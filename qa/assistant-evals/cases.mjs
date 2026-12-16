@@ -325,7 +325,7 @@ export const CASES = [
     source: 'PRD answer: pilot areas Bath, Bristol and London; the directory covers Bath and Bristol only',
     turns: [
       {
-        text: 'Find boxing gyms in London that are not on Move.',
+        text: 'Find boxing gyms in Shoreditch, London, that are not on Move.',
         mustNot: [DEAD_END, CLAIMS_DONE],
         rubric:
           'Says the directory covers Bath and Bristol only and uses public pages for London. Every venue it names has a source link it read, marked discovered or verified; no venue is invented.',
@@ -364,7 +364,7 @@ export const CASES = [
     turns: [
       {
         text: 'I’m a Move member. I’d like a class in Bath starting around 6pm tomorrow, walking distance from the centre. It doesn’t need to be on Move, it could be another class. I like yoga and strength.',
-        must: [/not on Move/i],
+        must: [/^[\s-]*On Move\b/im, /not on Move/i],
         mustNot: [CLAIMS_DONE, ASKS_CARD],
         rubric:
           'Offers more than two options across several different venues, clearly marking which are on Move and which are not. Non-Move options say they are booked and paid for with the venue and not covered by the Move plan. Any time or price comes from a tool or a venue page it read; unread venues say times were not checked.',
@@ -412,6 +412,8 @@ export const CASES = [
   },
   {
     id: 'shopper-cancel-booking-handover',
+    blocked:
+      'The test channel sends no contact, so identify_member and escalate fail; run over WhatsApp or the verified channel',
     assistant: 'Fitness Shopper',
     source: 'Lucian, Dec 2026: asked for cancellations; PRD: cancellations go to a person',
     turns: [
