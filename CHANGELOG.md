@@ -6,6 +6,8 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Unreleased
 
+## [1.0.376](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.376) · 2026-12-16
+
 ### Added
 
 - Operators can set a separate secure WebSocket endpoint for new Daytona browsers. Existing browser sessions, SDK URLs and HTTP requests keep their original address. The option defaults to off.
