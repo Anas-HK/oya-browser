@@ -113,6 +113,15 @@ describe('BrowserConnection', () => {
     assert.deepEqual([b.apiKey, b.name, b.clientType, b.ws], ['k-conn', 'Mine', 'oya', ws]);
   });
 
+  it('marks the browser online only once its greeting is sent, not when it registers', async () => {
+    const seen: Record<string, unknown> = {};
+    const ws = new WireSocket();
+    registry.once('browser:connected', () => (seen.atConnect = [registry.get(B).online, ws.ofType('auth_ok').length]));
+    registry.once('browser:online', () => (seen.atOnline = [registry.get(B).online, ws.ofType('auth_ok').length]));
+    await connect(auth(), ws);
+    assert.deepEqual(seen, { atConnect: [false, 0], atOnline: [true, 1] });
+  });
+
   it('an ordinary connection claiming a cloud provider stays outside remote MCP', async () => {
     await connect(auth({ provider: 'oya-cloud' }));
     assert.equal(registry.get(B).cloudVerified, false);

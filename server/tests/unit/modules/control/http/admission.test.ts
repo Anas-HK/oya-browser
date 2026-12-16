@@ -8,6 +8,8 @@ import assert from 'node:assert/strict';
 import { ownDataDir } from '../../../support/data-dir.ts';
 
 ownDataDir('oya-control-http-admission-');
+const { registry } = await import('../../../../../src/modules/browsers/registry.ts');
+const { FakeSocket } = await import('../../../support/fakes.ts');
 const { control } = await import('../../../../../src/modules/control/service.ts');
 const { answerReplay, persistOutcome, reserve, starting } =
   await import('../../../../../src/modules/control/http/admission.ts');
@@ -95,6 +97,50 @@ describe('answerReplay', () => {
     assert.equal(await control().redeem(url.searchParams.get('ticket'), 's'), 'oya_cred');
     assert.equal(reservation.response.body.cdpUrl, 'wss://h.example/cdp/s?token=secret', 'stored outcome untouched');
   });
+
+  /** A replayed warm Oya Cloud start whose stored outcome was `ready`. */
+  const warm = (state = 'ready') => ({
+    id: 'warm-1',
+    provider: 'oya-cloud',
+    persona: 'p-1',
+    state,
+    response: { status: 201, body: { id: 'warm-1', status: 'ready', cdpUrl: 'wss://h.example/connect?ticket=spent' } },
+  });
+
+  /** Registers the warm worker as online under `apiKey`. */
+  function greet(apiKey = 'key-a') {
+    const ws = new FakeSocket();
+    registry.add('warm-1', { ws, apiKey, name: 'Warm', cloudVerified: true, cdp: true, persona: { id: 'p-1' } });
+    registry.online('warm-1', ws);
+  }
+
+  it('renews a warm start’s ticket while its browser is still online here under the caller’s key', async () => {
+    greet();
+    const res = response();
+    await answerReplay('key-a', { authToken: 'oya_cred' }, res, warm());
+    registry.remove('warm-1');
+    const ticket = new URL(res.body.cdpUrl).searchParams.get('ticket');
+    assert.equal(res.statusCode, 201);
+    assert.notEqual(ticket, 'spent');
+    assert.equal(await control().redeem(ticket, 'warm-1'), 'oya_cred');
+  });
+
+  for (const [why, arrange, state, role] of [
+    ['its browser is gone', () => {}, 'ready', 'operator'],
+    ['another key holds the browser id', () => greet('key-b'), 'ready', 'operator'],
+    ['its session is no longer ready', greet, 'cleanup_pending', 'operator'],
+    ['the caller is a viewer', greet, 'ready', 'viewer'],
+  ] as const)
+    it(`answers a warm replay 202 with no URL when ${why}`, async () => {
+      arrange();
+      const res = response();
+      await answerReplay('key-a', { principal: { role } }, res, warm(state));
+      registry.remove('warm-1');
+      assert.deepEqual(
+        [res.statusCode, res.body.status, res.body.state, res.body.cdpUrl],
+        [202, 'starting', state, undefined],
+      );
+    });
 
   it('answers a stored outcome without a CDP URL as it was', async () => {
     const res = response();

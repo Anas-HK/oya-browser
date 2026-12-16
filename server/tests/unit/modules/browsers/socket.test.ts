@@ -6,9 +6,10 @@
 import { describe, it, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import { handleConnection, sendCommand, whenConnected } from '../../../../src/modules/browsers/socket.ts';
+import { handleConnection, sendCommand, whenConnected, whenOnline } from '../../../../src/modules/browsers/socket.ts';
 import { AUTH_DEADLINE_MS, CloseCode } from '../../../../src/modules/browsers/connection/constants.ts';
 import { FakeSocket, connectBrowser, disconnectBrowser } from '../../support/fakes.ts';
+import { registry } from '../../../../src/modules/browsers/registry.ts';
 
 /** A FakeSocket that accepts the listeners a connection subscribes. */
 class ListeningSocket extends FakeSocket {
@@ -76,5 +77,46 @@ describe('socket entry point', () => {
     stop.abort();
     assert.equal(await waiting, false);
     assert.equal(await whenConnected('b-stopped', 'key-a', 1000, stop.signal), false);
+  });
+
+  it('whenOnline waits past the connection for the greeting, so a start never answers for a browser still being let in', async () => {
+    mock.timers.enable({ apis: ['setTimeout'] });
+    const ws = connectBrowser('b-greet');
+    let answer: boolean | null = null;
+    const waiting = whenOnline('b-greet', 'key-a', 250).then((ok) => (answer = ok));
+    await Promise.resolve();
+    assert.equal(answer, null, 'connected is not greeted');
+    registry.online('b-greet', ws);
+    assert.equal(await waiting, true);
+    assert.equal(await whenOnline('b-greet', 'key-a', 250), true, 'and answers at once from then on');
+    disconnectBrowser('b-greet');
+  });
+
+  it('whenOnline gives up when the greeting does not arrive in time', async () => {
+    mock.timers.enable({ apis: ['setTimeout'] });
+    connectBrowser('b-slow');
+    const waiting = whenOnline('b-slow', 'key-a', 250);
+    mock.timers.tick(250);
+    assert.equal(await waiting, false);
+    disconnectBrowser('b-slow');
+  });
+
+  it('whenOnline ignores a greeting sent on a socket that was replaced', async () => {
+    mock.timers.enable({ apis: ['setTimeout'] });
+    const old = connectBrowser('b-swap');
+    connectBrowser('b-swap');
+    const waiting = whenOnline('b-swap', 'key-a', 250);
+    registry.online('b-swap', old);
+    mock.timers.tick(250);
+    assert.equal(await waiting, false);
+    disconnectBrowser('b-swap');
+  });
+
+  it('whenOnline refuses a browser greeted under another key', async () => {
+    mock.timers.enable({ apis: ['setTimeout'] });
+    const waiting = whenOnline('b-theirs', 'key-a', 250);
+    registry.online('b-theirs', connectBrowser('b-theirs', 'key-b'));
+    assert.equal(await waiting, false);
+    disconnectBrowser('b-theirs');
   });
 });

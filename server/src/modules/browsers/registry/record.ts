@@ -38,6 +38,8 @@ export type BrowserSpec = {
 const reach = (spec: BrowserSpec, browserId: string) => ({
   cloudVerified: spec.cloudVerified === true,
   ws: spec.ws,
+  // Set by the registry once this socket has been sent its greeting: registered is not yet usable.
+  online: false,
   cdp: spec.cdp ?? false,
   profileSync: spec.profileSync ?? false,
   driver: driverFor(spec, browserId) as BrowserDriver,

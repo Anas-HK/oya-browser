@@ -52,6 +52,30 @@ class ConnectionRegistry extends EventEmitter {
     this.emit('browser:connected', { id: browserId, name: spec.name, clientType, provider });
   }
 
+  /**
+   * Marks a dial-in browser online, once `ws` has been sent its greeting. Registered is not enough: a
+   * CDP open that reaches the app before its greeting is refused and spends the ticket. After it, the
+   * app runs frames in order behind its sign-in (browser/src/main/connection/message-queue.ts), so the
+   * open waits rather than fails. A replaced socket cannot vouch for its successor.
+   */
+  online(browserId, ws) {
+    const browser = this.browsers.get(browserId);
+    if (!browser || browser.ws !== ws) return;
+    browser.online = true;
+    this.emit('browser:online', { id: browserId });
+  }
+
+  /**
+   * Whether a start may hand out this dial-in browser's CDP URL: online on this replica with its socket
+   * open, enrolment proven, offering CDP, under this key and persona. Anything less answers `starting`,
+   * so a stale or foreign browser id never earns a ticket.
+   */
+  offersCdp(browserId, apiKey, personaId) {
+    const b = this.browsers.get(browserId);
+    const usable = b?.online === true && b.cloudVerified && b.cdp && b.ws?.readyState === WebSocket.OPEN;
+    return Boolean(usable) && b.apiKey === apiKey && b.persona?.id === personaId;
+  }
+
   /** Forget a browser, close its driver, release its vendor session and end its stream viewers. */
   remove(browserId) {
     const browser = this.browsers.get(browserId);
