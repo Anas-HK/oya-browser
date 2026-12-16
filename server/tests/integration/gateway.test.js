@@ -214,7 +214,8 @@ try {
   assert(targets.targetInfos.length > 0, 'a reconnect resumes against the same browser');
   assert(sessions.get(liveId).client !== null, 'the session shows a client again');
   resumed.close();
-  await wait(200);
+  // Closing a client keeps a quota slot through the reconnect grace period.
+  await sessions.get(liveId).destroy('resume verified');
 
   console.log('\n8️⃣  Session recording...');
   const rec = await client('&record=1');
@@ -362,11 +363,13 @@ try {
   // Freeze wall time only; real socket/process timers continue driving the native worker.
   mock.timers.enable({ apis: ['Date'], now: Date.now() });
   try {
+    const existing = new Set(sessions.keys());
     const c2 = await client(); // priority 0 is tried first, fails, fails over
     assert(c2.conn, 'a dead provider is failed over rather than failing the client');
     assert(pool.get(null, 'broken').healthy === false, 'the dead provider is put in cooldown');
     assert(pool.get(null, 'local-oya').active >= 1, 'the session landed on the healthy provider');
     c2.conn.close();
+    await [...sessions.values()].find((entry) => !existing.has(entry.id)).destroy('routing verified');
   } finally {
     mock.timers.reset();
   }
@@ -426,9 +429,10 @@ try {
       'the authenticated relay drives that exact native browser',
     );
     relayed.conn.close();
-    await [...sessions.values()]
-      .find((entry) => entry.attachedTo === fleetId && !entry.client)
-      ?.destroy('grace expired');
+    for (const entry of [...sessions.values()]) {
+      if (entry.attachedTo === fleetId) await entry.destroy('relay verified');
+    }
+    assert(![...sessions.values()].some((entry) => entry.attachedTo === fleetId), 'relay slots are released');
     assert(registry.isConnected(fleetId), 'ending an attachment keeps the native worker in the fleet');
     const profileClient = await client('&profile=relay-capture');
     const capturedSession = [...sessions.values()].find((entry) => entry.profile === 'relay-capture');

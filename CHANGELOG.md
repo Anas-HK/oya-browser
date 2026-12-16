@@ -6,6 +6,11 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Unreleased
 
+### Changed
+
+- Hosted deployments can keep single-use Kubernetes browsers ready and send new starts to Daytona when the reserve is empty. Both runtimes share the default limit of five concurrent browsers per project. Set `OYA_QUOTA_MAX_BROWSERS` before upgrading if your projects need more.
+- The gateway integration suite now releases sessions after testing reconnection and routing. This resolves the check that stopped 1.0.378 before deployment.
+
 ## [1.0.378](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.378) · 2026-12-16
 
 ### Changed
