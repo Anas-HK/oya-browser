@@ -59,7 +59,14 @@ echo "[oya-docker] Starting Oya Browser (${SCREEN_WIDTH:-1920}x${SCREEN_HEIGHT:-
 # deprecated for security and also reports an 8192 max texture size no Mac
 # has (llvmpipe reports 16384, as an M1 does). The persona's renderer strings
 # are patched over it (anonymity/fingerprint.js).
-/opt/oya-engine/electron . --no-sandbox --use-gl=angle --use-angle=gl --ignore-gpu-blocklist --disable-dev-shm-usage &
+# On software GL, flushing raster work during layer teardown can block the
+# renderer for seconds. Rasterize tiles on the CPU and keep GL for compositing
+# and WebGL. Hardware-backed operators can opt into Chromium's own selection.
+raster_flags=()
+if [ "${OYA_GPU_RASTERIZATION:-cpu}" != auto ]; then
+  raster_flags+=(--disable-gpu-rasterization)
+fi
+/opt/oya-engine/electron . --no-sandbox --use-gl=angle --use-angle=gl --ignore-gpu-blocklist --disable-dev-shm-usage "${raster_flags[@]}" &
 ELECTRON_PID=$!
 
 # ── Hard lifetime ──

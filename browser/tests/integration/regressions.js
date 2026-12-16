@@ -286,6 +286,21 @@ assert.ok(
   'container electron must run with --disable-dev-shm-usage or streaming kills the browser',
 );
 
+// Exercise the entrypoint's actual flag selection without starting Xvfb or the engine.
+if (process.platform !== 'win32') {
+  const { execFileSync } = require('node:child_process');
+  const launch = entry.slice(entry.indexOf('raster_flags=()'), entry.indexOf('ELECTRON_PID=$!'));
+  const probe = launch.replace('/opt/oya-engine/electron', 'printf "%s\\n"').replace(/ &\s*$/, '');
+  for (const mode of [undefined, 'cpu', 'auto', 'auto --disable-gpu']) {
+    const env = mode ? { OYA_GPU_RASTERIZATION: mode } : {};
+    const flags = execFileSync('bash', ['-ec', probe], { env, encoding: 'utf8' }).trim().split('\n');
+    assert.strictEqual(flags.includes('--disable-gpu-rasterization'), mode !== 'auto');
+    for (const flag of ['--use-gl=angle', '--use-angle=gl', '--ignore-gpu-blocklist', '--disable-dev-shm-usage'])
+      assert.ok(flags.includes(flag), `container lost ${flag}`);
+    assert.ok(!flags.some((flag) => /^--disable-(gpu|gpu-compositing|webgl|webgl2)$/.test(flag)));
+  }
+}
+
 // Docker, Kubernetes and ECS cloud browsers have no idle stop: the server sets
 // OYA_MAX_LIFETIME_MINUTES and the image is what ends the browser, so an
 // abandoned one stops billing. Unset (desktop, older servers) must mean no limit.
