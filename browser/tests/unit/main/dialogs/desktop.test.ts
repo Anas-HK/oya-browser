@@ -5,7 +5,7 @@ import { EventEmitter } from 'node:events';
 import { DesktopDialogs } from '../../../../src/main/dialogs/index.ts';
 import { incognitoSession } from '../../support/incognito.ts';
 /** Test engine replies are not auto-deciding, and debugger access always fails. */
-function fixture(initial = true) {
+function fixture(initial = true, sensitive = () => false) {
   let human = initial;
   const sheets: any[] = [];
   const notes: unknown[] = [];
@@ -19,6 +19,7 @@ function fixture(initial = true) {
       };
     },
     (...args) => notes.push(args),
+    sensitive,
   );
   const page = Object.assign(new EventEmitter(), {
     handler: null as any,
@@ -251,4 +252,21 @@ test('an incognito page keeps its own dialogs: never hooked for an agent or note
   });
   dialogs.watch(page as any);
   assert.equal(page.listenerCount('did-start-navigation'), 0);
+});
+test('an alert from a filled page stays out of agent queues, notes and notifications across handoff', async () => {
+  let sensitive = true;
+  const f = fixture(true, () => sensitive);
+  const alert = f.open('alert');
+  assert.equal(f.notes.length, 0);
+  assert.equal(f.dialogs.takeNotes(), null);
+  assert.equal(f.sheets.length, 1);
+  sensitive = false;
+  f.human(false);
+  f.dialogs.controlChanged();
+  assert.equal((await f.dialogs.answer(true)).ok, false);
+  assert.equal(f.dialogs.current(), null);
+  assert.equal(f.dialogs.takeNotes(), null);
+  f.sheets[0].answer(true);
+  assert.equal(alert.replies.length, 1);
+  assert.equal(f.notes.length, 0);
 });

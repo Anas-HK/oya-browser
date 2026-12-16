@@ -4,6 +4,7 @@
  * also order the stylesheets: the design system's, the panel's, then each
  * feature's, after the page-wide ones app/main.tsx loads first.
  */
+import { PasswordButton } from '../features/passwords/index.ts';
 import { NotificationsButton, NotificationsCenter } from '../features/notifications/index.ts';
 import { ProfilesCard } from '../features/profiles/index.ts';
 import { BrowserFooter } from './browser-footer.tsx';
@@ -58,6 +59,7 @@ function CommandsButton({ vms }: ShellRootProps) {
 function ToolbarEnd({ vms }: ShellRootProps) {
   return (
     <>
+      <PasswordButton vm={vms.connection.passwords} />
       <NotificationsButton vm={vms.notifications} />
       <ProfileButton
         pill={vms.connection.pill}
@@ -149,6 +151,7 @@ function Dialogs({ vms }: ShellRootProps) {
     account: c.account,
     sync: c.sync,
     imports: c.imports,
+    passwords: c.passwords,
     profile: c.profile,
     setup: c.setup,
   };

@@ -20,7 +20,7 @@ import type { Tab, TabView } from './types.ts';
 /** The services a tab's listeners use. */
 export type TabEventsDeps = TabWindowsDeps &
   Pick<AppServices, 'shortcuts' | 'shield' | 'observer' | 'library' | 'agentTab'> &
-  Partial<Pick<AppServices, 'tabHealthLog' | 'translation'>>;
+  Partial<Pick<AppServices, 'tabHealthLog' | 'translation' | 'personalLogins'>>;
 
 /**
  * Makes view-source pages readable (forces the light theme). This text runs
@@ -167,8 +167,7 @@ export class TabEvents {
     // New tabs join an active recording before the user can interact with them; one never protected has nothing to record.
     tabReady.then(() => tab.protection === 'protected' && joinRecording(this.deps.recorder, tab.view));
     this.wireTitle(tab);
-    // Agents read the observer (read_console), so an incognito page's console never reaches it.
-    if (this.deps.observer && !isIncognito(contents.session)) watchContents(this.deps.observer, contents);
+    watchPrivacy(this.deps, tab);
   }
 
   /**
@@ -229,4 +228,13 @@ export class TabEvents {
       view.webContents.executeJavaScript(VIEW_SOURCE_LIGHT, true).catch(() => {});
     }
   }
+}
+
+/** Avoid recording personal logins in agent-readable console history. */
+function watchPrivacy(deps: TabEventsDeps, tab: Tab): void {
+  deps.personalLogins?.watch(tab);
+  const contents = tab.view.webContents;
+  // Agents read the observer (read_console), so an incognito page's console never reaches it.
+  if (deps.observer && !isIncognito(contents.session))
+    watchContents(deps.observer, contents, () => !!deps.personalLogins?.protected);
 }

@@ -6,7 +6,7 @@ import type { SocketLike } from './socket.ts';
 import { STREAM_MIN_FRAME_MS, MS_PER_SECOND, STREAM_MAX_BUFFERED, STREAM_JPEG_QUALITY } from './constants.ts';
 
 /** The tab to show, and the socket the frames go over. */
-type Deps = Pick<AppServices, 'agentTab' | 'socket'>;
+type Deps = Pick<AppServices, 'agentTab' | 'socket' | 'personalLogins'>;
 
 /** The view a frame is taken of: its size, and its page to capture. */
 export interface StreamView {
@@ -72,7 +72,7 @@ export class LiveStream {
   private async tick(): Promise<void> {
     // The agent's tab, never one the person is using beside it; a BrowserView, as popups have windows of their own.
     const view = this.deps.agentTab.view() as StreamView | null;
-    if (!view || !this.canCapture(view, this.deps.socket.ws)) return;
+    if (this.deps.personalLogins?.protected || !view || !this.canCapture(view, this.deps.socket.ws)) return;
     this.capturing = true;
     await this.sendFrame(view).catch(() => {});
     this.capturing = false;
@@ -81,6 +81,7 @@ export class LiveStream {
   /** Captures the view and sends it as a JPEG frame. */
   private async sendFrame(view: StreamView): Promise<void> {
     const frame = frameAtPageSize(view, await view.webContents.capturePage());
+    if (this.deps.personalLogins?.protected) return;
     const data = 'data:image/jpeg;base64,' + frame.toJPEG(STREAM_JPEG_QUALITY).toString('base64');
     this.deps.socket.send({ type: 'frame', data });
   }

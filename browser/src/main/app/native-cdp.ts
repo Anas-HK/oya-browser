@@ -291,7 +291,7 @@ function input(current: () => Tab, tab: Tab, action: string, params: Record<stri
 /** Existing command ownership rules also constrain asynchronous browser activity. */
 function nativeCanObserve(deps: AppServices): boolean {
   const c = deps.control;
-  return !c.busy && !c.localHeld && (!c.connected || c.state.mode === 'agent');
+  return !deps.personalLogins?.protected && !c.busy && !c.localHeld && (!c.connected || c.state.mode === 'agent');
 }
 
 /** Native mutations recheck ownership after asynchronous protection and before dispatch. */

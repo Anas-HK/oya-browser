@@ -10,6 +10,10 @@ import { DialogService } from './service.ts';
 import { isIncognito } from '../incognito/index.ts';
 /** Human UI lifetime is independent of the engine reply and may be cancelled during takeover. */
 export type PresentDialog = (page: WebContents, info: NativeDialogInfo, reply: NativeDialogReply) => () => void;
+/** Native page policy must be evaluated with the real source, never a page URL. */
+type PageRule = (page: WebContents) => boolean;
+/** A notification may be read through the agent API. */
+type Notify = (message: string, url?: string) => void;
 /** One native decision keeps its exact page and reply across ownership transfers. */
 interface Decision {
   /** Actual source surface, never resolved by URL. */
@@ -18,6 +22,8 @@ interface Decision {
   info: NativeDialogInfo;
   /** Original one-shot native callback. */
   reply: NativeDialogReply;
+  /** Remains human-only after navigation and control changes, even for an informational alert. */
+  personal: boolean;
   /** Current UI owner; undefined until first routing. */
   human?: boolean;
   /** Close UI without deciding when its owner changes. */
@@ -30,17 +36,16 @@ export class DesktopDialogs extends DialogService {
   /** Engine subscriptions are installed once and do not retain destroyed pages. */
   private readonly watched = new WeakSet<WebContents>();
   /** Read live input ownership for the source page at arrival and immediately before answering. */
-  private readonly human: (page: WebContents) => boolean;
+  private readonly human: PageRule;
   /** Browser-owned isolated presentation, never an injected page shim. */
   private readonly present: PresentDialog;
+  /** A filled page can include a password in an otherwise ordinary alert. */
+  private readonly sensitive: PageRule;
   /** Composition supplies policy, presentation and informational notification delivery. */
-  constructor(
-    human: (page: WebContents) => boolean,
-    present: PresentDialog,
-    notify?: (message: string, url?: string) => void,
-  ) {
+  constructor(human: PageRule, present: PresentDialog, notify?: Notify, sensitive: PageRule = () => false) {
     super(notify);
     this.human = human;
+    this.sensitive = sensitive;
     this.present = present;
   }
   /** Unsupported engines fail before the page is marked as subscribed. */
@@ -80,14 +85,14 @@ export class DesktopDialogs extends DialogService {
   }
   /** Alerts remain notification-first; confirmations and prompts always require an explicit owner decision. */
   private open(page: WebContents, info: NativeDialogInfo, reply: NativeDialogReply): void {
-    const decision = { page, info, reply };
+    const decision = { page, info, reply, personal: this.sensitive(page) };
     this.decisions.set(reply, decision);
-    if (info.dialogType === 'alert') this.enqueue(decision);
+    if (info.dialogType === 'alert' && !decision.personal) this.enqueue(decision);
     else this.route(decision);
   }
   /** Remove the old owner's UI/queue before exposing a decision to the new owner. */
   private route(decision: Decision): void {
-    const human = this.human(decision.page);
+    const human = decision.personal || this.human(decision.page);
     if (human === decision.human) return;
     dismiss(decision);
     this.cancel(decision.reply);
@@ -115,7 +120,8 @@ export class DesktopDialogs extends DialogService {
   /** Stale UI events cannot answer after cancellation, transfer, navigation or destruction. */
   private respond(decision: Decision, human: boolean, accept: boolean, text?: string): void {
     if (!this.decisions.has(decision.reply)) return;
-    if (decision.info.dialogType !== 'alert' && this.human(decision.page) !== human) return this.controlChanged();
+    const owner = decision.personal || this.human(decision.page);
+    if (decision.info.dialogType !== 'alert' && owner !== human) return this.controlChanged();
     this.remove(decision.reply);
     decision.reply(accept, text);
   }

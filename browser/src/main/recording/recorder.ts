@@ -20,7 +20,7 @@ import type { PageOutput, RecordedStep, RecordingResult, RecordingTab } from './
 
 /** The services the recorder uses; its channels reach it back through `recorder`. */
 type Deps = Pick<AppServices, 'tabs' | 'workspace' | 'isolatedWorld' | 'analyzerScript' | 'recorder'> &
-  Partial<Pick<AppServices, 'translation' | 'passkeys'>>;
+  Partial<Pick<AppServices, 'translation' | 'passkeys' | 'personalLogins'>>;
 
 /** Who started a recording: 'desktop' (the panel) or 'remote' (the server). */
 export type RecordingOrigin = 'desktop' | 'remote';

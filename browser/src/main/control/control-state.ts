@@ -57,6 +57,8 @@ export interface ControlResult {
 
 /** What a control state is built with. */
 export interface ControlDeps {
+  /** A filled password may still be exposed on a browser tab. */
+  automationPaused?: () => boolean;
   /** Writes to the control socket; false when it is down. */
   send: SendControl;
   /** Hears every new snapshot. */
@@ -287,6 +289,15 @@ class ControlState {
  * control state: what the socket and the front door report.
  */
 export class DesktopControl extends ControlState {
+  /** Local commands are also paused while a password remains on a page. */
+  private readonly automationPaused: ControlDeps['automationPaused'];
+
+  /** The local admission check lives with the front door, independently of server control. */
+  constructor(deps: ControlDeps) {
+    super(deps);
+    this.automationPaused = deps.automationPaused;
+  }
+
   /** The newest server revision this desktop saw before the socket dropped. */
   private seen = 0;
 
@@ -369,6 +380,7 @@ export class DesktopControl extends ControlState {
 
   /** Admits one local automation command; resolves with the function that ends it. */
   async beginLocalCommand(): Promise<() => void> {
+    if (this.automationPaused?.()) throw new Error('Automation paused for human control');
     if (this.busy || this.localHeld || (this.connected && this.state.mode !== 'agent')) {
       throw new Error('Automation paused for human control');
     }

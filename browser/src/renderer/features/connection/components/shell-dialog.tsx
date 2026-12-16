@@ -32,6 +32,8 @@ export interface AccountModels {
   sync: SyncViewModel;
   /** Imported logins. */
   imports: ImportViewModel;
+  /** Personal credentials stay separate from server imports. */
+  passwords: import('../../passwords/index.ts').PasswordViewModel;
   /** Browsing as, and this device. */
   profile: ProfileViewModel;
   /** Connection settings… */

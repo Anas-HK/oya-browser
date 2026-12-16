@@ -2,6 +2,7 @@
  * Starting (or resuming) a recording: reset the state, note where the person
  * started, arm every tab, and start refreshing the shell.
  */
+import { AUTOMATION_PAUSED } from '../personal-logins/index.ts';
 import { WEB_URL } from '../tabs/constants.ts';
 import type { PageView } from '../cdp/cdp.ts';
 import { RECORDING_REFRESH_MS } from './constants.ts';
@@ -50,6 +51,7 @@ export class RecordingStart {
 
   /** Starts, or resumes, recording on every tab. */
   async start(resume: boolean, origin: RecordingOrigin): Promise<RecordingResult> {
+    if (this.recorder.deps.personalLogins?.protected) throw new Error(AUTOMATION_PAUSED);
     if (this.recorder.recording) return { recording: true, steps: this.recorder.recordedSteps };
     const workspace: StartWorkspace | null | undefined = this.recorder.deps.workspace;
     if (workspace?.busy()) throw new Error('Stop validation before recording');
@@ -66,12 +68,18 @@ export class RecordingStart {
   private reset(resume: boolean, origin: RecordingOrigin, workspace: StartWorkspace | null | undefined): void {
     const recorder = this.recorder;
     recorder.recording = true;
-    recorder.deps.passkeys?.sync();
+    this.revokePrompts();
     recorder.recordingOrigin = origin;
     recorder.recordingCutoff = Infinity;
     this.takeDraft(resume && workspace ? workspace.draft : null);
     this.nameTabs(resume);
     recorder.checks.rememberPages();
+  }
+
+  /** Revoke pending secrets before any document is armed. */
+  private revokePrompts(): void {
+    this.recorder.deps.passkeys?.sync();
+    this.recorder.deps.personalLogins?.sync();
   }
 
   /** Takes a resumed draft's steps and secrets, or none for a fresh recording. */
