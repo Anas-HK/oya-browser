@@ -1,4 +1,5 @@
 /** Shared cold and prestarted pod restrictions, resources and lifetime. */
+import { callbackEnv } from './callback.ts';
 import { SECONDS_PER_MINUTE } from '../../constants.ts';
 
 /** No privilege escalation, no capabilities, the runtime's default seccomp profile. */
@@ -22,6 +23,7 @@ export const podSpec = (config, spec) => ({
 const browserContainer = (config, spec) => ({
   name: 'browser',
   image: config.image,
+  ...callbackEnv(config),
   envFrom: [{ secretRef: { name: spec.name } }],
   volumeMounts: [{ name: 'dev-shm', mountPath: '/dev/shm' }],
   resources: { requests: { memory: '512Mi', cpu: '250m' }, limits: { memory: '2Gi' } },

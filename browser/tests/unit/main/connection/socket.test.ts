@@ -23,6 +23,8 @@ class FakeWs extends EventEmitter {
   url: string;
   /** The bound passed to the WebSocket client's upgrade request. */
   handshakeTimeout?: number;
+  /** Resolver injected for a private worker only. */
+  lookup?: import('node:net').LookupFunction;
   /** ws's readyState. */
   readyState: number;
   /** Frames sent, parsed. */
@@ -32,10 +34,11 @@ class FakeWs extends EventEmitter {
   /** Makes send() throw, as a dropped socket does. */
   failSend?: boolean;
   /** Opens (in name) to `url`. */
-  constructor(url, options?: Pick<FakeWs, 'handshakeTimeout'>) {
+  constructor(url, options?: Pick<FakeWs, 'handshakeTimeout' | 'lookup'>) {
     super();
     this.url = url;
     this.handshakeTimeout = options?.handshakeTimeout;
+    this.lookup = options?.lookup;
     this.readyState = FakeWs.OPEN;
     this.sent = [];
     this.closes = [];
@@ -78,8 +81,11 @@ describe('ControlSocket', () => {
       OYA_API_KEY: 'k',
       OYA_BROWSER_ID: 'managed',
     };
-    const saved = Object.fromEntries(Object.keys(env).map((key) => [key, process.env[key]]));
+    const saved = Object.fromEntries(
+      [...Object.keys(env), 'OYA_WORKER_SERVICE_IP'].map((key) => [key, process.env[key]]),
+    );
     beforeEach(() => {
+      delete process.env.OYA_WORKER_SERVICE_IP;
       Object.assign(process.env, env);
       Object.assign(ctx.config.values, { serverUrl: env.OYA_SERVER_URL, provider: env.OYA_PROVIDER });
       ctx.socket.browserId = env.OYA_BROWSER_ID;
@@ -89,6 +95,29 @@ describe('ControlSocket', () => {
         if (value === undefined) delete process.env[key];
         else process.env[key] = value;
       }
+    });
+
+    it('resolves only the managed TLS name through the private service', () => {
+      const fixture = '34.118.224.17';
+      process.env.OYA_WORKER_SERVICE_IP = fixture;
+      ctx.socket.connect();
+      const socket = FakeWs.made[0];
+      assert.equal(socket.url, env.OYA_WORKER_WS_URL);
+      const answer = mock.fn();
+      socket.lookup('worker.test', {}, answer);
+      assert.deepEqual(answer.mock.calls[0].arguments, [null, fixture, 4]);
+      assert.throws(() => socket.lookup('other.test', {}, answer));
+    });
+
+    it('never switches to public DNS or another account with an invalid private binding', () => {
+      for (const invalid of ['', 'not-an-address', '192.0.2.10']) {
+        process.env.OYA_WORKER_SERVICE_IP = invalid;
+        ctx.socket.connect();
+      }
+      process.env.OYA_WORKER_SERVICE_IP = '34.118.224.17';
+      delete process.env.OYA_WORKER_WS_URL;
+      ctx.socket.connect();
+      assert.equal(FakeWs.made.length, 0);
     });
 
     it('enrolls and reconnects through the worker address', (t) => {

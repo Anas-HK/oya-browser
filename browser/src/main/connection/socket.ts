@@ -4,6 +4,7 @@
  * server message, in order, to the message map.
  */
 import WebSocket from 'ws';
+import { workerOptions } from './worker-route.ts';
 import { takeProxyBytes } from '../../anonymity/proxy.ts';
 import type { AppServices } from '../app/services.ts';
 import { OYA_ACTIONS } from '../actions/vocabulary.ts';
@@ -157,11 +158,6 @@ function controlAddress(config: Deps['config']['values'], id: string | null): st
   if (config.serverUrl !== env.OYA_SERVER_URL || config.apiKey !== env.OYA_API_KEY) return config.serverUrl;
   const url = URL.parse(worker);
   return url && url.port !== '0' && /^wss:\/\/[^\s/?#@\\]+\/ws$/.test(worker) ? worker : config.serverUrl;
-}
-
-/** Bound the dedicated worker upgrade without changing the public connection defaults. */
-function workerOptions(address: string, publicAddress: string) {
-  if (address !== publicAddress) return { handshakeTimeout: constants.WORKER_HANDSHAKE_TIMEOUT_MS };
 }
 
 /** The connection, its heartbeat and its reconnects. */

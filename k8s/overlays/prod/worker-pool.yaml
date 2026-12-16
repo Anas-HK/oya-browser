@@ -22,6 +22,9 @@ spec:
         - name: OYA_K8S_WARM_POOL_SIZE
           valueFrom:
             secretKeyRef: {name: oya-worker-runtime, key: OYA_K8S_WARM_POOL_SIZE, optional: true}
+        - name: OYA_K8S_WORKER_ROUTE_SECRET
+          valueFrom:
+            secretKeyRef: {name: oya-worker-runtime, key: OYA_K8S_WORKER_ROUTE_SECRET, optional: true}
         - name: OYA_K8S_WARM_FALLBACK
           valueFrom:
             secretKeyRef: {name: oya-worker-runtime, key: OYA_K8S_WARM_FALLBACK, optional: true}

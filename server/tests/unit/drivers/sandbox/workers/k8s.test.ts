@@ -111,3 +111,31 @@ describe('k8s find, destroy and list', () => {
     assert.ok(cli.calls()[0].args.includes('oya-browser=true,oya-owner=owner-tag'));
   });
 });
+
+describe('hosted control socket', () => {
+  const name = 'oya-route-' + 'a'.repeat(32);
+  const settings = (route) => k8s.settings({ OYA_CLOUD_IMAGE: 'browser', OYA_K8S_WORKER_ROUTE_SECRET: route });
+  it('exposes only the route references in the cold pod and keeps the public URL in the launch Secret', async () => {
+    const env = { ...SPEC.env, OYA_SERVER_URL: 'wss://api.example/ws' };
+    await k8s.create(settings(name), { ...SPEC, env });
+    const [pod, secret] = cli.calls().map((call) => JSON.parse(call.stdin));
+    assert.equal(pod.spec.hostAliases, undefined);
+    assert.deepEqual(
+      pod.spec.containers[0].env,
+      ['OYA_WORKER_WS_URL', 'OYA_WORKER_SERVICE_IP'].map((key) => ({
+        name: key,
+        valueFrom: { secretKeyRef: { name, key } },
+      })),
+    );
+    assert.deepEqual(secret.stringData, env);
+  });
+  it('rejects unrelated Secrets before allocating a worker', async () => {
+    for (const route of ['', 'app-secrets', 'oya-route-xxx', name + '\n'])
+      await assert.rejects(k8s.create(settings(route), SPEC), /OYA_K8S_WORKER_ROUTE_SECRET/);
+    assert.equal(cli.calls().length, 0);
+  });
+  it('does not require valid launch settings for removal', async () => {
+    await (await k8s.find(settings('bad'), 'existing')).destroy();
+    assert.equal(cli.calls().at(-1).args[0], 'delete');
+  });
+});

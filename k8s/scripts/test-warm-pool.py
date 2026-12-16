@@ -35,7 +35,8 @@ def check_server(environment):
     assert docs["ServiceAccount", ACCOUNT]["metadata"]["namespace"] == "oya-browser"
     assert spec["serviceAccountName"] == ACCOUNT
     assert {"secretRef": {"name": "app-secrets"}} in server["envFrom"]
-    assert len(refs) == 5 and all(r["optional"] and r["name"] == "oya-worker-runtime" for r in refs)
+    assert any(r['key'] == 'OYA_K8S_WORKER_ROUTE_SECRET' for r in refs)
+    assert len(refs) == 6 and all(r["optional"] and r["name"] == "oya-worker-runtime" for r in refs)
 
 
 def check_boundary():
@@ -55,7 +56,11 @@ def check_boundary():
 def check_network(policy):
     """Allow cluster DNS without opening arbitrary DNS to internal destinations."""
     assert policy["podSelector"] == {} and not policy["ingress"]
-    dns, public = policy["egress"]
+    dns, listener, public = policy["egress"]
+    assert listener == {"to": [{
+        "namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "oya-browser"}},
+        "podSelector": {"matchLabels": {"app": "worker-direct"}},
+    }], "ports": [{"protocol": "TCP", "port": 8443}]}
     assert dns["to"][0]["podSelector"]["matchLabels"]["k8s-app"] == "kube-dns"
     assert {p["port"] for p in dns["ports"]} == {53}
     excluded = [ipaddress.ip_network(c) for c in public["to"][0]["ipBlock"]["except"]]
@@ -70,6 +75,8 @@ def fake_kube(scratch):
 echo "$@" >> "$LOG"
 case "$*" in
   "config current-context") echo fixture-context;;
+  *"get service worker-direct -o json") echo "$SERVICE";;
+  *"get certificate oya-worker-cert -o json") echo "$CERT";;
   *"apply --server-side --field-manager=oya-runtime -f -")
     if [ -n "$FAIL" ]; then echo "$SERVICE $OYA_CLOUD_IMAGE" >&2; exit 4; fi
     cat >> "$MARK"; echo >> "$MARK"; echo "$SERVICE";;
@@ -82,10 +89,12 @@ esac
 def fixture(scratch):
     """Use synthetic markers to check both privilege boundaries and leak paths."""
     repo = "test-docker.pkg.dev/fixture-project/oya/browser"
+    cert = dict(secretName="oya-worker-cert", dnsNames=["worker.example"])
     return dict(PATH=str(scratch) + os.pathsep + os.defpath,
                 LOG=str(scratch / "log"), MARK=str(scratch / "input"),
                 OYA_WORKER_REPOSITORY=repo, OYA_CLOUD_IMAGE=repo + "@sha256:" + "a" * 64,
-                OYA_GKE_CONTEXT="fixture-context")
+                OYA_GKE_CONTEXT="fixture-context", OYA_WORKER_HOST="worker.example",
+                CERT=json.dumps(dict(spec=cert)))
 
 
 def invoke(env, mode, success):
@@ -96,7 +105,7 @@ def invoke(env, mode, success):
     assert (result.returncode == 0) == success
     log = Path(env["LOG"])
     output = result.stdout + result.stderr + (log.read_text() if log.exists() else "")
-    for marker in ["fixture-context", "fixture-project", "Traceback"]:
+    for marker in ["fixture-context", "fixture-project", "worker.example", "34.118.224.17", "Traceback"]:
         assert marker not in output
     if not success:
         assert not mark.exists()
@@ -108,8 +117,15 @@ def invoke(env, mode, success):
     return docs
 
 
-def check_modes(env):
-    """Retain the image and fallback on activation and drain."""
+def check_rotation(env):
+    """An independent route version makes rotation and public rollback observable by the warm pool."""
+    route, runtime = invoke(env, "private", True)
+    assert route["immutable"] and route["metadata"]["namespace"] == NAMESPACE
+    assert route["data"] == dict(OYA_WORKER_SERVICE_IP="34.118.224.17", OYA_WORKER_WS_URL="wss://worker.example/ws")
+    assert runtime["metadata"] == dict(name="oya-worker-runtime", namespace="oya-browser")
+    assert runtime["data"]["OYA_K8S_WORKER_ROUTE_SECRET"] == route["metadata"]["name"]
+    assert "OYA_WORKER_SERVICE_IP" not in runtime["data"]
+    assert invoke(env, "private", True)[0]["metadata"]["name"] != route["metadata"]["name"]
     for mode, provider, size in [("activate", "k8s", "1"), ("drain", "daytona", "0")]:
         [secret] = invoke(env, mode, True)
         assert secret["data"] == dict(OYA_CLOUD_RUNTIME=provider, OYA_K8S_WARM_POOL_SIZE=size,
@@ -122,15 +138,21 @@ def check_activation():
     with tempfile.TemporaryDirectory() as scratch:
         fake_kube(Path(scratch))
         env = fixture(Path(scratch))
-        for key in ["OYA_GKE_CONTEXT", "OYA_CLOUD_IMAGE", "OYA_WORKER_REPOSITORY"]:
+        spec = dict(clusterIP="34.118.224.17", selector={"app": "worker-direct"},
+                    ports=[dict(protocol="TCP", port=443, targetPort="tls")])
+        for bad in [dict(clusterIP="None"), dict(clusterIP="192.0.2.1"), dict(ports=[]),
+                    dict(selector={"app": "server"}), dict(ports=[dict(protocol="TCP", port=443, targetPort=3100)])]:
+            invoke(dict(env, SERVICE=json.dumps(dict(spec={**spec, **bad}))), "private", False)
+        env["SERVICE"] = json.dumps(dict(spec=spec))
+        for key in ["OYA_GKE_CONTEXT", "OYA_WORKER_HOST", "OYA_CLOUD_IMAGE", "OYA_WORKER_REPOSITORY"]:
             for value in ["", "wrong"]:
-                invoke({**env, key: value}, "activate", False)
-        invoke(dict(env, FAIL="yes"), "activate", False)
-        check_modes(env)
+                invoke({**env, key: value}, "private", False)
+        invoke(dict(env, FAIL="yes"), "private", False)
+        check_rotation(env)
 
 
 check_server("dev")
 check_server("prod")
 check_network(check_boundary())
 check_activation()
-print("PASS worker namespace, secret references, isolation and drain")
+print("PASS worker namespace, secret references, isolation, rotation and drain")

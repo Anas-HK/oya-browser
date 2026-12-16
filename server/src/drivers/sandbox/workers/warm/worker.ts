@@ -1,4 +1,5 @@
 /** Create credential-free standby pods and classify readiness independently of customer inventory. */
+import { matchesCallback } from '../callback.ts';
 import { podSpec } from '../pod.ts';
 import { SECONDS_PER_MINUTE, SANDBOX_TTL_GRACE_MINUTES } from '../../../constants.ts';
 import { POOL, IDLE_SECONDS, SECOND_MS, BOOT_SECONDS, PROBE_SECONDS } from './constants.ts';
@@ -18,12 +19,12 @@ export function standby(config, name) {
   return { apiVersion: 'v1', kind: 'Pod', metadata, spec: { ...spec, containers: [browser] } };
 }
 
-/** Idle workers carry only their own UID. */
+/** Keep the operator callback alongside the UID without loading any customer credentials. */
 function idleContainer(container) {
   delete container.envFrom;
   return {
     ...container,
-    env: [identity],
+    env: [identity, ...(container.env ?? [])],
     startupProbe: { ...probe, failureThreshold: BOOT_SECONDS / PROBE_SECONDS },
   };
 }
@@ -45,6 +46,7 @@ export function reusable(pod, config) {
   const { metadata, spec, status } = pod;
   if (metadata.deletionTimestamp || metadata.labels[POOL] !== 'idle' || metadata.labels['oya-owner']) return false;
   if (spec.containers.length !== 1 || spec.containers[0].image !== config.image) return false;
+  if (!matchesCallback(spec, config)) return false;
   if (spec.activeDeadlineSeconds !== standby(config, metadata.name).spec.activeDeadlineSeconds) return false;
   if (['Succeeded', 'Failed'].includes(status?.phase)) return false;
   return age(pod) < (ready(pod) ? IDLE_SECONDS : BOOT_SECONDS);

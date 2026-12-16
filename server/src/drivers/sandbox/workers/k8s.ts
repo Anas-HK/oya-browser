@@ -25,7 +25,10 @@ const DEFAULT_NAMESPACE = 'oya-browsers';
 /** The Kubernetes settings from env, or null unless the image is set. */
 export function settings(env) {
   if (!env.OYA_CLOUD_IMAGE) return null;
-  return { image: env.OYA_CLOUD_IMAGE, namespace: env.OYA_K8S_NAMESPACE || DEFAULT_NAMESPACE, ...poolSettings(env) };
+  const namespace = env.OYA_K8S_NAMESPACE || DEFAULT_NAMESPACE;
+  const workerRouteSecret = env.OYA_K8S_WORKER_ROUTE_SECRET;
+  const route = workerRouteSecret === undefined ? {} : { workerRouteSecret };
+  return { image: env.OYA_CLOUD_IMAGE, namespace, ...route, ...poolSettings(env) };
 }
 
 /** What is unset. */

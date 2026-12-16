@@ -1,6 +1,7 @@
 /** Single-use Kubernetes workers. Only a confirmed miss permits the cold path. */
 import { HttpError } from '../../../../platform/errors.ts';
 import { Status } from '../../../../platform/http-status.ts';
+import { checkCallback } from '../callback.ts';
 import { candidate } from './candidates.ts';
 import { control } from '../../../../modules/control/service.ts';
 import { PREFIX } from '../../names.ts';
@@ -18,7 +19,12 @@ export function poolSettings(env) {
 
 /** Only launch and refill depend on a valid size. Lookup and removal must always work. */
 export function poolSize(config) {
-  const setting = config.warmSize ?? 0;
+  checkCallback(config);
+  return checkedSize(config.warmSize ?? 0);
+}
+
+/** Bound the operator's standby target before admitting an assignment or filling a slot. */
+function checkedSize(setting) {
   const size = Number(setting);
   if (!/^\d+$/.test(setting) || !Number.isSafeInteger(size) || size > MAX_SIZE)
     throw new HttpError(

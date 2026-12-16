@@ -1,4 +1,4 @@
-# Workers initiate enrollment via the public TLS endpoint. The only private destination is cluster DNS.
+# Restrict private egress to DNS and the dedicated TLS worker proxy, never the control plane itself.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -19,6 +19,15 @@ spec:
     ports:
     - {protocol: UDP, port: 53}
     - {protocol: TCP, port: 53}
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: oya-browser
+      podSelector:
+        matchLabels:
+          app: worker-direct
+    ports:
+    - {protocol: TCP, port: 8443}
   - to:
     - ipBlock:
         cidr: 0.0.0.0/0

@@ -196,3 +196,31 @@ it('leaves a newly filled pod alone if another replica changed the slots before 
   assert.equal(calls('patch').length, 0);
   assert.equal(calls('delete').length, 0);
 });
+
+const routed = { ...config, workerRouteSecret: 'oya-route-' + 'a'.repeat(32) };
+it('binds standby TLS routing before assignment without accepting customer settings', async () => {
+  process.env.FAKE_WARM = 'empty';
+  await reconcile(routed);
+  const pod = JSON.parse(calls('create')[0].stdin).spec;
+  assert.equal(pod.hostAliases, undefined);
+  assert.equal(pod.containers[0].envFrom, undefined);
+  const [uid, ...routes] = pod.containers[0].env;
+  assert.equal(uid.valueFrom.fieldRef.fieldPath, 'metadata.uid');
+  assert.deepEqual(
+    routes,
+    ['OYA_WORKER_WS_URL', 'OYA_WORKER_SERVICE_IP'].map((key) => ({
+      name: key,
+      valueFrom: { secretKeyRef: { name: routed.workerRouteSecret, key } },
+    })),
+  );
+});
+it('rechecks cached public candidates after opt-in and retires them without assignment', async () => {
+  await reconcile(config);
+  cli.reset();
+  assert.equal(await claim(routed, spec, service), null);
+  assert.equal(calls('patch').length, 0);
+  await reconcile(routed);
+  assert.equal(patchBody(calls('patch')[0]).metadata.labels['oya-warm'], 'draining');
+  assert.equal(calls('delete').length, 1);
+  assert.equal(calls('exec').length, 0);
+});

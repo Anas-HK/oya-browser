@@ -181,6 +181,7 @@ A self-hosted server also sends one anonymous ping a day, which is not optional;
 | `OYA_USAGE_FLUSH_MS` | `60000` | How often usage counters are written. |
 | `OYA_INSTANCE_ID` | random per process | A stable replica id, if you need one; must be unique per process. |
 | `OYA_K8S_WARM_POOL_SIZE` | `0` | Target of 0–20 unassigned, single-use Kubernetes browsers. Omit to disable maintenance. Set explicitly to `0` to drain the reserve. |
+| `OYA_K8S_WORKER_ROUTE_SECRET` | unset | Hosted GKE only. The operator publishes a versioned Kubernetes Secret reference for private TLS callbacks. Leave unset on other clusters. |
 | `OYA_K8S_WARM_FALLBACK` | unset | Set to `daytona` to start hosted overflow browsers on the operator’s Daytona account when the reserve has no ready worker. |
 
 #### Kubernetes warm pool
