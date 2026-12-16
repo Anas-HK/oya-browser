@@ -1,4 +1,4 @@
-# Hosted Oya only. This root owns a single proxied callback record, never the public site or the worker switch.
+# Hosted Oya only. This root owns a single worker callback record, never the public site or the worker switch.
 terraform {
   required_version = ">= 1.12.0, < 2.0.0"
 
@@ -36,13 +36,17 @@ variable "zone_id" {
 
 locals {
   # Reject private, documentation, multicast and reserved ranges even when syntactically valid.
-  non_public = [
-    "0.0.0.0/8", "10.0.0.0/8", "100.64.0.0/10", "127.0.0.0/8", "169.254.0.0/16",
-    "172.16.0.0/12", "192.0.0.0/24", "192.0.2.0/24", "192.88.99.0/24", "192.168.0.0/16",
-    "198.18.0.0/15", "198.51.100.0/24", "203.0.113.0/24", "224.0.0.0/4", "240.0.0.0/4"
-  ]
+  non_public = jsondecode(file("${path.module}/networks.json")).non_public
 }
 
+variable "direct" {
+  description = "Use DNS-only routing to the independently verified worker load balancer."
+  type        = bool
+  default     = false
+  nullable    = false
+}
+
+# Both addresses must be canonical public IPv4 so an alternate encoding cannot bypass the comparison.
 variable "ingress_ipv4" {
   description = "Verified public IPv4 of the hosted ingress controller. Keep the shared origin out of logs."
   type        = string
@@ -63,15 +67,35 @@ variable "ingress_ipv4" {
   }
 }
 
+variable "worker_ipv4" {
+  description = "Reserved IPv4 assigned to the isolated worker-direct Service. Never use the shared load balancer."
+  type        = string
+  default     = ""
+  nullable    = false
+  sensitive   = true
+
+  validation {
+    condition = !var.enabled || !var.direct || (var.worker_ipv4 != var.ingress_ipv4 && try(
+      cidrhost("${var.worker_ipv4}/32", 0) == var.worker_ipv4 &&
+      can(cidrnetmask("${var.worker_ipv4}/32")) &&
+      alltrue([for network in local.non_public :
+        cidrhost(format("%s/%s", var.worker_ipv4, split("/", network)[1]), 0) != split("/", network)[0]
+      ]),
+      false
+    ))
+    error_message = "Direct mode requires a verified public worker IPv4 address distinct from the shared ingress."
+  }
+}
+
 resource "cloudflare_dns_record" "worker" {
   count = var.enabled ? 1 : 0
 
   zone_id = var.zone_id
   name    = "worker.oyabrowser.com"
   type    = "A"
-  content = var.ingress_ipv4
+  content = var.direct ? var.worker_ipv4 : var.ingress_ipv4
   # Shared ingress requires Cloudflare proxying. Direct DNS requires an isolated worker origin.
-  proxied = true
+  proxied = !var.direct
   ttl     = 1
 
   # Disabling a launch override must never take an existing worker's reconnect route offline.

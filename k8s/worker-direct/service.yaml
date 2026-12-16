@@ -1,0 +1,16 @@
+# Reserve a regional GKE address before rendering. An unset address must fail validation.
+apiVersion: v1
+kind: Service
+metadata:
+  name: worker-direct
+spec:
+  type: LoadBalancer
+  loadBalancerIP: REPLACE_WITH_RESERVED_IPV4
+  externalTrafficPolicy: Local
+  selector:
+    app: worker-direct
+  ports:
+  - name: tls
+    port: 443
+    targetPort: tls
+    protocol: TCP

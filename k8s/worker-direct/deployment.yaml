@@ -1,0 +1,94 @@
+# Terminate worker TLS in dedicated pods. Only the worker certificate and proxy config are readable.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker-direct
+spec:
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: worker-direct
+  template:
+    metadata:
+      labels:
+        app: worker-direct
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 330
+      topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: DoNotSchedule
+        labelSelector:
+          matchLabels:
+            app: worker-direct
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        runAsGroup: 101
+        fsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: nginx
+        image: nginx:1.30.9-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
+        command: ["/bin/sh", "/etc/worker/start.sh"]
+        securityContext:
+          readOnlyRootFilesystem: true
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: ["ALL"]
+        ports:
+        - name: tls
+          containerPort: 8443
+        readinessProbe:
+          # The loopback request deliberately returns 404. curl still verifies the hostname and public trust.
+          exec:
+            command:
+            - curl
+            - --silent
+            - --noproxy
+            - "*"
+            - --max-time
+            - "3"
+            - --resolve
+            - worker.oyabrowser.com:8443:127.0.0.1
+            - --output
+            - /dev/null
+            - https://worker.oyabrowser.com:8443/
+          timeoutSeconds: 4
+          periodSeconds: 15
+        resources:
+          requests: {cpu: 100m, memory: 64Mi}
+          limits: {cpu: "1", memory: 256Mi}
+        volumeMounts:
+        - {name: tls, mountPath: /etc/worker-tls, readOnly: true}
+        - {name: config, mountPath: /etc/worker, readOnly: true}
+        - {name: runtime, mountPath: /tmp}
+      volumes:
+      - name: config
+        configMap:
+          name: worker-direct-config
+      - name: tls
+        secret:
+          secretName: oya-worker-cert
+          defaultMode: 0440
+      - name: runtime
+        emptyDir:
+          sizeLimit: 16Mi
+---
+# Preserve a ready endpoint during voluntary node maintenance.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: worker-direct
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: worker-direct
