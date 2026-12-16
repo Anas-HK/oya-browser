@@ -6,6 +6,8 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Unreleased
 
+## [1.0.378](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.378) · 2026-12-16
+
 ### Changed
 
 - This patch carries forward the single-use Kubernetes reserve and optional Daytona overflow from 1.0.377. The earlier tag stopped before deployment because a test used the public WebSocket handshake example.
