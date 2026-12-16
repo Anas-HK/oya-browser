@@ -2,7 +2,7 @@
   "name": "oya-browser",
   "displayName": "Oya Browser",
   "description": "A real Chrome browser in Oya Cloud for Claude, separate from your own browser, that you can watch live and take over. Signs in with your Oya account.",
-  "version": "1.0.381",
+  "version": "1.0.382",
   "author": {
     "name": "OyadotAI",
     "url": "https://oyabrowser.com"

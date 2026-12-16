@@ -6,6 +6,8 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Unreleased
 
+## [1.0.382](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.382) · 2026-12-16
+
 ### Changed
 
 - Oya Cloud can now return a single-use CDP URL in the start response when an assigned warm browser is online and authorized. Pending starts keep the existing polling flow.
