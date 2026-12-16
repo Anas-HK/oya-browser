@@ -6,6 +6,8 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Unreleased
 
+## [1.0.385](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.385) · 2026-12-16
+
 ### Added
 
 - Manage personal passwords in Settings → Logins & sync. Oya encrypts logins on this device for each account and browser profile. Choose a saved account from the key icon to fill a matching HTTPS sign-in form. Oya leaves submission to you.
