@@ -6,6 +6,11 @@ Add what a change does under **Unreleased** as it lands. `make release` refuses 
 
 ## Unreleased
 
+### Changed
+
+- Oya Cloud can now return a single-use CDP URL in the start response when an assigned warm browser is online and authorized. Pending starts keep the existing polling flow.
+- Warm worker claims can use the Kubernetes API directly on compatible clusters. Set `OYA_K8S_DIRECT=0` and restart the server to keep using `kubectl`.
+
 ## [1.0.381](https://github.com/oya-browser/oya-browser/releases/tag/v1.0.381) · 2026-12-16
 
 ### Fixed

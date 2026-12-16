@@ -38,6 +38,15 @@ if (!process.env.OYA_TEST_LIVE)
     'OYA_LICENSE_SIGNING_KEY',
   ])
     delete process.env[name];
+// No test reaches a real cluster: kubectl is a stub that fails, and the direct calls that read its
+// configuration see an empty kubeconfig and no service account, whatever context the shell holds. Suites
+// fake kubectl on PATH ahead of the stub. Its own switch, because a live database run must not open this too.
+if (!process.env.OYA_TEST_LIVE_K8S) {
+  process.env.PATH = `${join(import.meta.dirname, 'no-cluster')}:${process.env.PATH}`;
+  process.env.KUBECONFIG = join(tmpdir(), 'oya-test-no-kubeconfig');
+  for (const name of ['KUBERNETES_SERVICE_HOST', 'KUBERNETES_SERVICE_PORT', 'OYA_K8S_CONTEXT'])
+    delete process.env[name];
+}
 
 /**
  * The runner's own process and every test file process get a fresh directory;

@@ -1,6 +1,8 @@
 /** Kubernetes operations for the pool. Every destructive transition is fenced by object version. */
 import { kubectl, withPrivateFile } from '../../../../modules/control/managed.ts';
 import { POOL, DELIVERY } from './constants.ts';
+import { cluster } from './kube-config.ts';
+import { exec, patch as patchDirect } from './kube-api.ts';
 
 /** List only objects allocated by the pool in the dedicated operator namespace. */
 export async function workers(config, selector = POOL) {
@@ -38,8 +40,14 @@ export async function change(config, pod, labels, annotations = undefined, activ
   return await patchPod(config, pod.metadata.name, patch);
 }
 
-/** Only confirmed version conflicts are safe to retry. */
+/** Only confirmed version conflicts are safe to retry. Direct when the cluster allows it: this runs on every claim. */
 async function patchPod(config, name, patch) {
+  const api = await cluster();
+  return api ? patchDirect(api, config.namespace, name, patch) : patchWithKubectl(config, name, patch);
+}
+
+/** The same patch through the CLI, for a cluster only kubectl can reach. */
+async function patchWithKubectl(config, name, patch) {
   const args = ['patch', 'pod', name, '-n', config.namespace, '--type=merge', '-o', 'json'];
   try {
     // On Linux a Node child receives a socket, which kubectl cannot reopen as /dev/stdin.
@@ -59,7 +67,10 @@ export async function remove(config, pod) {
 /** The only path carrying credentials is stdin. Neither CLI errors nor worker output can reach customers. */
 export async function deliver(config, pod, env) {
   const { name, uid } = pod.metadata;
-  const args = ['exec', '-i', '-n', config.namespace, name, '-c', 'browser', '--', 'node', '-e', DELIVERY, uid];
-  const result = await kubectl(args, JSON.stringify({ uid, env }));
+  const [command, payload] = [['node', '-e', DELIVERY, uid], JSON.stringify({ uid, env })];
+  const api = await cluster();
+  const result = api
+    ? await exec(api, { namespace: config.namespace, pod: name, container: 'browser', command }, payload)
+    : await kubectl(['exec', '-i', '-n', config.namespace, name, '-c', 'browser', '--', ...command], payload);
   if (result !== 'accepted') throw Error('Worker did not acknowledge assignment');
 }

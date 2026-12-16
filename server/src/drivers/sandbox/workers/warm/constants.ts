@@ -28,3 +28,18 @@ export const SESSION_BATCH = 100;
 
 /** Preserve a pending slot across two 30s CLI operations and a small scheduling margin. */
 export const RESERVE_MS = 75000;
+
+/** A direct Kubernetes call gets as long as the kubectl it replaces. */
+export const API_TIMEOUT_MS = 30000;
+/** Drop an idle kept-alive connection before the API server does, so a claim rarely meets a closed one. */
+export const IDLE_SOCKET_MS = 60000;
+/** The exec framing that can close stdin, which the worker needs to accept an assignment. */
+export const EXEC_PROTOCOL = 'v5.channel.k8s.io';
+/** The worker answers one word; anything longer is not an acknowledgement. */
+export const MAX_EXEC_OUTPUT = 4096;
+/** The API server's port when its address names none. */
+export const HTTPS_PORT = 443;
+/** The first Kubernetes minor version whose exec can close stdin over a WebSocket (the v5 channel protocol). */
+export const MIN_EXEC_MINOR = 30;
+/** Exec channel numbers: the first byte of every frame. */
+export const CHANNEL = { stdin: 0, stdout: 1, status: 3, close: 255 };

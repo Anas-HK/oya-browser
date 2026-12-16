@@ -162,6 +162,7 @@ export class BrowserConnection implements Connection {
     sendGreeting(this, greeting);
     this.authenticated = true;
     this.heartbeat.start();
+    registry.online(this.browserId, this.ws);
   }
 
   /** Releases what the connection held, unless a reconnect already replaced it. */

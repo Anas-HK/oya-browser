@@ -5,6 +5,7 @@
 import { checkSandboxLaunch } from '../../../drivers/sandbox.ts';
 import { managedConfigured } from '../managed.ts';
 import { control } from '../service.ts';
+import { registry } from '../../browsers/registry.ts';
 import { QUOTAS } from '../../../platform/limits.ts';
 import { Status } from '../../../platform/http-status.ts';
 
@@ -79,9 +80,20 @@ export const starting = (id, provider, persona, state) => ({
   state,
 });
 
-/** Answers a repeated request: the stored outcome (with a fresh ticket), or 202 while it is still starting. */
+/**
+ * Whether a warm Oya Cloud start's stored `ready` no longer holds for this caller: the session left
+ * `ready`, the caller is a viewer, or the browser is not online here under their key and persona.
+ * The stored URL alone proves none of that, and a replay must not mint a ticket for a browser that
+ * was stopped, replaced or re-registered since. Other providers' replays are answered as stored.
+ */
+function lapsed(key, req, { id, provider, persona, state, response }) {
+  if (provider !== 'oya-cloud' || !response.body?.cdpUrl) return false;
+  return state !== 'ready' || req.principal?.role === 'viewer' || !registry.offersCdp(id, key, persona);
+}
+
+/** Answers a repeated request: the stored outcome (with a fresh ticket), or 202 while it is still starting or no longer drivable here. */
 export async function answerReplay(key, req, res, reservation) {
-  if (!reservation.response)
+  if (!reservation.response || lapsed(key, req, reservation))
     return res
       .status(Status.ACCEPTED)
       .json(starting(reservation.id, reservation.provider, reservation.persona, reservation.state));

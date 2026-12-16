@@ -1,0 +1,5 @@
+#!/bin/sh
+# Stands in for kubectl in every test process (tests/support/hermetic.js puts this folder first on PATH),
+# so a suite that forgets to fake kubectl fails here instead of reaching whatever cluster the shell points at.
+echo "kubectl is not available in tests: fake it with tests/unit/support/fake-cli.ts" >&2
+exit 1

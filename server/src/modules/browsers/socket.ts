@@ -30,11 +30,27 @@ export function handleConnection(ws, req?) {
 export function whenConnected(browserId: string, apiKey: string, ms: number, signal?: AbortSignal): Promise<boolean> {
   const owned = () => registry.belongsTo(browserId, apiKey);
   if (registry.isConnected(browserId) || signal?.aborted) return Promise.resolve(owned());
-  return new Promise((resolve) => awaitConnection({ browserId, ms, signal }, (ok) => resolve(ok && owned())));
+  return new Promise((resolve) =>
+    awaitConnection({ browserId, ms, signal, event: 'browser:connected' }, (ok) => resolve(ok && owned())),
+  );
+}
+
+/**
+ * Waits up to `ms` for browser `browserId` to be online here under key `apiKey`; answers whether it
+ * is. A warm start uses this in place of `whenConnected`: a worker registers before it is sent
+ * its greeting, and a CDP open that overtakes the greeting is refused, so a URL handed out in that gap fails.
+ */
+export function whenOnline(browserId: string, apiKey: string, ms: number): Promise<boolean> {
+  const online = () => registry.belongsTo(browserId, apiKey) && registry.get(browserId).online === true;
+  if (online()) return Promise.resolve(true);
+  const wait = { browserId, ms, event: 'browser:online' };
+  return new Promise((resolve) => awaitConnection(wait, (ok) => resolve(ok && online())));
 }
 
 /** What a wait for a browser is for. */
 interface Wait {
+  /** The registry event that ends the wait. */
+  event: string;
   /** The browser. */
   browserId: string;
   /** How long to wait. */
@@ -43,21 +59,21 @@ interface Wait {
   signal?: AbortSignal;
 }
 
-/** Tells `done` when the browser connects, or that it did not once the wait ends or is aborted. */
+/** Tells `done` when the browser connects (or the wait's own event fires), or that it did not once the wait ends or is aborted. */
 function awaitConnection(wait: Wait, done: (connected: boolean) => void) {
   const finish = (connected: boolean) => (stop(), done(connected));
   const heard = ({ id }) => id === wait.browserId && finish(true);
   const stop = watching(wait, heard, () => finish(false));
 }
 
-/** Listens for a connection, and for the wait ending or being aborted; answers how to stop listening to all three. */
-function watching({ ms, signal }: Wait, heard: (browser) => void, gaveUp: () => void): () => void {
+/** Listens for the wait's event, and for the wait ending or being aborted; answers how to stop listening to all three. */
+function watching({ ms, signal, event }: Wait, heard: (browser) => void, gaveUp: () => void): () => void {
   const timer = setTimeout(gaveUp, ms);
-  registry.on('browser:connected', heard);
+  registry.on(event, heard);
   signal?.addEventListener('abort', gaveUp, { once: true });
   return () => {
     clearTimeout(timer);
-    registry.off('browser:connected', heard);
+    registry.off(event, heard);
     signal?.removeEventListener('abort', gaveUp);
   };
 }
