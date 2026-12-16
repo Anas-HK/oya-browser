@@ -14,6 +14,8 @@ export const CloseCode = {
   REJECTED: 4003,
 } as const;
 
+/** A stalled worker upgrade must release the socket so normal backoff can retry. */
+export const WORKER_HANDSHAKE_TIMEOUT_MS = 10_000;
 /** How often this browser pings the server. */
 export const PING_INTERVAL_MS = 20000;
 /** Pings without an answer tolerated before the socket is closed. */

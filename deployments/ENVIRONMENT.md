@@ -187,10 +187,23 @@ These deployments run browsers on the platform they deploy to, so these usually 
 
 | Variable | What it does |
 |:---|:---|
+| `OYA_WORKER_WS_URL` | Optional control socket for new Daytona browsers, including customer-owned accounts. Defaults to `OYA_PUBLIC_WS_URL`. Customer URLs, existing sessions and other runtimes stay unchanged. See [rollout and rollback](#daytona-worker-socket). |
 | `OYA_CLOUD_API_KEY`, `OYA_CLOUD_SNAPSHOT`, `OYA_CLOUD_API_URL`, `OYA_CLOUD_TARGET` | Daytona, with `OYA_CLOUD_RUNTIME=daytona`. |
 | `OYA_ECS_AUTH`, `OYA_ECS_ROLE_ARN`, `OYA_ECS_EXTERNAL_ID`, `OYA_ECS_SSO_PROFILE`, `OYA_ECS_CONTAINER`, `OYA_ECS_ASSIGN_PUBLIC_IP` | ECS sign-in other than the task role (`iam`, `role`, `sso`) and task details. |
 | `OYA_K8S_CONTEXT` | A kubeconfig context, when the control plane runs outside the cluster. |
 | `OYA_FLEET_RUNTIME`, `OYA_MANAGED_*`, `OYA_EGRESS_*` | The governed fleet (`oya-selfhosted`, one browser per session behind an egress proxy). See [`docs/control-plane.md`](../docs/control-plane.md). |
+
+#### Daytona worker socket
+
+Use `wss://host[:port]/ws` on a domain you control. The worker sends its enrollment token and project key to this endpoint. Omit credentials, query strings and fragments. An invalid override blocks new Daytona launches. You can still list and stop running browsers.
+
+Keep `OYA_PUBLIC_WS_URL` set and reachable. Every worker still receives it as `OYA_SERVER_URL` for authenticated HTTP calls. Older snapshots also use it for their control socket. An updated snapshot with a configured worker endpoint reconnects to that endpoint if disconnected. If a worker upgrade stalls for 10 seconds, the browser retries the same endpoint with backoff. It does not automatically switch hosts.
+
+**Provision DNS** — The [hosted Terraform configuration](hosted-worker-dns/) defaults to zero records. Shared ingress requires Cloudflare proxying. Direct DNS requires an isolated worker origin.
+
+**Activate the callback** — The [server patch](../k8s/overlays/prod/worker-callback.yaml) is disabled by default. Follow the [verification and activation steps](hosted-worker-dns/#verify-and-activate) before adding it to production. Docker, ECS, Kubernetes and GKE deployments keep their private callbacks.
+
+**Roll back** — Remove the patch reference first. Verify legacy enrollment and retain DNS, ingress and certificates until all affected browsers stop. See [rollback](hosted-worker-dns/#rollback).
 
 ### Do not change
 

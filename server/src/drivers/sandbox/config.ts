@@ -27,6 +27,25 @@ export function settings(env = process.env) {
   return { runtime: worker.id, ...own, wsUrl: env.OYA_PUBLIC_WS_URL, ttlMinutes: ttlMinutes(env) };
 }
 
+/** Require the literal path before URL parsing can normalize credentials or dot segments. */
+const WORKER_ENDPOINT = /^wss:\/\/(?:[a-zA-Z\d-]+(?:\.[a-zA-Z\d-]+)*|\[[a-fA-F\d:]+\])(?::\d+)?\/ws$/;
+
+/**
+ * Only new Daytona launches may use the operator's alternate control socket.
+ * Read the host setting outside tenant settings. A typo must never prevent
+ * inventory or deletion of browsers that are already running.
+ */
+export function workerSocket(runtime: string, env = process.env): string | undefined {
+  const value = env.OYA_WORKER_WS_URL;
+  if (runtime !== 'daytona' || !value) return;
+  const url = URL.parse(value);
+  if (url && url.port !== '0' && WORKER_ENDPOINT.test(value)) return value;
+  throw new HttpError(
+    Status.CONFLICT,
+    'Invalid OYA_WORKER_WS_URL. Use a secure WebSocket URL ending in /ws or remove the setting.',
+  );
+}
+
 /** How long a sandbox may idle; abandoned sandboxes bill until something stops them. */
 const ttlMinutes = (env) =>
   Math.max(MIN_SANDBOX_TTL_MINUTES, Number(setting(env, 'SANDBOX_TTL_MINUTES')) || DEFAULT_SANDBOX_TTL_MINUTES);

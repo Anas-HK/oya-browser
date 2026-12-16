@@ -14,6 +14,7 @@ import type { SandboxSpec } from './worker.ts';
 
 /** Environment every cloud browser gets. */
 const CLOUD_ENV = {
+  OYA_AUTO_CONNECT: 'true',
   // So the control plane knows a Stop must destroy this sandbox.
   OYA_PROVIDER: 'oya-cloud',
   // External compatibility requests terminate natively over the authenticated control socket.
@@ -72,10 +73,11 @@ function envFor(config, browser) {
 function enrolment(config, { apiKey, name, browserId, enrollment }) {
   return {
     OYA_ENROLLMENT_TOKEN: enrollment,
+    // Older snapshots and all HTTP calls still need the public address.
     OYA_SERVER_URL: config.wsUrl,
+    ...(config.workerWsUrl ? { OYA_WORKER_WS_URL: config.workerWsUrl } : {}),
     OYA_API_KEY: apiKey,
     OYA_BROWSER_ID: browserId,
     OYA_BROWSER_NAME: displayName(name, browserId),
-    OYA_AUTO_CONNECT: 'true',
   };
 }

@@ -167,6 +167,8 @@ function admit(sessions, p, o, full) {
   const rate = p.settings.rates[o.provider];
   const reserveUsd = !full && rate !== undefined ? rate / MINUTES_PER_HOUR : 0;
   checkBudgets(sessions, p, o, rate, reserveUsd);
+  // Synchronous deployment checks only for new sessions. Replays have already returned.
+  o.checkLaunch?.(runtimeRequired(p, o));
   if (o.provider === 'oya-cloud' || o.meterCloud) p.recentCloud = [...recentCloud, stamp()];
   return { rate, reserveUsd };
 }

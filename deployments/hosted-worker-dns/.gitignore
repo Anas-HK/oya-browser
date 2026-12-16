@@ -1,0 +1,14 @@
+# Local Terraform inputs, backend details, crash reports, plans and state may disclose the shared origin.
+.terraform/
+*.tfstate*
+*.tfvars
+*.tfvars.json
+*.tfbackend
+*.tfplan
+*.plan
+tfplan
+crash*.log
+.terraformrc
+override.tf
+*_override.tf
+*.tf.json
