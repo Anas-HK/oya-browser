@@ -17,6 +17,24 @@ export class WindowOpening {
   constructor(windows: BrowserWindows) {
     this.windows = windows;
   }
+  /** Each restored strip paints independently, with no wait on the sign-in queue or focus change. */
+  async restore(open: (scope: AppServices) => number, valid: () => boolean): Promise<void> {
+    const scope = this.windows.create();
+    try {
+      await this.reveal(scope, open(scope), valid);
+    } catch (error) {
+      if (scope.shell.alive()) discardWindow(scope);
+      throw error;
+    }
+  }
+  /** A late paint cannot surface an old profile, a replaced tab or a shell being torn down. */
+  private async reveal(scope: AppServices, id: number, valid: () => boolean): Promise<void> {
+    await scope.shell.painted(id);
+    if (!scope.shell.alive()) return;
+    if (!valid() || !scope.shell.browsingMode || this.windows.publicOwner(id) !== scope) return discardWindow(scope);
+    scope.agentTab.requireFor(null);
+    scope.shell.window.showInactive();
+  }
   /** Home also waits for its tab and address field before becoming visible; `session` opens an incognito window. */
   async newWindow(session?: Session): Promise<void> {
     const scope = this.windows.create(undefined, session);

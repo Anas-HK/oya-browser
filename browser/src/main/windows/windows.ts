@@ -23,6 +23,8 @@ export class BrowserWindows {
   private readonly scopes: AppServices[] = [];
   /** Last selected window; remains available during final application shutdown. */
   current: AppServices;
+  /** Native focus never follows an agent selecting a background tab or an incognito window. */
+  lastFocused: AppServices;
   /** Monotonic application-wide id allocation prevents collisions after transfer or close. */
   private nextId = 1;
   /** Set once a quit saved the session: the windows close one by one, and a later save would keep only the last one's tabs. */
@@ -32,14 +34,11 @@ export class BrowserWindows {
   /** Build the first local scope, then expose stable application-level routers. */
   constructor(root: AppServices) {
     this.root = root;
-    this.watchQuit();
-    this.current = this.addScope();
+    // An update closes the native windows before the ordinary quit notification.
+    root.electron.autoUpdater.on('before-quit-for-update', () => root.callGuard.commit());
+    this.lastFocused = this.current = this.addScope();
     this.opening = new WindowOpening(this);
     new WindowServiceRouter(root, this).install();
-  }
-  /** An update restart closes every window before 'before-quit' fires; it commits the quit first. Lifecycle commits every other quit. */
-  private watchQuit(): void {
-    this.root.electron.autoUpdater.on('before-quit-for-update', () => this.root.callGuard.commit());
   }
   /** A fresh globally unique tab id. */
   allocateTabId(): number {
@@ -47,7 +46,15 @@ export class BrowserWindows {
   }
   /** All tabs, including real OAuth popups, remain visible to the agent; incognito windows' never do. */
   allTabs(): Tab[] {
-    return publicScopes(this.scopes).flatMap((scope) => scope.tabs.list);
+    return this.normalWindows().flatMap((scope) => scope.tabs.list);
+  }
+  /** Only local normal strips belong in desktop session storage. */
+  normalWindows(): AppServices[] {
+    return publicScopes(this.scopes);
+  }
+  /** Restore in the background without changing the active application target. */
+  restoreWindow(open: (scope: AppServices) => number, valid: () => boolean): Promise<void> {
+    return this.opening.restore(open, valid);
   }
   /** Invoke a shared notification against a snapshot, safe when a callback closes a window. */
   each(run: (scope: AppServices) => unknown): void {
@@ -59,7 +66,7 @@ export class BrowserWindows {
   }
   /** The owner an application-level call by id may reach: an incognito tab's id reads as not found. */
   publicOwner(id: number): AppServices | undefined {
-    return publicScopes(this.scopes).find((scope) => scope.tabs.find(id));
+    return this.normalWindows().find((scope) => scope.tabs.find(id));
   }
   /** Tab input and native permissions resolve moved page ownership without page-provided ids. */
   ownerOfContents(contents: WebContents): AppServices | undefined {
@@ -90,6 +97,9 @@ export class BrowserWindows {
     if (index < 0) return;
     this.scopes.splice(index, 1);
     this.scopes.push(scope);
+    if (isPrivateScope(scope)) return;
+    this.lastFocused = scope;
+    this.root.sessionTabs?.changed();
     if (this.root.control.snapshot().interactive) this.select(scope);
   }
   /** A native close button cannot destroy an agent's page while its task is in flight, nor end a call without asking. */
@@ -101,12 +111,7 @@ export class BrowserWindows {
     this.saveSession();
     closeWindowTabs(scope);
   }
-  /**
-   * Saves the session before a window's tabs close. The red button closes a
-   * window before 'before-quit' fires, so it saves each time; a quit (or an
-   * update restart, whose windows close first) saves once, while every
-   * window's tabs are still open.
-   */
+  /** Save every ordinary close, but only the first close of a committed quit or update. */
   private saveSession(): void {
     const quitting = this.root.callGuard.committed;
     if (quitting && this.quitSaved) return;
@@ -117,10 +122,18 @@ export class BrowserWindows {
   create(point?: Point, session?: Session): AppServices {
     this.root.agentTab.requireFor(null);
     const scope = this.addScope(session);
-    scope.shell.browsingMode = true;
-    scope.shell.create(true);
-    if (point) placeNear(scope, point);
-    return scope;
+    try {
+      return createShell(scope, point);
+    } catch (error) {
+      this.abandon(scope);
+      throw error;
+    }
+  }
+  /** Unregister even when native construction failed before there was a close event to watch. */
+  private abandon(scope: AppServices): void {
+    if (!this.scopes.includes(scope)) return;
+    if (scope.shell.alive()) discardWindow(scope);
+    else this.closed(scope);
   }
   /** Keyboard/menu new-window starts on Home, whose address box receives focus. */
   newWindow(): Promise<void> {
@@ -155,45 +168,22 @@ export class BrowserWindows {
     this.root.agentTab.requireFor(id);
     if (source.overlays.names.size) throw new Error('Close the open menu or dialog before moving this tab');
   }
-  /**
-   * The window whose tab strip is under `point`: the frontmost other window there,
-   * so a drop never falls through it into a strip it covers. `source` is skipped,
-   * since a torn-off tab's own window sits under the pointer that carries it. Only
-   * a window of the same kind takes the tab: a normal tab never joins an incognito
-   * window, nor the other way round.
-   */
+  /** Only the frontmost other window can receive a drop. Incognito tabs stay in incognito. */
   dropTarget(source: AppServices, point: Point): AppServices | undefined {
-    const hit = this.frontmostAt(point, source);
+    const hit = frontmostAt(this.scopes, point, source);
     if (!hit || !sameKind(hit, source)) return undefined;
     return inTabStrip(point, hit.shell.window!.getContentBounds()) ? hit : undefined;
   }
-  /** The frontmost open window under `point`, other than `skip`. */
-  private frontmostAt(point: Point, skip: AppServices): AppServices | undefined {
-    const open = (scope: AppServices) => scope.shell.alive() && scope.shell.window.isVisible();
-    return [...this.scopes]
-      .reverse()
-      .find((scope) => scope !== skip && open(scope) && inWindow(point, scope.shell.window!.getBounds()));
-  }
-  /**
-   * The original tab object, webContents, history and renderer survive the
-   * transfer. The tab arrives unpinned: the target appends it, which is the
-   * unpinned end, so the pinned block stays leading in both windows.
-   */
+  /** The live page and history survive transfer. Appended tabs arrive unpinned to keep pins together. */
   transfer(source: AppServices, target: AppServices, tab: Tab): void {
     this.assertMovable(source, tab.id);
     this.assertMovable(target, tab.id);
-    this.assertSource(source, target, tab);
+    assertSource(source, target, tab);
     releaseTab(source, tab.id);
     target.tabs.receiveTab(Object.assign(tab, { pinned: false }));
     target.shell.stagedTab = undefined;
     this.present(target);
     if (!source.tabs.list.length) source.shell.window?.close();
-  }
-  /** Recheck ownership after asynchronous shell preparation, and that the tab stays in its own kind of window. */
-  private assertSource(source: AppServices, target: AppServices, tab: Tab): void {
-    if (!source.shell.alive() || source.tabs.find(tab.id) !== tab)
-      throw new Error('The source tab changed during the move');
-    assertSameKind(source, target);
   }
   /** Register a dependency scope before creating tabs or loading any renderer. */
   private addScope(session?: Session): AppServices {
@@ -206,9 +196,33 @@ export class BrowserWindows {
     if (!scope.shell.browsingMode) this.root.onboarding?.reset?.();
     disposeWindow(scope);
     this.scopes.splice(this.scopes.indexOf(scope), 1);
-    const normal = publicScopes(this.scopes);
+    const normal = this.normalWindows();
+    if (this.lastFocused === scope && normal.length) this.lastFocused = normal.at(-1)!;
     if (this.current === scope && normal.length) this.current = normal.at(-1)!;
     if (!isPrivateScope(scope) && !normal.length) this.closeIncognito();
     else if (isPrivateScope(scope) && !this.scopes.some(isPrivateScope)) void this.root.incognito.retire();
   }
+}
+
+/** The frontmost open window under `point`, other than `skip`. */
+function frontmostAt(scopes: AppServices[], point: Point, skip: AppServices): AppServices | undefined {
+  const open = (scope: AppServices) => scope.shell.alive() && scope.shell.window.isVisible();
+  return [...scopes]
+    .reverse()
+    .find((scope) => scope !== skip && open(scope) && inWindow(point, scope.shell.window!.getBounds()));
+}
+
+/** The caller owns registration and releases it if native window creation throws. */
+function createShell(scope: AppServices, point?: Point): AppServices {
+  scope.shell.browsingMode = true;
+  scope.shell.create(true);
+  if (point) placeNear(scope, point);
+  return scope;
+}
+
+/** Recheck ownership after asynchronous shell preparation, and that the tab stays in its own kind of window. */
+function assertSource(source: AppServices, target: AppServices, tab: Tab): void {
+  if (!source.shell.alive() || source.tabs.find(tab.id) !== tab)
+    throw new Error('The source tab changed during the move');
+  assertSameKind(source, target);
 }
