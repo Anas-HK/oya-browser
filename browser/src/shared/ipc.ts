@@ -481,6 +481,10 @@ export interface ShellCalls {
   reimportBrowser(sourceId: string): Promise<void>;
   /** Imports a passwords CSV the person chooses; null when they cancel. */
   importPasswords(): Promise<PasswordImportResult | null>;
+  /** Only local, explicitly confirmed changes and account labels, separate from agent import. */
+  personalLogins(
+    command: import('./personal-logins.ts').LoginCommand,
+  ): Promise<import('./personal-logins.ts').LoginReply>;
   /** The connection, the active address and when cookies last synced. */
   getStatus(): Promise<ShellStatus>;
   /** Who drives the browser. */
@@ -608,6 +612,10 @@ export interface ShellEvents {
   onMirrorStatus: Payload;
   /** Control changed hands. */
   onControlState: ControlState;
+  /** Immediately discard any matching draft on a security boundary change. */
+  onPersonalLoginClosed: string;
+  /** A possible sign-in can prompt for manual entry. */
+  onPersonalLoginOffer: import('./personal-logins.ts').LoginList;
   /** A still of the page to show behind a dialog, or null to drop it. */
   onPageBackdrop: Payload | null;
   /** The window or panel moved. */
@@ -731,6 +739,7 @@ export const CALL_CHANNELS = {
   reimportBrowser: 'reimport-browser',
   /** Imports a passwords CSV the person chooses; null when they cancel. */
   importPasswords: 'import-passwords',
+  personalLogins: 'personal-logins',
   /** The connection, the active address and when cookies last synced. */
   getStatus: 'get-status',
   /** Who drives the browser. */
@@ -860,6 +869,8 @@ export const EVENT_CHANNELS = {
   onMirrorStatus: 'mirror-status',
   /** Control changed hands. */
   onControlState: 'control-state',
+  onPersonalLoginClosed: 'personal-login-closed',
+  onPersonalLoginOffer: 'personal-login-offer',
   /** A still of the page to show behind a dialog, or null to drop it. */
   onPageBackdrop: 'page-backdrop',
   /** The window or panel moved. */

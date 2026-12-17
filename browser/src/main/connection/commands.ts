@@ -2,6 +2,7 @@
  * Commands from the server (`cmd` messages): run each one, answer it once, and
  * race it against a JavaScript dialog that would otherwise block it forever.
  */
+import { AUTOMATION_PAUSED } from '../personal-logins/index.ts';
 import { inLane } from '../control/agent-tab.ts';
 import { DIALOG_SAFE_ACTIONS, DIALOG_HELD, describeDialog } from '../dialogs/index.ts';
 import type { AppServices } from '../app/services.ts';
@@ -30,7 +31,7 @@ export type CommandDeps = Pick<
   | 'library'
   | 'notifications'
 > &
-  Partial<Pick<AppServices, 'translation' | 'relay'>>;
+  Partial<Pick<AppServices, 'translation' | 'relay' | 'personalLogins'>>;
 
 /** A command's arguments: a page command's, plus those of the commands answered here. */
 export interface RemoteParams extends CommandParams {
@@ -141,6 +142,7 @@ export class CommandRunner {
    * settle on its own; sendResult drops its late answer.
    */
   async handleCommand(msg: CommandMessage): Promise<void> {
+    if (this.deps.personalLogins?.protected) return this.sendResult(msg.id, false, null, AUTOMATION_PAUSED);
     // Each agent (chat run, MCP session, playbook run) is a lane with a tab of its own.
     const run = () => inLane(msg.lane, () => this.runSafely(msg));
     if (skipsDialogRace(msg.action, Boolean(this.deps.dialogs.current()))) return void (await run());
@@ -253,7 +255,7 @@ export class CommandRunner {
     if (this.answeredCommands.delete(id)) return;
     // Every command result passes through here, which makes it the one place a
     // dialog that fired mid-action can be reported without editing 40 call sites.
-    const dialog = this.deps.dialogs.takeNotes();
+    const dialog = this.deps.personalLogins?.protected ? null : this.deps.dialogs.takeNotes();
     if (dialog) data = { ...((data as object | null) || {}), dialog };
     if (this.answerLocally(id, { ok, data: data ?? null, error: error || null })) return;
     if (!this.deps.socket.isOpen()) return;

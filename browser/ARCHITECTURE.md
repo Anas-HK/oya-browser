@@ -441,6 +441,7 @@ src/
     input/               Keyboard and Mouse: human-like input over CDP, and its timing
     identity/            the browser a persona says it is: identity, client hints, permissions, session setup, the exit zone's timezone; Governance (managed egress rules) and host-rules.ts (its matcher, byte-identical with the server's)
     sync/                CookieSync: the persona's cookie traffic with the server pool
+    personal-logins/     local desktop password vault and consent for filling a page
     mirror/              logins imported from the person's real browsers
     observe/             Observer: what pages said and fetched, collected in main
     routines/            scheduled routines, claimed from the server and run as an Ask
@@ -857,16 +858,52 @@ explicit tab share while a different window remains the application target.
 
 ### Session restore
 
-`tabs/session-tabs.ts` writes the open tabs (not the start page, popups, private
-or blank tabs) and the active one to `session-tabs.json` once the strip settles,
-on a window close and before quit; a strip with no tabs at all is never written,
-since a person cannot reach zero and an empty list is always a bulk close. The
-tabs come back once per launch, from `Persona.enterJar` after the persona's
-cookies are in the jar (never at boot, where a page would mint logged-out
-cookies), only for the same partition, only into a window still on the start
-page, and never in a governed browser. The startup page cannot overwrite the saved
-session while waiting for cookies; after restoration or a real page is saved,
-closing back to the start page deliberately saves an empty session.
+The desktop saves normal windows to the same owner-only `session-tabs.json` file.
+Each window keeps its web pages in strip order, its leading pins and its selected
+tab. The last focused normal window comes back in the initial shell. An agent
+selecting another window leaves that choice alone. Home, blank pages, popups and
+private sessions are excluded. A single strip still uses the original flat
+format. Older files contain no window boundaries, so they reopen in one window.
+
+`tabs/session-tabs.ts` saves after edits settle, on a window close and before quit.
+The first committed quit or update snapshot freezes subsequent writes during
+teardown. An empty strip during bulk close cannot erase the session. Once
+restoration or real browsing has started, closing all pages down to Home
+deliberately saves an empty session.
+
+`Persona.enterJar` starts restoration once cookies are ready, only for the same
+profile in an ungoverned browser that has no pages open. The launch limit of 50
+tabs applies across all windows. Additional shells paint in the background and
+appear without taking focus. A failed shell returns its pages to the initial
+window or another surviving normal window in the same session. Unopened pages
+stay in the saved session if recovery stops partway through. Authentication
+never waits for paint.
+
+### Personal passwords
+
+Settings → Logins & sync separates device-only personal passwords from the
+CSV import for agents. An import still sends the chosen CSV to the connected
+server. There is no automatic migration. A personal vault belongs to the
+current saved account and persona partition. An account key change selects
+a different vault.
+
+Main writes only authenticated AES-256-GCM ciphertext and an OS-wrapped,
+random data key to an exclusive owner-only temporary file before renaming it.
+The file also contains a key length, nonce and authentication tag. The account,
+profile, sites, usernames and passwords are all inside the encrypted payload.
+A missing keychain, Linux basic_text fallback or unreadable vault prevents use.
+Deleting the system keychain entry can make these local logins unrecoverable.
+
+The trusted shell receives labels and expiring window-specific tickets.
+A recent click or Enter on a sign-in route followed by a same-origin navigation
+can offer manual entry. No form submission or password value is captured.
+Selection in the key menu allows an isolated top-frame preload to fill one
+visible, unambiguous HTTPS login form with a same-origin POST action.
+The site can read a value once filled. Oya does not submit it. A full navigation,
+reload or closing the tab releases the automation and recording pause.
+After automation has had access, only a new document loaded under human
+control is eligible. Dialogs from a filled page remain human-only.
+Incognito, governed, hosted, recorded and remotely controlled sessions are excluded.
 
 ### Native passkeys
 

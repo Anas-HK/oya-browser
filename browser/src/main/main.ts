@@ -26,6 +26,7 @@ import { AppNativeBackend, startAppNativeCdp } from './app/native-cdp.ts';
 import { nativeDoorConfig } from './native-front-door/index.ts';
 import { nativeSigninTestEnabled, startNativeSigninTest } from './app/native-signin-test.ts';
 import { Passkeys, configurePasskeys } from './app/passkeys.ts';
+import { PersonalLogins, LoginStore } from './personal-logins/index.ts';
 import { startLocalMcp, offersLocalMcp, LocalReporting, REPORT_FILE } from './local-mcp/index.ts';
 /** Signing-bound WebAuthn group embedded by the build, empty for unsigned development. */
 declare const __OYA_WEBAUTHN_GROUP__: string;
@@ -226,6 +227,7 @@ ctx.dialogs = new DesktopDialogs(
   (page) => (ctx.agentTab ? personMayUse(ctx, page) : ctx.control.snapshot().interactive),
   dialogPresenter(ctx),
   (message, url) => ctx.notifications.add(message, url),
+  (page) => !!ctx.personalLogins?.protects(page),
 );
 ctx.protection = new Protection(ctx);
 electron.ipcMain.on(STOCK_PERSONA.CHANNEL, (event) => {
@@ -306,6 +308,7 @@ function eachAlone(steps: Array<() => void>): void {
 /** Keeps each chat in flight in its tab across a dropped socket. */
 const chatTabs = new ChatTabs(ctx);
 ctx.control = new DesktopControl({
+  automationPaused: () => !!ctx.personalLogins?.protected,
   send: (message) => ctx.socket.send(message),
   changed: (state) =>
     eachAlone([
@@ -317,6 +320,7 @@ ctx.control = new DesktopControl({
       () => ctx.windows?.each((scope) => scope.findBar.sync()),
     ]),
 });
+ctx.personalLogins = new PersonalLogins(ctx, new LoginStore(app.getPath('userData'), electron.safeStorage));
 ctx.cookies = new CookieSync({
   mark: cookieSyncMark(ctx),
   session: () => ctx.persona.session(),
@@ -328,6 +332,7 @@ ctx.relay = new CdpRelay({
   backend: new AppNativeBackend(ctx),
   socket: ctx.socket,
   allowed: () =>
+    !ctx.personalLogins?.protected &&
     !!ctx.nativeBrowsing &&
     ctx.socket.ready &&
     ctx.socket.isOpen() &&

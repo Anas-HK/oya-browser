@@ -81,17 +81,50 @@ def check_pod(objects, selector):
     return nginx["image"], objects["ConfigMap"]["data"], nginx["readinessProbe"]["exec"]["command"]
 
 
-def certs(directory):
+def certs(directory, host="worker.oyabrowser.com"):
     """Generate two disposable key pairs readable by the non-root proxy in its private mount."""
     for name in ("first", "next"):
         subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1",
-                        "-subj", f"/O={name}/CN=worker.oyabrowser.com", "-keyout", directory / (name + ".key"),
+                        "-subj", f"/O={name}/CN={host}", "-keyout", directory / (name + ".key"),
                         "-out", directory / (name + ".crt")], check=True, stderr=subprocess.PIPE)
     for ext in ("key", "crt"):
         shutil.copyfile(directory / ("first." + ext), directory / ("tls." + ext))
 
 
-def exercise(image, config, readiness, directory):
+def expired_leaf(directory):
+    """Create an already expired fixture with its own key, without depending on the machine clock."""
+    (directory / "ca.conf").write_text(
+        "[ca]\ndefault_ca=test\n[test]\ndatabase=index\nserial=serial\nnew_certs_dir=.\n"
+        "default_md=sha256\npolicy=policy\n[policy]\ncommonName=supplied\n")
+    (directory / "index").touch()
+    (directory / "serial").write_text("01\n")
+    subprocess.run(["openssl", "req", "-new", "-key", "first.key", "-subj", "/CN=cdp.oyabrowser.com",
+                    "-out", "request.pem"], cwd=directory, check=True)
+    subprocess.run(["openssl", "ca", "-config", "ca.conf", "-batch", "-selfsign", "-keyfile", "first.key",
+                    "-startdate", "200101000000Z", "-enddate", "200102000000Z", "-in", "request.pem",
+                    "-notext", "-out", "expired.crt"], cwd=directory, check=True, stderr=subprocess.PIPE)
+
+
+def cdp_mounts(directory, listener):
+    """Use a different trust leaf and a separate read-only config for the second virtual host."""
+    tls, conf = directory / "cdp-tls", directory / "cdp-conf"
+    tls.mkdir()
+    conf.mkdir()
+    certs(tls, "cdp.oyabrowser.com")
+    (conf / "listener.conf").write_text(listener)
+    expired_leaf(tls)
+    # Start with no CDP projection. Even a cold replacement pod must be ready for workers.
+    (tls / "tls.crt").unlink()
+    (tls / "tls.key").unlink()
+    for path in [tls, conf]:
+        path.chmod(0o755)
+        for entry in path.iterdir():
+            entry.chmod(0o644)
+    return ["-v", f"{tls}:/etc/cdp-tls:ro", "-v", f"{conf}:/etc/cdp:ro"], ["-v", f"{tls}:/cdp"]
+
+
+def exercise(image, config, readiness, directory, listener=None):
+    """Run a standalone worker or both listeners with the same production image and startup command."""
     """Share only loopback with a fake upstream and TLS client. Neither container has external access."""
     tls = directory / "certs"
     tls.mkdir()
@@ -115,18 +148,20 @@ fi
 exec /usr/sbin/nginx "$@"
 """)
     proxy.chmod(0o755)
+    extra, fixture = cdp_mounts(directory, listener) if listener else ([], [])
     args = ["docker", "run", "--pull=never", "--cap-drop=ALL", "--read-only"]
-    container = subprocess.check_output([*args, "-d", "--network=none", "--add-host=server:127.0.0.1",
+    container = subprocess.check_output([*args, *extra, "-d", "--network=none", "--add-host=server:127.0.0.1",
         "--user=101:101", "--tmpfs=/tmp", "-v", f"{mounted}:/etc/worker:ro",
         "-v", f"{tls}:/etc/worker-tls:ro", "-e", "CERT_CHECK_SECONDS=1",
         "-e", "PATH=/etc/worker:/usr/sbin:/usr/bin:/sbin:/bin", "--entrypoint=/bin/sh", image, "/etc/worker/start.sh"], text=True).strip()
     try:
         test = Path(__file__).with_name("worker-direct-probe.py")
-        subprocess.run([*args, "--rm", "--network=container:" + container, "--user", f"{os.getuid()}:{os.getgid()}",
+        subprocess.run([*args, *fixture, "--rm", "--network=container:" + container, "--user", f"{os.getuid()}:{os.getgid()}",
             "-v", f"{tls}:/certs", "-v", f"{test}:/test.py:ro", TEST_IMAGE, "python", "/test.py"],
             check=True, timeout=50)
         assert "--insecure" not in readiness and "-k" not in readiness
-        subprocess.run(["docker", "exec", "-e", "CURL_CA_BUNDLE=/etc/worker-tls/next.crt",
+        bundle = "/etc/worker-tls/next.crt"
+        subprocess.run(["docker", "exec", "-e", "CURL_CA_BUNDLE=" + bundle,
                         container, *readiness], check=True)
         signals = subprocess.check_output(["docker", "exec", container, "cat", "/tmp/signals"], text=True)
         assert signals.splitlines() == ["signal", "signal"], "Reload must retry once and then settle"
@@ -137,9 +172,29 @@ exec /usr/sbin/nginx "$@"
         subprocess.run(["docker", "rm", "-f", container], stdout=subprocess.DEVNULL, check=False)
 
 
+def check_cdp():
+    """Only the opt-in overlay can mount the CDP certificate and the extra listener."""
+    docs = render(ROOT / "cdp-direct")
+    deploy, = (obj for obj in docs if obj["kind"] == "Deployment")
+    pod = deploy["spec"]["template"]["spec"]
+    nginx, = pod["containers"]
+    volumes = {v["name"]: v for v in pod["volumes"]}
+    assert volumes["cdp-tls"]["secret"]["secretName"] == "oya-cdp-cert"
+    assert volumes["cdp-tls"]["secret"]["optional"] is True
+    assert "cdp.oyabrowser.com" not in str(nginx["readinessProbe"])
+    assert all(m.get("readOnly") and "subPath" not in m for m in nginx["volumeMounts"] if m["name"] != "runtime")
+    config, = (obj for obj in docs if obj["metadata"]["name"] == volumes["cdp-config"]["configMap"]["name"])
+    assert sorted(obj["kind"] for obj in docs) == ["ConfigMap", "ConfigMap", "Deployment"]
+    return config["data"]["listener.conf"], nginx["readinessProbe"]["exec"]["command"]
+
+
 check_renderer()
+listener, dual_probe = check_cdp()
 image, config, readiness = check_resources()
 print("PASS worker-direct isolation, TLS, selector and public port", flush=True)
 if "--docker" in sys.argv:
     with TemporaryDirectory() as folder:
         exercise(image, config, readiness, Path(folder))
+
+    with TemporaryDirectory() as folder:
+        exercise(image, config, dual_probe, Path(folder), listener)

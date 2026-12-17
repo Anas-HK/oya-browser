@@ -5,6 +5,7 @@
 import { checkSandboxLaunch } from '../../../drivers/sandbox.ts';
 import { managedConfigured } from '../managed.ts';
 import { control } from '../service.ts';
+import { browserCdpUrl } from '../../browsers/index.ts';
 import { registry } from '../../browsers/registry.ts';
 import { QUOTAS } from '../../../platform/limits.ts';
 import { Status } from '../../../platform/http-status.ts';
@@ -98,16 +99,8 @@ export async function answerReplay(key, req, res, reservation) {
       .status(Status.ACCEPTED)
       .json(starting(reservation.id, reservation.provider, reservation.persona, reservation.state));
   const body = structuredClone(reservation.response.body);
-  if (body.cdpUrl) body.cdpUrl = await withTicket(body.cdpUrl, key, reservation.id, req.authToken || key);
+  if (body.cdpUrl) body.cdpUrl = await browserCdpUrl(req, body.id ?? reservation.id, key);
   return res.status(reservation.response.status).json(body);
-}
-
-/** The CDP URL with a fresh single-use ticket in place of any token. */
-async function withTicket(cdpUrl, key, id, token) {
-  const url = new URL(cdpUrl);
-  url.searchParams.set('ticket', await control().ticket(key, id, token));
-  url.searchParams.delete('token');
-  return url.href;
 }
 
 /** Stores the handler's answer as the operation's outcome before sending it; 503 when it cannot be stored. */

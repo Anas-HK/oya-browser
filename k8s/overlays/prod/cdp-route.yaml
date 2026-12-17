@@ -1,0 +1,21 @@
+# Only the independently verified CDP route workflow owns the switch. A missing projection keeps legacy URLs.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: server
+spec:
+  template:
+    spec:
+      volumes:
+      - name: cdp-route
+        configMap:
+          name: oya-cdp-route
+          optional: true
+          items:
+          - {key: route, path: route}
+      containers:
+      - name: server
+        volumeMounts:
+        - {name: cdp-route, mountPath: /var/run/oya/cdp, readOnly: true}
+        env:
+        - {name: OYA_CDP_ROUTE_FILE, value: /var/run/oya/cdp/route}

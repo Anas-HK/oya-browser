@@ -52,6 +52,8 @@ export interface AppServices {
 
   /** Native passkey account selection, never exposed to agent tools. */
   passkeys: import('./passkeys.ts').Passkeys;
+  /** Desktop credential manager shared across windows with window-specific consent. */
+  personalLogins?: import('../personal-logins/index.ts').PersonalLogins;
   /** Explicit microphone and camera permission prompts. */
   mediaPermissions: import('./media-permissions.ts').MediaPermissions;
   /** Clipboard consent lasts only for the current desktop document. */

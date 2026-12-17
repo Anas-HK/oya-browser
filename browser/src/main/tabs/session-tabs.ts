@@ -1,141 +1,155 @@
-/**
- * The tabs a person had open, brought back at the next sign-in. Written when
- * the strip settles and before a window or the app closes; read once the
- * persona's cookies are in the jar (never at boot: a page loaded before them
- * mints a logged-out cookie that replaces the login the server held, which is
- * the bug the start page exists to prevent). Only the same profile gets its
- * tabs back, and never a governed browser.
- */
+/** Save each desktop tab strip independently and restore once the original persona's cookies are ready. */
 import type { AppServices } from '../app/services.ts';
 import type { JsonFile } from '../app/json-file.ts';
-import { pinnedCount, reopenable } from './tab-order.ts';
-import type { Tab } from './types.ts';
-import { RESTORED_TABS_MAX, SESSION_SAVE_DELAY_MS, WEB_URL } from './constants.ts';
+import { reopenable, setPinned } from './tab-order.ts';
+import { readSession, saveSession, type SavedSession, type SavedStrip } from './saved-session.ts';
+import { SESSION_SAVE_DELAY_MS } from './constants.ts';
 
-/** Only web addresses are kept or restored: the file is an input, and a file: or javascript: entry must never become a tab. */
-const webAddress = (url: unknown): url is string => typeof url === 'string' && WEB_URL.test(url);
+export type { SavedSession } from './saved-session.ts';
 
-/** `tabs` with the pinned ones first, each group in its own order. */
-function pinnedFirst(tabs: Tab[]): Tab[] {
-  return [...tabs.filter((tab) => tab.pinned), ...tabs.filter((tab) => !tab.pinned)];
+/** Production windows have concrete local tab managers. A single-window host can supply just its own. */
+type Deps = Pick<AppServices, 'tabs' | 'persona' | 'shell' | 'governance' | 'windows' | 'callGuard'>;
+
+/** Replace only this window's startup page after its selection is mounted. */
+function openStrip(tabs: AppServices['tabs'], strip: SavedStrip): number {
+  const starts = tabs.list.filter((tab) => tab.home).map((tab) => tab.id);
+  const ids = strip.urls.map((url) => tabs.createTab(url, false));
+  const active = ids[strip.active];
+  tabs.activateTab(active);
+  for (const id of starts) tabs.closeTab(id);
+  markPins(tabs, ids.slice(0, strip.pinned ?? 0));
+  return active;
 }
 
-/** How many restored tabs come back pinned: the file is an input, so anything but a whole positive count is none, and never more than were restored. */
-function pinnedOf(saved: SavedSession, restored: number): number {
-  const pinned = saved.pinned;
-  return typeof pinned === 'number' && Number.isInteger(pinned) && pinned > 0 ? Math.min(pinned, restored) : 0;
+/** These tabs already lead the strip. Mark the whole block before repainting once. */
+function markPins(tabs: AppServices['tabs'], ids: number[]): void {
+  for (const id of ids) {
+    const tab = tabs.find(id);
+    if (tab) tab.pinned = true;
+  }
+  if (ids.length) tabs.sendTabList();
 }
 
-/** What the file holds: whose tabs, their addresses in strip order, and which was shown. */
-export interface SavedSession {
-  /** The profile's partition, so another profile never gets these. */
-  partition: string;
-  /** The addresses, in strip order. */
-  urls: string[];
-  /** The index of the tab that was shown. */
-  active: number;
-  /** How many of the leading addresses were pinned; absent in files written before pinning, read as none. */
-  pinned?: number;
+/** Commit each recovered address only after its view exists. The remainder stays valid on disk. */
+function appendPage(tabs: AppServices['tabs'], strip: SavedStrip): void {
+  const id = tabs.createTab(strip.urls[0], false);
+  strip.urls.shift();
+  strip.active = Math.max(0, strip.active - 1);
+  if (!strip.pinned) return;
+  strip.pinned--;
+  setPinned(tabs, id, true);
 }
 
-/** The tabs, the profile, the window's mode and the governance rule. */
-type Deps = Pick<AppServices, 'tabs' | 'persona' | 'shell' | 'governance'>;
+/** If the host cannot allocate another view, keep the rest for the next paint or restart. */
+function recoverPages(tabs: AppServices['tabs'], pending: SavedStrip[]): void {
+  try {
+    while (pending.length) {
+      while (pending[0].urls.length) appendPage(tabs, pending[0]);
+      pending.shift();
+    }
+  } catch {
+    console.warn('[tabs] Some pages could not reopen. Keeping them in the saved session.');
+  }
+}
 
-/** The last session's tabs: saved as the strip changes, restored once per launch. */
+/** Prefer the initial strip, then a surviving normal window even if another one currently has agent focus. */
+function recoveryTarget(initial: Deps): Deps | undefined {
+  const usable = ({ shell }: Deps) => shell.alive() && shell.browsingMode;
+  if (!initial.windows || usable(initial)) return initial;
+  return initial.windows.normalWindows().find((scope) => usable(scope) && scope.shell.window?.isVisible());
+}
+
+/** Owns the debounced save, the final quit snapshot and one restore attempt per launch. */
 export class SessionTabs {
-  /** Services. */
+  /** Shared services, including the normal-window registry. */
   private readonly deps: Deps;
-  /** Where the session is kept. */
+  /** Atomic, owner-only session storage. */
   private readonly file: JsonFile<SavedSession>;
-  /** The save waiting for the strip to settle. */
+  /** Pending save while a strip is changing. */
   private timer?: ReturnType<typeof setTimeout>;
-  /** Set once this launch restored (or found nothing to), so a reconnect never duplicates tabs. */
+  /** Reconnects must never duplicate pages or overwrite a person's own new session. */
   private restored = false;
+  /** Once quit is committed, close notifications describe teardown, not browsing. */
+  private frozen = false;
 
-  /** `deps` is the main-process services (see src/main/main.ts); `file` is the session's file. */
+  /** Failed groups stay recoverable, including across quit, until a surviving shell is ready. */
+  private readonly pending: SavedStrip[] = [];
+  /** Stale restore callbacks and pending pages must never reach another partition. */
+  private restoring?: string;
+
+  /** Keep time and disk ownership here so callers only signal changes or request a flush. */
   constructor(deps: Deps, file: JsonFile<SavedSession>) {
     this.deps = deps;
     this.file = file;
   }
 
-  /** The strip changed: written once it settles, so a burst of closes writes once and a crash loses little. */
+  /** Coalesce ordinary edits. A cancelled OS shutdown can resume saving after the guard lapses. */
   changed(): void {
     clearTimeout(this.timer);
+    if (this.frozen && this.deps.callGuard?.committed) return;
     this.timer = setTimeout(() => this.flush(), SESSION_SAVE_DELAY_MS);
     this.timer.unref?.();
   }
 
-  /**
-   * Writes the open tabs now. A strip with no tabs at all is never written: a
-   * person cannot reach zero (closing the last opens the start page), so an
-   * empty list is always a bulk close (log out, profile switch, window close)
-   * and never a session. The startup page must not erase saved tabs before
-   * restoration; after restoration or a real page, a start page alone is empty.
-   */
+  /** Never persist a bulk close or let the startup page erase a session still waiting for cookies. */
   flush(): void {
     clearTimeout(this.timer);
-    this.timer = undefined;
-    if (!this.deps.tabs.list.length) return;
-    const saved = this.snapshot();
-    if (!this.restored && !saved.urls.length) return;
+    const quitting = !!this.deps.callGuard?.committed;
+    if ((this.frozen && quitting) || this.deps.governance.configuration || !this.deps.tabs.list.length) return;
+    this.frozen = quitting;
+    const saved = saveSession(this.deps, this.pendingForProfile());
+    if (!this.restored && 'urls' in saved && !saved.urls.length) return;
     this.restored = true;
     this.file.write(saved);
   }
 
-  /**
-   * The tabs worth bringing back, pinned ones first, and which was shown. The
-   * list spans every window, so a pinned block is only leading per window;
-   * gathering the pins first, and counting them among the tabs actually kept,
-   * is what lets every pin come back.
-   */
-  private snapshot(): SavedSession {
-    const kept = pinnedFirst(this.deps.tabs.list.filter((tab) => reopenable(tab) && webAddress(tab.url)));
-    const active = kept.findIndex((tab) => tab.id === this.deps.tabs.activeTabId);
-    return {
-      partition: this.deps.persona.partitionName(),
-      urls: kept.map((tab) => tab.url),
-      active: Math.max(active, 0),
-      pinned: pinnedCount(kept),
-    };
-  }
-
-  /** Opens the saved tabs once per launch, into a window showing only the start page, for the same profile; otherwise nothing. */
+  /** Reuse the initial shell for the last focused normal window. Painting must not block authentication. */
   restore(): void {
     if (this.restored || !this.restorable()) return;
     this.restored = true;
-    const saved = this.file.read();
-    if (saved?.partition !== this.deps.persona.partitionName() || !Array.isArray(saved.urls)) return;
-    const urls = saved.urls.filter(webAddress).slice(0, RESTORED_TABS_MAX);
-    this.open(urls, saved.active, pinnedOf(saved, urls.length));
+    this.restoring = this.deps.persona.partitionName();
+    const [first, ...others] = readSession(this.file.read(), this.restoring);
+    if (!first) return;
+    const initial = this.deps.windows?.current ?? this.deps;
+    openStrip(initial.tabs, first);
+    for (const strip of others) this.restoreWindow(initial, strip);
   }
 
-  /** Not a governed browser, in browsing mode, and no page open yet (a switch reopened its own, or the person already typed one). */
+  /** A profile switch or an address already typed by the person takes precedence over disk. */
   private restorable(): boolean {
     const { tabs, shell, governance } = this.deps;
     return !governance.configuration && !!shell.browsingMode && !tabs.list.some((tab) => reopenable(tab));
   }
 
-  /** Opens the pages in order, shows the one that was shown, closes the start page they replace, and pins the first `pinned`. */
-  private open(urls: string[], active: number, pinned: number): void {
-    if (!urls.length) return;
-    const starts = this.deps.tabs.list.map((tab) => tab.id);
-    const ids = urls.map((url) => this.deps.tabs.createTab(url, false));
-    this.deps.tabs.activateTab(ids[Number.isInteger(active) && active >= 0 && active < ids.length ? active : 0]);
-    for (const id of starts) this.deps.tabs.closeTab(id);
-    this.pin(ids.slice(0, pinned));
+  /** Every completed paint can provide a destination for an earlier failed window. */
+  private restoreWindow(initial: Deps, strip: SavedStrip): void {
+    const { windows } = this.deps;
+    if (!windows) return this.recover(initial, strip);
+    const open = (scope: AppServices) => openStrip(scope.tabs, strip);
+    const painted = windows.restoreWindow(open, () => this.sameSession());
+    void painted.then(
+      () => this.recover(initial),
+      () => this.recover(initial, strip),
+    );
   }
 
-  /**
-   * Flags the restored tabs that were pinned. They are flagged, not moved:
-   * they already lead the strip once the start page closed, and the root
-   * strip's list is a copy that a reorder would not reach.
-   */
-  private pin(ids: number[]): void {
-    if (!ids.length) return;
-    for (const id of ids) {
-      const tab = this.deps.tabs.find(id);
-      if (tab) tab.pinned = true;
-    }
-    this.deps.tabs.sendTabList();
+  /** Never send pages to a hidden window that may itself fail and destroy them. */
+  private recover(initial: Deps, failed?: SavedStrip): void {
+    if (!this.sameSession()) return;
+    if (failed) this.pending.push(failed);
+    const target = recoveryTarget(initial);
+    if (target) recoverPages(target.tabs, this.pending);
+  }
+
+  /** Include deferred recoveries in saves while waiting for a visible destination. */
+  private pendingForProfile(): SavedStrip[] {
+    if (this.deps.persona.partitionName() !== this.restoring) this.pending.length = 0;
+    return this.pending;
+  }
+
+  /** Expire in-flight paints on shutdown, profile switch or a newly enforced policy. */
+  private sameSession(): boolean {
+    const { governance, callGuard, persona } = this.deps;
+    return !governance.configuration && !callGuard?.committed && persona.partitionName() === this.restoring;
   }
 }

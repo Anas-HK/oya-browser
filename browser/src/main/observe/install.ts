@@ -28,11 +28,15 @@ export function watchSession(observer: Observer, session: Pick<Session, 'webRequ
  * positional arguments are deprecated); its level is a name, which the
  * observer keeps as is.
  */
-export function watchContents(observer: Observer, contents: Pick<WebContents, 'on' | 'id'>): void {
+export function watchContents(
+  observer: Observer,
+  contents: Pick<WebContents, 'on' | 'id'>,
+  sensitive: () => boolean = () => false,
+): void {
   contents.on('destroyed', () => observer.traces.remove(contents.id));
-  contents.on('console-message', ({ level, message, lineNumber, sourceId }) =>
-    observer.addConsole({ level, message, line: lineNumber, sourceId, webContentsId: contents.id }),
-  );
+  contents.on('console-message', ({ level, message, lineNumber, sourceId }) => {
+    if (!sensitive()) observer.addConsole({ level, message, line: lineNumber, sourceId, webContentsId: contents.id });
+  });
 }
 
 /** Completion snapshots and traces share the session's one listener per event. */

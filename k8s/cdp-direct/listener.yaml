@@ -1,0 +1,22 @@
+# Worker readiness stays independent. Staging and promotion probe the CDP handshake separately.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker-direct
+spec:
+  template:
+    spec:
+      containers:
+      - name: nginx
+        volumeMounts:
+        - {name: cdp-tls, mountPath: /etc/cdp-tls, readOnly: true}
+        - {name: cdp-config, mountPath: /etc/cdp, readOnly: true}
+      volumes:
+      - name: cdp-tls
+        secret:
+          secretName: oya-cdp-cert
+          optional: true
+          defaultMode: 0440
+      - name: cdp-config
+        configMap:
+          name: cdp-listener

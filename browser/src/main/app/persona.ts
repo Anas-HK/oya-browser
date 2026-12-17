@@ -23,6 +23,7 @@ type Deps = Pick<
   | 'windows'
   | 'downloadBubble'
   | 'passkeys'
+  | 'personalLogins'
   | 'mediaPermissions'
   | 'clipboardPermissions'
   | 'notificationPermissions'
@@ -280,6 +281,7 @@ export class Persona {
   private advancePolicyEpoch(): symbol {
     this.policyEpoch = Symbol();
     this.deps.passkeys?.sync();
+    this.deps.personalLogins?.sync();
     return this.policyEpoch;
   }
 

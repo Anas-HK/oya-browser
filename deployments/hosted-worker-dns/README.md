@@ -1,6 +1,8 @@
 # Hosted Daytona worker DNS
 
-Manage one A record for `worker.oyabrowser.com`. Provisioning a dedicated endpoint, managing DNS and activating the server callback are three independent actions. The hosted production overlay enables the callback for new Daytona workers. Terraform still requires explicit opt-in for DNS and the dedicated endpoint is deployed separately. Self-hosted Docker, ECS, Kubernetes and GKE deployments keep their private callbacks.
+The default worker setup manages one A record for `worker.oyabrowser.com`. Provisioning a dedicated endpoint, managing DNS and activating the server callback are three independent actions. The hosted production overlay enables the callback for new Daytona workers. Terraform still requires explicit opt-in for DNS and the dedicated endpoint is deployed separately. Self-hosted Docker, ECS, Kubernetes and GKE deployments keep their private callbacks.
+
+The optional [hosted CDP listener](../../k8s/cdp-direct/README.md) uses a separate DNS-only record on the same isolated address. Stage it through **Hosted CDP route**. Keep `cdp_enabled=true` on subsequent plans after staging. Roll back ticket issuance with the route switch. The record and both listeners must remain available for outstanding tickets.
 
 ## Choose a route
 
@@ -79,5 +81,5 @@ terraform plan -var='enabled=true' -out=worker.tfplan
 1. Revert the callback patch reference if active, drain connections and redeploy the full overlay.
 2. Verify a new Daytona browser enrolls on `wss://oyabrowser.com/ws` and completes a command.
 3. To withdraw the direct route, verify the shared route and certificate, then set `TF_VAR_direct=false`. Review and apply an in-place update with `enabled=true` to restore proxying.
-4. Retain the dedicated Service, reserved address and TLS through DNS propagation and until direct connections drain. Verify reconnects on the proxied route before removing any dedicated resources.
+4. Keep the dedicated Service, dual-host deployment, address and TLS in place whenever CDP is staged. Set `cdp_enabled=true` and keep `worker_ipv4` pointed at the isolated address even if the worker record is proxied. Otherwise retain the resources until direct connections drain and verify reconnects on the proxied route.
 5. Keep worker DNS, shared ingress and TLS until every browser launched with the override has stopped. Reconnecting workers reuse their original endpoint.

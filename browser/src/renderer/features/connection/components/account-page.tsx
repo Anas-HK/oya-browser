@@ -6,6 +6,7 @@
  * as, its name); and the server and browser id folded under Advanced.
  */
 import type { ReactNode } from 'react';
+import { PersonalPasswords } from '../../passwords/index.ts';
 import { SettingsNavigation, SettingsHeading } from './settings-navigation.tsx';
 import type { SettingsPage } from '../view-models/shell-dialog-view-model.ts';
 import { useViewModel } from '../../../hooks/index.ts';
@@ -13,7 +14,7 @@ import { TEXT } from '../model/constants.ts';
 import type { AccountModels } from './shell-dialog.tsx';
 import { AccountCardView, DeviceRow, PersonaRow, SyncRow } from './account-groups.tsx';
 import { DefaultBrowserRow, ImportGroup, ImportRows } from './import-group.tsx';
-import { SettingsSection } from './settings-list.tsx';
+import { SettingsRow, SettingsSection } from './settings-list.tsx';
 import { accountCard } from '../view-models/account-view-model.ts';
 import { Button, StatusLine } from '../../../ui/index.ts';
 import './account-page.css';
@@ -108,11 +109,14 @@ function General({
 /** Each section keeps its controls mounted while only the chosen section is visible. */
 function SettingsContents({
   page,
+  visible,
   preferences,
   ...m
 }: AccountModels & {
   /** Selected section. */
   page: SettingsPage;
+  /** Never mount the password list behind a hidden settings panel. */
+  visible: boolean;
   /** Existing appearance controls. */
   preferences?: ReactNode;
 }) {
@@ -123,6 +127,13 @@ function SettingsContents({
         <General {...m} preferences={preferences} />
       </div>
       <div id="settings-logins" hidden={page !== 'logins'}>
+        {visible && page === 'logins' && (
+          <SettingsSection id="personal-label" label="Personal passwords">
+            <SettingsRow wide>
+              <PersonalPasswords vm={m.passwords} />
+            </SettingsRow>
+          </SettingsSection>
+        )}
         <SettingsSection id="logins-label" label="Import & sync">
           <ImportRows vm={m.imports} />
           <SyncRow vm={m.sync} />
@@ -138,7 +149,7 @@ function SettingsContents({
 /** Settings navigation separates everyday preferences from logins and account maintenance. */
 export function AccountPage({ hidden, preferences, ...m }: AccountPageProps) {
   const { offer } = useViewModel(m.imports);
-  const { settingsPage: page } = useViewModel(m.dialog);
+  const { open, settingsPage: page } = useViewModel(m.dialog);
   if (offer)
     return (
       <section id="profile-section" hidden={hidden}>
@@ -149,7 +160,7 @@ export function AccountPage({ hidden, preferences, ...m }: AccountPageProps) {
     <section id="profile-section" hidden={hidden} aria-label="Browser settings">
       <div className="settings-layout">
         <SettingsNavigation page={page} choose={(page) => m.dialog.chooseSettings(page)} account={m.account} />
-        <SettingsContents {...m} page={page} preferences={preferences} />
+        <SettingsContents {...m} visible={open && !hidden} page={page} preferences={preferences} />
       </div>
     </section>
   );

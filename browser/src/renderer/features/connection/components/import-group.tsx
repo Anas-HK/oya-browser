@@ -180,8 +180,8 @@ function PasswordsRow({ vm }: ViewProps<ImportViewModel>) {
   );
   return (
     <SettingsRow control={button}>
-      <p className="row-title">Saved passwords</p>
-      <p className="quiet">From the Passwords app, Safari, Chrome or a password manager, exported as CSV.</p>
+      <p className="row-title">Agent passwords</p>
+      <p className="quiet">Import CSV to your connected server.</p>
     </SettingsRow>
   );
 }

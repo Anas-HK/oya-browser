@@ -60,7 +60,7 @@ test('interactive macOS launches the exact branded bundle through Launch Service
   const request = result.records.find((record) => record.command);
   assert.equal(request.command, '/usr/bin/open');
   assert.deepEqual(request.args.slice(0, 3), ['-n', '-W', '-a']);
-  assert.match(request.args[3], /oya-runtime\/[^/]+-v1\/Oya Browser\.app$/);
+  assert.match(request.args[3], /oya-runtime\/[^/]+-v2\/Oya Browser\.app$/);
   assert.deepEqual(request.args.slice(4), [
     '--stdout',
     '/synthetic private logs/stdout.log',

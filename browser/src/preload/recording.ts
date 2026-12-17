@@ -6,6 +6,8 @@ import { sendRecording } from './recording-bridge.ts';
 import { STOCK_PERSONA } from '../shared/stock-persona.ts';
 import { installBrowserDebug } from './browser-debug.ts';
 import { personaFrames } from './persona-frames.ts';
+import { installPersonalLogins } from './personal-logins.ts';
+installPersonalLogins(ipcRenderer);
 installBrowserDebug();
 /** Stock Electron (desktop): run the persona source in the main world before the page's own scripts. */
 const personaSource: unknown =

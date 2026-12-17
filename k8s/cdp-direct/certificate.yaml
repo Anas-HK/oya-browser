@@ -1,0 +1,13 @@
+# DNS-01 validation can finish before either the listener or public DNS is activated.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: oya-cdp-cert
+  namespace: oya-browser
+spec:
+  secretName: oya-cdp-cert
+  issuerRef:
+    name: letsencrypt-prod
+    kind: ClusterIssuer
+  dnsNames:
+  - cdp.oyabrowser.com

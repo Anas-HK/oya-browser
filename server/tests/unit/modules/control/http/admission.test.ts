@@ -142,6 +142,20 @@ describe('answerReplay', () => {
       );
     });
 
+  it('replays a borrowed browser on the current gateway and binds its ticket to the actual browser', async () => {
+    const res = response();
+    const req = { headers: { host: 'legacy.test' }, secure: true, authToken: 'scoped' };
+    const body = { reused: true, id: 'borrowed', cdpUrl: 'wss://cdp.oyabrowser.com/connect?ticket=spent&browser=old' };
+    await answerReplay('key-a', req, res, { id: 'operation', response: { status: 201, body } });
+    const url = new URL(res.body.cdpUrl);
+    assert.equal(url.origin, 'wss://legacy.test');
+    assert.equal(url.searchParams.get('browser'), 'borrowed');
+    const token = url.searchParams.get('ticket');
+    await assert.rejects(control().redeem(token, 'operation'), { code: 'invalid_ticket' });
+    assert.equal(await control().redeem(token, 'borrowed'), 'scoped');
+    await assert.rejects(control().redeem(token, 'borrowed'), { code: 'invalid_ticket' });
+  });
+
   it('answers a stored outcome without a CDP URL as it was', async () => {
     const res = response();
     await answerReplay('key-a', {}, res, { id: 's', response: { status: 400, body: { error: 'x' } } });

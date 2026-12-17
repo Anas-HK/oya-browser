@@ -5,6 +5,7 @@
  * record button, the studio's record button goes through the control bar).
  * Views receive these instances; nothing else constructs a ViewModel.
  */
+import { PasswordViewModel } from '../features/passwords/index.ts';
 import { ChecklistViewModel } from '../features/connection/view-models/checklist-view-model.ts';
 import { RendererConstants as C } from '../core/constants.ts';
 import { NotificationsViewModel } from '../features/notifications/index.ts';
@@ -241,6 +242,8 @@ export interface ConnectionModels {
   sync: SyncViewModel;
   /** Imported logins. */
   imports: ImportViewModel;
+  /** Local passwords and the explicit site picker. */
+  passwords: PasswordViewModel;
   /** Browsing as, and this device. */
   profile: ProfileViewModel;
   /** The commands and account dialog. */
@@ -272,7 +275,7 @@ function accountModels({ bridge, clipboard }: PageEnvironment, busy: () => boole
     profile: new ProfileViewModel(bridge),
   };
   const dialog = new ShellDialogViewModel({ bridge, clipboard, ...parts });
-  return connectImportOffer(parts, dialog, busy);
+  return { ...connectImportOffer(parts, dialog, busy), passwords: new PasswordViewModel(bridge) };
 }
 
 /** Opens the first-run offer once no agent is working, so it never lands on a person's first task. */

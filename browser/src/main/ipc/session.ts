@@ -22,6 +22,7 @@ type Deps = Pick<
   | 'control'
   | 'agentTab'
   | 'mirror'
+  | 'personalLogins'
   | 'electron'
   | 'windows'
   | 'deepLinks'
@@ -46,6 +47,7 @@ type Channel =
   | 'import-sources'
   | 'reimport-browser'
   | 'import-passwords'
+  | 'personal-logins'
   | 'sign-out'
   | 'get-fingerprint'
   | 'list-personas'
@@ -122,6 +124,8 @@ export class SessionHandlers {
     // The id comes from the shell page: only a listed browser is ever opened.
     'reimport-browser': (_e, sourceId) => this.deps.mirror.reimport(this.listedSource(sourceId)),
     'import-passwords': () => new PasswordImport(this.deps).run(),
+    'personal-logins': (_event, command) =>
+      this.deps.personalLogins?.run(this.deps as AppServices, command) ?? { error: 'unavailable' },
     'sign-out': () => this.signOut(),
     'get-fingerprint': () => this.deps.persona.summary(),
     'list-personas': () => this.listPersonas(),
@@ -209,6 +213,7 @@ export class SessionHandlers {
 
   /** Sign-out revokes all windows' pending login, chat, and credential operations. */
   private clearSetup(): void {
+    this.deps.personalLogins?.reset();
     this.deps.desktopSignIn?.cancel();
     this.deps.modelSettings?.cancel();
     this.deps.onboarding?.reset?.();
@@ -235,8 +240,16 @@ export class SessionHandlers {
     if (!opened) forgetAccount(this.deps, id);
     if (!opened) throw new Error('That account could not be opened on this Mac. Sign in again.');
     this.deps.deepLinks.retarget(opened);
+    this.deps.personalLogins?.reset();
     this.deps.socket.connect();
     return true;
+  }
+
+  /** Invalidate access to the former account before changing the connection. */
+  private movingProject(): void {
+    this.deps.personalLogins?.reset();
+    this.deps.localReporting?.bind();
+    this.deps.socket.browserId = null;
   }
 
   /** What is known of the account when the server cannot say: nothing, or what it said last time. */
@@ -277,8 +290,7 @@ export class SessionHandlers {
    */
   private saveConfig(changes: Partial<ConfigValues>): boolean {
     const moved = movesProject(this.deps.config.values, changes);
-    if (moved) this.deps.localReporting?.bind();
-    if (moved) this.deps.socket.browserId = null;
+    if (moved) this.movingProject();
     this.deps.config.merge(savedSettings(changes, moved));
     this.deps.config.save();
     this.deps.socket.disconnect();

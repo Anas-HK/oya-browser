@@ -2,7 +2,10 @@
  * Unit tests for the CDP URL handed to callers: always this server's gateway,
  * with a single-use ticket, over wss when the request came in over TLS.
  */
-import { describe, it, afterEach, mock } from 'node:test';
+import { describe, it, after, afterEach, mock } from 'node:test';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
 import assert from 'node:assert/strict';
 import { browserCdpUrl } from '../../../../../src/modules/browsers/lifecycle/cdp-url.ts';
 import { DEFAULT_PORT } from '../../../../../src/modules/browsers/constants.ts';
@@ -40,4 +43,45 @@ describe('browserCdpUrl', () => {
       if (saved !== undefined) process.env.PORT = saved;
     }
   });
+});
+
+describe('projected CDP route', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'oya-cdp-route-'));
+  const file = join(folder, 'route');
+  const request = () => fakeRequest({ headers: { host: 'legacy.test', 'x-forwarded-proto': 'https' } });
+
+  afterEach(() => {
+    mock.restoreAll();
+    delete process.env.OYA_CDP_ROUTE_FILE;
+    rmSync(file, { force: true });
+  });
+
+  it('changes only new ticket destinations and reverts in the same process on rollback', async () => {
+    const { ticket } = stubControl({ ticket: async () => 'fresh' });
+    process.env.OYA_CDP_ROUTE_FILE = file;
+    writeFileSync(file, 'direct');
+    assert.equal(await browserCdpUrl(request(), 'b-1'), 'wss://cdp.oyabrowser.com/connect?ticket=fresh&browser=b-1');
+    writeFileSync(file, 'legacy');
+    assert.equal(await browserCdpUrl(request(), 'b-1'), 'wss://legacy.test/connect?ticket=fresh&browser=b-1');
+    assert.equal(ticket.mock.callCount(), 2);
+  });
+
+  it('keeps the request origin on a missing projection or an untrusted destination', async () => {
+    stubControl();
+    process.env.OYA_CDP_ROUTE_FILE = file;
+    assert.equal(new URL(await browserCdpUrl(request(), 'b')).host, 'legacy.test');
+    writeFileSync(file, 'wss://foreign.example/connect');
+    assert.equal(new URL(await browserCdpUrl(request(), 'b')).host, 'legacy.test');
+  });
+
+  it('keeps noncanonical browser identifiers on the original gateway', async () => {
+    stubControl();
+    process.env.OYA_CDP_ROUTE_FILE = file;
+    writeFileSync(file, 'direct');
+    const url = new URL(await browserCdpUrl(request(), 'a b'));
+    assert.equal(url.host, 'legacy.test');
+    assert.equal(url.searchParams.get('browser'), 'a b');
+  });
+
+  after(() => rmSync(folder, { recursive: true }));
 });
